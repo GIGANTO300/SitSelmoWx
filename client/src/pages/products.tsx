@@ -176,7 +176,6 @@ export default function Products() {
                                   <Textarea 
                                     placeholder="Product description" 
                                     {...field}
-                                    value={field.value || ""}
                                     data-testid="textarea-product-description"
                                   />
                                 </FormControl>
@@ -232,7 +231,6 @@ export default function Products() {
                                   <Input 
                                     placeholder="https://..." 
                                     {...field}
-                                    value={field.value || ""}
                                     data-testid="input-product-image"
                                   />
                                 </FormControl>

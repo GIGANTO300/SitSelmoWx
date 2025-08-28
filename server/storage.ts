@@ -124,7 +124,6 @@ export class MemStorage implements IStorage {
         id: randomUUID(),
         name: "Emma Wilson",
         email: "emma@example.com",
-        phone: "+1-555-0123",
         socialHandle: "@emma_w",
         platform: "facebook",
         createdAt: new Date(),
@@ -133,7 +132,6 @@ export class MemStorage implements IStorage {
         id: randomUUID(),
         name: "Mike Chen",
         email: "mike@example.com",
-        phone: "+1-555-0124",
         socialHandle: "@mike_chen",
         platform: "instagram",
         createdAt: new Date(),
@@ -142,7 +140,6 @@ export class MemStorage implements IStorage {
         id: randomUUID(),
         name: "Sarah Johnson",
         email: "sarah@example.com",
-        phone: null,
         socialHandle: "@sarah_j",
         platform: "facebook",
         createdAt: new Date(),
@@ -208,10 +205,8 @@ export class MemStorage implements IStorage {
   async createProduct(insertProduct: InsertProduct): Promise<Product> {
     const id = randomUUID();
     const product: Product = { 
-      ...insertProduct,
-      id,
-      description: insertProduct.description || null,
-      imageUrl: insertProduct.imageUrl || null,
+      ...insertProduct, 
+      id, 
       createdAt: new Date() 
     };
     this.products.set(id, product);
@@ -249,12 +244,8 @@ export class MemStorage implements IStorage {
   async createCustomer(insertCustomer: InsertCustomer): Promise<Customer> {
     const id = randomUUID();
     const customer: Customer = { 
-      ...insertCustomer,
-      id,
-      email: insertCustomer.email || null,
-      phone: insertCustomer.phone || null,
-      socialHandle: insertCustomer.socialHandle || null,
-      platform: insertCustomer.platform || null,
+      ...insertCustomer, 
+      id, 
       createdAt: new Date() 
     };
     this.customers.set(id, customer);
@@ -304,16 +295,9 @@ export class MemStorage implements IStorage {
     const id = randomUUID();
     const orderNumber = `ORD-${Date.now()}`;
     const order: Order = { 
-      ...insertOrder,
-      id,
+      ...insertOrder, 
+      id, 
       orderNumber,
-      customerId: insertOrder.customerId || null,
-      productId: insertOrder.productId || null,
-      platform: insertOrder.platform || null,
-      paymentMethod: insertOrder.paymentMethod || null,
-      shippingAddress: insertOrder.shippingAddress || null,
-      trackingNumber: insertOrder.trackingNumber || null,
-      notes: insertOrder.notes || null,
       createdAt: new Date() 
     };
     this.orders.set(id, order);
@@ -345,11 +329,8 @@ export class MemStorage implements IStorage {
   async createLiveStream(insertStream: InsertLiveStream): Promise<LiveStream> {
     const id = randomUUID();
     const stream: LiveStream = { 
-      ...insertStream,
-      id,
-      isActive: insertStream.isActive ?? false,
-      viewerCount: insertStream.viewerCount ?? 0,
-      orderCount: insertStream.orderCount ?? 0,
+      ...insertStream, 
+      id, 
       createdAt: new Date() 
     };
     this.liveStreams.set(id, stream);
@@ -387,12 +368,8 @@ export class MemStorage implements IStorage {
   async createSocialComment(insertComment: InsertSocialComment): Promise<SocialComment> {
     const id = randomUUID();
     const comment: SocialComment = { 
-      ...insertComment,
-      id,
-      customerId: insertComment.customerId || null,
-      liveStreamId: insertComment.liveStreamId || null,
-      isConverted: insertComment.isConverted ?? false,
-      orderId: insertComment.orderId || null,
+      ...insertComment, 
+      id, 
       createdAt: new Date() 
     };
     this.socialComments.set(id, comment);
@@ -424,11 +401,8 @@ export class MemStorage implements IStorage {
   async createMessage(insertMessage: InsertMessage): Promise<Message> {
     const id = randomUUID();
     const message: Message = { 
-      ...insertMessage,
-      id,
-      customerId: insertMessage.customerId || null,
-      isFromCustomer: insertMessage.isFromCustomer ?? true,
-      isRead: insertMessage.isRead ?? false,
+      ...insertMessage, 
+      id, 
       createdAt: new Date() 
     };
     this.messages.set(id, message);
