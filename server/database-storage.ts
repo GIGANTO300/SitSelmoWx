@@ -11,7 +11,7 @@ import {
   users, products, customers, orders, liveStreams, socialComments, messages, facebookPosts, facebookPageSettings
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, and, desc } from "drizzle-orm";
+import { eq, and, desc, sql } from "drizzle-orm";
 
 export interface IStorage {
   // Users
@@ -79,6 +79,10 @@ export interface IStorage {
   createFacebookPage(page: InsertFacebookPageSettings): Promise<FacebookPageSettings>;
   updateFacebookPage(id: string, page: Partial<FacebookPageSettings>): Promise<FacebookPageSettings | undefined>;
   deleteFacebookPage(id: string): Promise<boolean>;
+
+  // Bulk Messaging & Campaigns
+  sendBulkMessage(message: string, platforms: string[], targetTags?: string[]): Promise<{ success: boolean; sentCount: number; errors: string[] }>;
+  sendMessageToCustomer(customerId: string, message: string, platform: string): Promise<{ success: boolean; error?: string }>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -464,6 +468,95 @@ export class DatabaseStorage implements IStorage {
   async deleteFacebookPage(id: string): Promise<boolean> {
     const result = await db.delete(facebookPageSettings).where(eq(facebookPageSettings.id, id));
     return (result.rowCount ?? 0) > 0;
+  }
+
+  // Bulk Messaging & Campaigns
+  async sendBulkMessage(message: string, platforms: string[], targetTags?: string[]): Promise<{ success: boolean; sentCount: number; errors: string[] }> {
+    const errors: string[] = [];
+    let sentCount = 0;
+
+    try {
+      // Get customers based on criteria
+      let targetCustomers;
+      
+      if (targetTags && targetTags.length > 0) {
+        // Filter by tags if specified
+        targetCustomers = await db.select().from(customers).where(
+          and(
+            eq(customers.allowsMessaging, true),
+            eq(customers.isActive, true)
+          )
+        );
+        // Simple tag filtering in code for now
+        targetCustomers = targetCustomers.filter(customer => 
+          customer.tags && customer.tags.some(tag => targetTags.includes(tag))
+        );
+      } else {
+        // All active customers who allow messaging
+        targetCustomers = await db.select().from(customers).where(
+          and(
+            eq(customers.allowsMessaging, true),
+            eq(customers.isActive, true)
+          )
+        );
+      }
+
+      // Send messages to each customer on selected platforms
+      for (const customer of targetCustomers) {
+        for (const platform of platforms) {
+          if (customer.platform === platform || platform === 'all') {
+            try {
+              const result = await this.sendMessageToCustomer(customer.id, message, platform);
+              if (result.success) {
+                sentCount++;
+              } else {
+                errors.push(`Failed to send to ${customer.name} on ${platform}: ${result.error}`);
+              }
+            } catch (error) {
+              errors.push(`Error sending to ${customer.name} on ${platform}: ${error}`);
+            }
+          }
+        }
+      }
+
+      return { success: errors.length === 0, sentCount, errors };
+    } catch (error) {
+      return { success: false, sentCount, errors: [`Bulk message error: ${error}`] };
+    }
+  }
+
+  async sendMessageToCustomer(customerId: string, message: string, platform: string): Promise<{ success: boolean; error?: string }> {
+    try {
+      const customer = await this.getCustomer(customerId);
+      if (!customer) {
+        return { success: false, error: "Customer not found" };
+      }
+
+      if (!customer.allowsMessaging) {
+        return { success: false, error: "Customer does not allow messaging" };
+      }
+
+      // Create a message record
+      await this.createMessage({
+        customerId: customerId,
+        content: message,
+        platform: platform,
+        isFromCustomer: false
+      });
+
+      // Here you would integrate with actual messaging APIs
+      // For now, we'll simulate successful sending
+      console.log(`Sending message to ${customer.name} on ${platform}: ${message}`);
+      
+      // Update customer's last contact date
+      await this.updateCustomer(customerId, {
+        lastContactDate: new Date()
+      });
+
+      return { success: true };
+    } catch (error) {
+      return { success: false, error: `Failed to send message: ${error}` };
+    }
   }
 }
 

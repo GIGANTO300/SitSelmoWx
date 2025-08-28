@@ -86,6 +86,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.get("/api/customers/:id", async (req, res) => {
+    try {
+      const customer = await storage.getCustomer(req.params.id);
+      if (!customer) {
+        return res.status(404).json({ message: "Customer not found" });
+      }
+      res.json(customer);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch customer" });
+    }
+  });
+
   app.post("/api/customers", async (req, res) => {
     try {
       const customerData = insertCustomerSchema.parse(req.body);
@@ -96,6 +108,62 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Invalid customer data", errors: error.errors });
       }
       res.status(500).json({ message: "Failed to create customer" });
+    }
+  });
+
+  app.put("/api/customers/:id", async (req, res) => {
+    try {
+      const updateData = req.body;
+      const customer = await storage.updateCustomer(req.params.id, updateData);
+      if (!customer) {
+        return res.status(404).json({ message: "Customer not found" });
+      }
+      res.json(customer);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to update customer" });
+    }
+  });
+
+  // Individual customer messaging
+  app.post("/api/customers/:id/message", async (req, res) => {
+    try {
+      const { message, platform } = req.body;
+      
+      if (!message || !platform) {
+        return res.status(400).json({ message: "Message and platform are required" });
+      }
+
+      const result = await storage.sendMessageToCustomer(req.params.id, message, platform);
+      
+      if (!result.success) {
+        return res.status(400).json({ message: result.error });
+      }
+
+      res.json({ message: "Message sent successfully" });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to send message" });
+    }
+  });
+
+  // Bulk messaging
+  app.post("/api/customers/bulk-message", async (req, res) => {
+    try {
+      const { message, platforms, targetTags } = req.body;
+      
+      if (!message || !platforms || platforms.length === 0) {
+        return res.status(400).json({ message: "Message and at least one platform are required" });
+      }
+
+      const result = await storage.sendBulkMessage(message, platforms, targetTags);
+      
+      res.json({
+        message: result.success ? "Bulk message sent successfully" : "Bulk message completed with some errors",
+        sentCount: result.sentCount,
+        errors: result.errors,
+        success: result.success
+      });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to send bulk message" });
     }
   });
 

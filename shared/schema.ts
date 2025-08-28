@@ -22,14 +22,41 @@ export const products = pgTable("products", {
 
 export const customers = pgTable("customers", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  // Basic info
   name: text("name").notNull(),
   email: text("email"),
   phone: text("phone"),
+  
+  // Address information
+  address: text("address"),
+  city: text("city"),
+  postalCode: text("postal_code"),
+  country: text("country").default("SK"),
+  
+  // Social platform info
   socialHandle: text("social_handle"),
-  platform: text("platform"), // facebook, instagram, tiktok
-  psid: text("psid"), // Facebook Page Scoped ID
+  platform: text("platform"), // facebook, instagram, tiktok, whatsapp
+  psid: text("psid"), // Facebook Page Scoped ID for messaging
   profilePicUrl: text("profile_pic_url"),
+  
+  // Customer tracking
+  source: text("source"), // Where they came from: 'facebook_post', 'facebook_ad', 'instagram_story', 'direct', etc.
+  firstContactDate: timestamp("first_contact_date").defaultNow(),
+  lastContactDate: timestamp("last_contact_date"),
+  totalOrders: integer("total_orders").default(0),
+  totalSpent: decimal("total_spent", { precision: 10, scale: 2 }).default("0.00"),
+  
+  // Customer status
+  isActive: boolean("is_active").default(true),
+  tags: text("tags").array(), // Customer tags for segmentation
+  notes: text("notes"), // Internal notes about customer
+  
+  // Messaging preferences
+  allowsMessaging: boolean("allows_messaging").default(true),
+  preferredContactMethod: text("preferred_contact_method"), // 'messenger', 'instagram', 'whatsapp', 'email'
+  
   createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
 });
 
 export const orders = pgTable("orders", {
@@ -117,6 +144,37 @@ export const facebookPageSettings = pgTable("facebook_page_settings", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+// Bulk messaging campaigns
+export const messagingCampaigns = pgTable("messaging_campaigns", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(),
+  message: text("message").notNull(),
+  platforms: text("platforms").array(), // ['facebook', 'instagram', 'whatsapp']
+  targetTags: text("target_tags").array(), // Customer tags to target
+  status: text("status").notNull().default("draft"), // draft, sending, completed, failed
+  totalRecipients: integer("total_recipients").default(0),
+  sentCount: integer("sent_count").default(0),
+  deliveredCount: integer("delivered_count").default(0),
+  failedCount: integer("failed_count").default(0),
+  scheduledFor: timestamp("scheduled_for"),
+  createdAt: timestamp("created_at").defaultNow(),
+  completedAt: timestamp("completed_at"),
+});
+
+// Campaign recipients tracking
+export const campaignRecipients = pgTable("campaign_recipients", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  campaignId: varchar("campaign_id").references(() => messagingCampaigns.id),
+  customerId: varchar("customer_id").references(() => customers.id),
+  platform: text("platform").notNull(), // facebook, instagram, whatsapp
+  status: text("status").notNull().default("pending"), // pending, sent, delivered, failed, read
+  sentAt: timestamp("sent_at"),
+  deliveredAt: timestamp("delivered_at"),
+  readAt: timestamp("read_at"),
+  errorMessage: text("error_message"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // Insert schemas
 export const insertUserSchema = createInsertSchema(users).omit({ id: true });
 export const insertProductSchema = createInsertSchema(products).omit({ id: true, createdAt: true });
@@ -127,6 +185,8 @@ export const insertSocialCommentSchema = createInsertSchema(socialComments).omit
 export const insertMessageSchema = createInsertSchema(messages).omit({ id: true, createdAt: true });
 export const insertFacebookPostSchema = createInsertSchema(facebookPosts).omit({ id: true, createdAt: true });
 export const insertFacebookPageSettingsSchema = createInsertSchema(facebookPageSettings).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertMessagingCampaignSchema = createInsertSchema(messagingCampaigns).omit({ id: true, createdAt: true, completedAt: true });
+export const insertCampaignRecipientSchema = createInsertSchema(campaignRecipients).omit({ id: true, createdAt: true });
 
 // Types first
 export type User = typeof users.$inferSelect;
@@ -168,3 +228,9 @@ export type CommentWithDetails = SocialComment & {
   post?: FacebookPost;
   replies?: SocialComment[];
 };
+
+export type MessagingCampaign = typeof messagingCampaigns.$inferSelect;
+export type InsertMessagingCampaign = z.infer<typeof insertMessagingCampaignSchema>;
+
+export type CampaignRecipient = typeof campaignRecipients.$inferSelect;
+export type InsertCampaignRecipient = z.infer<typeof insertCampaignRecipientSchema>;
