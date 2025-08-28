@@ -46,29 +46,28 @@ export default function Sidebar() {
             
             return (
               <li key={item.name}>
-                <Link href={item.href}>
-                  <a
-                    className={`flex items-center space-x-3 px-3 py-2 rounded-md transition-colors ${
-                      isActive
-                        ? "bg-sidebar-accent text-sidebar-accent-foreground"
-                        : "text-sidebar-foreground hover:text-sidebar-foreground hover:bg-muted"
-                    }`}
-                    data-testid={`nav-link-${item.name.toLowerCase().replace(' ', '-')}`}
-                  >
-                    <Icon className="h-4 w-4" />
-                    <span className="font-medium">{item.name}</span>
-                    {item.badge && (
-                      <Badge 
-                        variant={item.name === "Live Streams" ? "destructive" : "secondary"} 
-                        className={`ml-auto text-xs ${
-                          item.name === "Live Streams" ? "notification-badge" : ""
-                        }`}
-                        data-testid={`badge-${item.name.toLowerCase().replace(' ', '-')}`}
-                      >
-                        {item.badge}
-                      </Badge>
-                    )}
-                  </a>
+                <Link 
+                  href={item.href}
+                  className={`flex items-center space-x-3 px-3 py-2 rounded-md transition-colors ${
+                    isActive
+                      ? "bg-sidebar-accent text-sidebar-accent-foreground"
+                      : "text-sidebar-foreground hover:text-sidebar-foreground hover:bg-muted"
+                  }`}
+                  data-testid={`nav-link-${item.name.toLowerCase().replace(' ', '-')}`}
+                >
+                  <Icon className="h-4 w-4" />
+                  <span className="font-medium">{item.name}</span>
+                  {item.badge && (
+                    <Badge 
+                      variant={item.name === "Live Streams" ? "destructive" : "secondary"} 
+                      className={`ml-auto text-xs ${
+                        item.name === "Live Streams" ? "notification-badge" : ""
+                      }`}
+                      data-testid={`badge-${item.name.toLowerCase().replace(' ', '-')}`}
+                    >
+                      {item.badge}
+                    </Badge>
+                  )}
                 </Link>
               </li>
             );
