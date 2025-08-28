@@ -125,6 +125,8 @@ export class MemStorage implements IStorage {
         name: "Emma Wilson",
         email: "emma@example.com",
         phone: null,
+        psid: null,
+        profilePicUrl: null,
         socialHandle: "@emma_w",
         platform: "facebook",
         createdAt: new Date(),
@@ -134,6 +136,8 @@ export class MemStorage implements IStorage {
         name: "Mike Chen",
         email: "mike@example.com",
         phone: null,
+        psid: null,
+        profilePicUrl: null,
         socialHandle: "@mike_chen",
         platform: "instagram",
         createdAt: new Date(),
@@ -143,6 +147,8 @@ export class MemStorage implements IStorage {
         name: "Sarah Johnson",
         email: "sarah@example.com",
         phone: null,
+        psid: null,
+        profilePicUrl: null,
         socialHandle: "@sarah_j",
         platform: "facebook",
         createdAt: new Date(),
@@ -256,6 +262,8 @@ export class MemStorage implements IStorage {
       phone: insertCustomer.phone ?? null,
       socialHandle: insertCustomer.socialHandle ?? null,
       platform: insertCustomer.platform ?? null,
+      psid: insertCustomer.psid ?? null,
+      profilePicUrl: insertCustomer.profilePicUrl ?? null,
       createdAt: new Date() 
     };
     this.customers.set(id, customer);
@@ -396,6 +404,9 @@ export class MemStorage implements IStorage {
       customerId: insertComment.customerId ?? null,
       liveStreamId: insertComment.liveStreamId ?? null,
       isConverted: insertComment.isConverted ?? false,
+      postId: insertComment.postId ?? null,
+      commentId: insertComment.commentId ?? null,
+      parentCommentId: insertComment.parentCommentId ?? null,
       orderId: insertComment.orderId ?? null,
       createdAt: new Date() 
     };
@@ -432,6 +443,8 @@ export class MemStorage implements IStorage {
       id,
       customerId: insertMessage.customerId ?? null,
       isFromCustomer: insertMessage.isFromCustomer ?? true,
+      messageId: insertMessage.messageId ?? null,
+      conversationId: insertMessage.conversationId ?? null,
       isRead: insertMessage.isRead ?? false,
       createdAt: new Date() 
     };
@@ -449,4 +462,6 @@ export class MemStorage implements IStorage {
   }
 }
 
-export const storage = new MemStorage();
+// Import DatabaseStorage instead of MemStorage
+import { storage as dbStorage } from "./database-storage";
+export const storage = dbStorage;

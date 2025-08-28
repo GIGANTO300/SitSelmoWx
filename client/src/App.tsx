@@ -10,6 +10,7 @@ import Orders from "@/pages/orders";
 import Customers from "@/pages/customers";
 import LiveStreams from "@/pages/live-streams";
 import Messages from "@/pages/messages";
+import Settings from "@/pages/settings";
 
 function Router() {
   return (
@@ -20,6 +21,7 @@ function Router() {
       <Route path="/customers" component={Customers} />
       <Route path="/live-streams" component={LiveStreams} />
       <Route path="/messages" component={Messages} />
+      <Route path="/settings" component={Settings} />
       <Route component={NotFound} />
     </Switch>
   );
