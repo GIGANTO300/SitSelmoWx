@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { 
   Sidebar, 
   SidebarContent, 
@@ -57,6 +58,7 @@ const superAdminNavigation = [
 export default function Home() {
   const { user, isSuperAdmin } = useAuth();
   const [location] = useLocation();
+  const [currentContext, setCurrentContext] = useState<'platform' | 'business'>('platform');
   
   // Find current component
   const currentNav = navigation.find(nav => nav.path === location);
@@ -79,47 +81,40 @@ export default function Home() {
                 </div>
                 <div>
                   <h2 className="font-semibold text-lg">NEXUS</h2>
-                  <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                    {isSuperAdmin ? (
-                      <>
-                        <Crown className="w-3 h-3" />
-                        <span>Super Admin</span>
-                      </>
-                    ) : (
-                      <>
-                        <Building className="w-3 h-3" />
-                        <span>Tenant Admin</span>
-                      </>
-                    )}
-                  </div>
+                  {isSuperAdmin && (
+                    <Select value={currentContext} onValueChange={(value: 'platform' | 'business') => setCurrentContext(value)}>
+                      <SelectTrigger className="w-full h-6 text-xs mt-1">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="platform">
+                          <div className="flex items-center gap-1">
+                            <Crown className="w-3 h-3" />
+                            <span>Platform Administration</span>
+                          </div>
+                        </SelectItem>
+                        <SelectItem value="business">
+                          <div className="flex items-center gap-1">
+                            <Building className="w-3 h-3" />
+                            <span>Misko Vlastný Biznis</span>
+                          </div>
+                        </SelectItem>
+                      </SelectContent>
+                    </Select>
+                  )}
+                  {!isSuperAdmin && (
+                    <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                      <Building className="w-3 h-3" />
+                      <span>Tenant Admin</span>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
 
-            <SidebarGroup>
-              <SidebarGroupLabel>Main</SidebarGroupLabel>
-              <SidebarGroupContent>
-                <SidebarMenu>
-                  {navigation.map((item) => (
-                    <SidebarMenuItem key={item.name}>
-                      <SidebarMenuButton 
-                        asChild
-                        isActive={location === item.path}
-                      >
-                        <a href={item.path} data-testid={`nav-${item.name.toLowerCase().replace(' ', '-')}`}>
-                          <item.icon className="w-4 h-4" />
-                          <span>{item.name}</span>
-                        </a>
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
-                  ))}
-                </SidebarMenu>
-              </SidebarGroupContent>
-            </SidebarGroup>
-
-            {isSuperAdmin && (
+            {isSuperAdmin && currentContext === 'platform' && (
               <SidebarGroup>
-                <SidebarGroupLabel>Super Admin</SidebarGroupLabel>
+                <SidebarGroupLabel>Platform Administration</SidebarGroupLabel>
                 <SidebarGroupContent>
                   <SidebarMenu>
                     {superAdminNavigation.map((item) => (
@@ -129,6 +124,31 @@ export default function Home() {
                           isActive={location === item.path}
                         >
                           <a href={item.path} data-testid={`nav-admin-${item.name.toLowerCase()}`}>
+                            <item.icon className="w-4 h-4" />
+                            <span>{item.name}</span>
+                          </a>
+                        </SidebarMenuButton>
+                      </SidebarMenuItem>
+                    ))}
+                  </SidebarMenu>
+                </SidebarGroupContent>
+              </SidebarGroup>
+            )}
+
+            {(!isSuperAdmin || currentContext === 'business') && (
+              <SidebarGroup>
+                <SidebarGroupLabel>
+                  {isSuperAdmin ? 'Moje Predaje' : 'Main'}
+                </SidebarGroupLabel>
+                <SidebarGroupContent>
+                  <SidebarMenu>
+                    {navigation.map((item) => (
+                      <SidebarMenuItem key={item.name}>
+                        <SidebarMenuButton 
+                          asChild
+                          isActive={location === item.path}
+                        >
+                          <a href={item.path} data-testid={`nav-${item.name.toLowerCase().replace(' ', '-')}`}>
                             <item.icon className="w-4 h-4" />
                             <span>{item.name}</span>
                           </a>
