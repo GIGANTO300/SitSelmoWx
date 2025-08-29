@@ -1,0 +1,174 @@
+<?php
+$verifyToken = 'Misko300mib@';
+$tokenFile = '/home/gigantomoda/facebookapi/config/page_tokens_103642906029873.json';
+$outputDir = __DIR__ . '/webhook_output';
+$logFile = $outputDir . '/webhook_debug.log';
+$novePrispevkyFile = $outputDir . '/noveprispevky.csv';
+$jsonFile = $outputDir . '/noveposty.json';
+$novepostyCsvFile = $outputDir . '/noveposty.csv';
+$basicCsvFile = $outputDir . '/basic_events.csv';
+$reactionsCommentsFile = $outputDir . '/reactions_and_comments.csv';
+$commentsJsonFile = $outputDir . '/comments.json'; // Nový výstupný súbor pre komentáre
+$allowedPageId = '103642906029873';
+
+// Verifikácia webhooku
+if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+    if ($_GET['hub_verify_token'] === $verifyToken) {
+        echo $_GET['hub_challenge'];
+        exit;
+    } else {
+        http_response_code(403);
+        exit("Neplatný token.");
+    }
+}
+
+// Načítanie tokenu zo súboru
+if (!file_exists($tokenFile)) {
+    file_put_contents($logFile, "Chyba: Tokenový súbor neexistuje.\n", FILE_APPEND);
+    http_response_code(500);
+    exit("Chyba: Tokenový súbor neexistuje.");
+}
+
+$data = json_decode(file_get_contents($tokenFile), true);
+$pageAccessToken = $data['access_token'] ?? null;
+
+if (!$pageAccessToken) {
+    file_put_contents($logFile, "Chyba: Prístupový token nebol nájdený.\n", FILE_APPEND);
+    http_response_code(500);
+    exit("Chyba: Prístupový token nebol nájdený.");
+}
+
+// Inicializácia adresára a súborov
+if (!file_exists($outputDir)) {
+    mkdir($outputDir, 0777, true);
+}
+
+$csvHeaders = [
+    'noveprispevky' => ['Event Time', 'Post Type', 'Post ID', 'Created Time', 'Message', 'From Name', 'From ID', 'Profile URL', 'Profile Picture URL', 'Email', 'Phone'],
+    'noveposty' => ['Event Time', 'Post Type', 'Post ID', 'Created Time', 'Message', 'From Name', 'From ID'],
+    'basic_events' => ['Event Time', 'Field', 'Item', 'Post ID', 'Verb', 'Change Time'],
+    'reactions_comments' => ['Event Time', 'Type', 'Post ID', 'From Name', 'From ID', 'Profile URL', 'Profile Picture URL', 'Message']
+];
+
+foreach ([
+    'noveprispevky' => $novePrispevkyFile,
+    'noveposty' => $novepostyCsvFile,
+    'basic_events' => $basicCsvFile,
+    'reactions_comments' => $reactionsCommentsFile
+] as $key => $file) {
+    if (!file_exists($file)) {
+        $fp = fopen($file, 'w');
+        if ($fp) {
+            fputcsv($fp, $csvHeaders[$key]);
+            fclose($fp);
+        } else {
+            file_put_contents($logFile, "Chyba: Nepodarilo sa vytvoriť súbor $file.\n", FILE_APPEND);
+        }
+    }
+}
+
+if (!file_exists($jsonFile)) {
+    file_put_contents($jsonFile, json_encode([]));
+}
+
+// Spracovanie POST požiadavky
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    file_put_contents($logFile, "Prijatá POST požiadavka.\n", FILE_APPEND);
+
+    $input = file_get_contents('php://input');
+    file_put_contents($logFile, "RAW INPUT: $input\n", FILE_APPEND);
+
+    $eventData = json_decode($input, true);
+    if ($eventData === null) {
+        file_put_contents($logFile, "Chyba: JSON decode zlyhalo.\n", FILE_APPEND);
+        http_response_code(400);
+        exit;
+    }
+
+    if (isset($eventData['entry']) && is_array($eventData['entry'])) {
+        foreach ($eventData['entry'] as $entry) {
+            if (isset($entry['id']) && $entry['id'] === $allowedPageId) {
+                $commentsData = []; // Dáta pre nový JSON súbor
+
+                foreach ($entry['changes'] as $change) {
+                    $eventTime = date('Y-m-d H:i:s');
+                    $postType = $change['value']['item'] ?? 'unknown';
+                    $postId = $change['value']['post_id'] ?? 'unknown';
+                    $createdTime = isset($change['value']['created_time']) ? date('Y-m-d H:i:s', $change['value']['created_time']) : 'unknown';
+                    $message = $change['value']['message'] ?? '';
+                    $fromName = $change['value']['from']['name'] ?? 'Unknown';
+                    $fromId = $change['value']['from']['id'] ?? 'Unknown';
+
+                    $profileUrl = "https://facebook.com/{$fromId}";
+                    $profilePictureUrl = "https://graph.facebook.com/{$fromId}/picture?type=large";
+
+                    // Zápis do noveprispevky.csv
+                    $novePrispevkyData = [
+                        $eventTime, $postType, $postId, $createdTime, $message, $fromName, $fromId, $profileUrl, $profilePictureUrl
+                    ];
+                    $fp = fopen($novePrispevkyFile, 'a');
+                    if ($fp) {
+                        fputcsv($fp, $novePrispevkyData);
+                        fclose($fp);
+                    }
+
+                    // Zápis do reactions_and_comments.csv
+                    $reactionCommentData = [
+                        $eventTime, $postType, $postId, $fromName, $fromId, $profileUrl, $profilePictureUrl, $message
+                    ];
+                    $fp = fopen($reactionsCommentsFile, 'a');
+                    if ($fp) {
+                        fputcsv($fp, $reactionCommentData);
+                        fclose($fp);
+                    }
+
+                    // Zápis do basic_events.csv
+                    $basicData = [
+                        $eventTime, $change['field'] ?? 'unknown', $postType, $postId, $change['value']['verb'] ?? 'unknown', $createdTime
+                    ];
+                    $fp = fopen($basicCsvFile, 'a');
+                    if ($fp) {
+                        fputcsv($fp, $basicData);
+                        fclose($fp);
+                    }
+
+                    // Zápis do noveposty.json
+                    $postData = [
+                        'event_time' => $eventTime,
+                        'post_type' => $postType,
+                        'post_id' => $postId,
+                        'created_time' => $createdTime,
+                        'message' => $message,
+                        'from_name' => $fromName,
+                        'from_id' => $fromId
+                    ];
+                    $existingData = json_decode(file_get_contents($jsonFile), true);
+                    $existingData[] = $postData;
+                    file_put_contents($jsonFile, json_encode($existingData, JSON_PRETTY_PRINT));
+
+                    // Zápis len komentárov do comments.json
+                    if ($postType === 'comment' && !empty($message)) {
+                        $commentsData[] = [
+                            'time' => $eventTime,
+                            'comment_id' => $postId,
+                            'from_name' => $fromName,
+                            'message' => $message
+                        ];
+                    }
+                }
+
+                // Uloženie komentárov do JSON súboru
+                if (!empty($commentsData)) {
+                    file_put_contents($commentsJsonFile, json_encode($commentsData, JSON_PRETTY_PRINT));
+                }
+            }
+        }
+    }
+
+    echo 'EVENT_PROCESSED';
+    exit;
+}
+
+file_put_contents($logFile, "Neznáma požiadavka.\n", FILE_APPEND);
+http_response_code(400);
+?>
