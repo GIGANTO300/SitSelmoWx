@@ -1,0 +1,87 @@
+
+[gigantomoda@node6878 ~]$ ls -la /home/gigantomoda/public_html/callback/
+total 170444
+drwxr-xr-x 13 gigantomoda gigantomoda      4096 Aug 29 21:40  .
+drwxr-x--- 68 gigantomoda nobody           4096 Aug 22 15:07  ..
+-rwxr-xr-x  1 gigantomoda gigantomoda    107475 Jan 31  2025  apidokumentacia.tx                                                                                                                                                                             t
+-rwxr-xr-x  1 gigantomoda gigantomoda     39956 Jan 31  2025  apidokumentaciauss                                                                                                                                                                             er.txt
+-rwxr-xr-x  1 gigantomoda gigantomoda         0 Mar 13 12:54  auth.php
+drwxr-xr-x  7 gigantomoda gigantomoda      4096 Feb 26  2025  blog
+-rwxr-xr-x  1 gigantomoda gigantomoda      1321 Jan 26  2025  callback.php
+-rw-r--r--  1 root        root          1897707 Jul  7 10:29  comments_output.xl                                                                                                                                                                             sx
+-rwxr-xr-x  1 gigantomoda gigantomoda       949 Jan 19  2025  comments_section.c                                                                                                                                                                             ss
+-rwxr-xr-x  1 gigantomoda gigantomoda      2466 Jan 19  2025  comments_section.h                                                                                                                                                                             tml
+-rwxr-xr-x  1 gigantomoda gigantomoda       695 Jan 17  2025  data-deletion.php
+-rwxr-xr-x  1 gigantomoda gigantomoda      2669 Jan 29  2025  debugautomat.py
+drwxr-xr-x  2 gigantomoda gigantomoda      4096 Jan 29  2025  debugbot
+-rwxr-xr-x  1 gigantomoda gigantomoda       680 Mar  8 12:57  debug_log.txt
+-rwxr-xr-x  1 gigantomoda gigantomoda 115158776 Aug  9 22:30  error_log
+-rw-r--r--  1 root        root             2023 Jul  7 10:12  extract_comments.p                                                                                                                                                                             y
+-rwxr-xr-x  1 root        root             2075 Jul  7 10:29  extract_fb_comment                                                                                                                                                                             s.py
+-rwxr-xr-x  1 gigantomoda gigantomoda      5743 Mar  8 13:56  facebook_fetcher.p                                                                                                                                                                             y
+-rwxr-xr-x  1 gigantomoda gigantomoda      5619 Mar  8 17:36  facebook_fetcher.s                                                                                                                                                                             h
+-rwxr-xr-x  1 gigantomoda gigantomoda      3656 Mar  8 19:28  facebook_posts_fet                                                                                                                                                                             cher.sh
+-rwxr-xr-x  1 gigantomoda gigantomoda      4492 Mar  7 23:34  fetchPosts.js
+-rwxr-xr-x  1 gigantomoda gigantomoda        80 Aug  9 22:31  .htaccess
+-rwxr-xr-x  1 gigantomoda gigantomoda      1247 Jan 11  2025  .htaccess_backup
+-rwxr-xr-x  1 gigantomoda gigantomoda        56 Jan 17  2025  .htaccess.bak.2025                                                                                                                                                                             0809_222851
+-rwxr-xr-x  1 gigantomoda gigantomoda      6338 Jan 18  2025  index_backup.php
+-rwxr-xr-x  1 gigantomoda gigantomoda     10633 Aug 29 21:34  index.php
+-rwxr-xr-x  1 gigantomoda gigantomoda      1208 Jan 11  2025  index.php-1
+-rwxr-xr-x  1 gigantomoda gigantomoda      5953 Jan 12  2025  index.php1
+-rwxr-xr-x  1 gigantomoda gigantomoda      7118 Jan 19  2025  index.php-10
+-rwxr-xr-x  1 gigantomoda gigantomoda      6050 Jan 31  2025  index.php-1002
+-rwxr-xr-x  1 gigantomoda gigantomoda      6077 Jan 19  2025  index.php-11
+-rwxr-xr-x  1 gigantomoda gigantomoda      5758 Jan 31  2025  index.php-11111111                                                                                                                                                                             1111
+-rwxr-xr-x  1 gigantomoda gigantomoda      6077 Jan 19  2025  index.php-12
+-rwxr-xr-x  1 gigantomoda gigantomoda      6077 Jan 19  2025  index.php-13
+-rwxr-xr-x  1 gigantomoda gigantomoda      6200 Jan 19  2025  index.php-14
+-rwxr-xr-x  1 gigantomoda gigantomoda      7989 Feb 23  2025  index.php-15
+-rwxr-xr-x  1 gigantomoda gigantomoda      3409 Jan 12  2025  index.php2
+-rwxr-xr-x  1 gigantomoda gigantomoda      7767 Jan 26  2025  index.php-200
+-rwxr-xr-x  1 gigantomoda gigantomoda      3264 Jan 12  2025  index.php3
+-rwxr-xr-x  1 gigantomoda gigantomoda      7058 Jan 19  2025  index.php-8
+-rwxr-xr-x  1 gigantomoda gigantomoda      4567 Jan 19  2025  index.php-9
+-rwxr-xr-x  1 gigantomoda gigantomoda      7150 Aug  2 12:15  index.php.bak
+-rwxr-xr-x  1 gigantomoda gigantomoda      9446 Jan 26  2025 'index.php-novy mes                                                                                                                                                                             senger'
+-rwxr-xr-x  1 gigantomoda gigantomoda      5937 Jan 17  2025  index.php-okok
+-rwxr-xr-x  1 gigantomoda gigantomoda      8043 Feb 23  2025  index.php-okokokok                                                                                                                                                                             ok
+-rwxr-xr-x  1 gigantomoda gigantomoda      6236 Jan 18  2025  index.php-spravnyf                                                                                                                                                                             unkcny
+-rwxr-xr-x  1 gigantomoda gigantomoda         0 Jan 31  2025  index_repaired.php
+drwxr-xr-x  2 gigantomoda gigantomoda      4096 Jan 24  2025  komentare
+-rwxr-xr-x  1 gigantomoda gigantomoda  56591102 Jan 22  2025  komentare.zip
+-rwxr-xr-x  1 gigantomoda gigantomoda     13106 Jan 11  2025  live_log.txt
+-rw-r--r--  1 gigantomoda gigantomoda       380 Aug  2 10:14  live_notify_nina_b                                                                                                                                                                             ackup.php
+-rw-r--r--  1 gigantomoda gigantomoda      1369 Aug  2 11:15  live_notify_nina.p                                                                                                                                                                             hp
+-rw-r--r--  1 gigantomoda gigantomoda      1863 Aug  2 09:44  live_notify_patch.                                                                                                                                                                             php
+-rwxr-xr-x  1 gigantomoda gigantomoda     31979 Jan 11  2025  log.txt
+-rwxr-xr-x  1 gigantomoda gigantomoda     54742 Jan 26  2025  messenger_debug.lo                                                                                                                                                                             g
+-rwxr-xr-x  1 gigantomoda gigantomoda      1835 Jan 26  2025  messenger.php
+drwxr-xr-x  2 gigantomoda gigantomoda      4096 Feb  9  2025  modules
+-rwxr-xr-x  1 gigantomoda gigantomoda      1661 Mar 13 14:22  oauth_redirect.php
+drwxr-xr-x  2 gigantomoda gigantomoda      4096 Feb  8  2025  player
+drwxr-xr-x  2 gigantomoda gigantomoda      4096 Feb  2  2025  posts
+-rwxr-xr-x  1 gigantomoda gigantomoda       555 Jan 19  2025  real_time_comments                                                                                                                                                                             .php
+-rwxr-xr-x  1 gigantomoda gigantomoda      1202 Jan 18  2025  real_time_console_                                                                                                                                                                             reactions.sh
+-rw-r--r--  1 gigantomoda gigantomoda       269 Jul 27 17:46  redirect.php
+drwxr-xr-x  2 gigantomoda gigantomoda      4096 Feb 23  2025  scripts
+drwxr-xr-x  2 gigantomoda gigantomoda      4096 Feb  2  2025  sripty
+-rwxr-xr-x  1 gigantomoda gigantomoda        65 Mar  8 12:55  stahovanie_log.txt
+-rwxr-xr-x  1 gigantomoda gigantomoda     10185 Mar  8 13:23  stahovanie_prispev                                                                                                                                                                             kov.sh
+-rwxr-xr-x  1 gigantomoda gigantomoda      2668 Mar  8 13:21  stahovanie_prispev                                                                                                                                                                             kov.sh-80
+-rwxr-xr-x  1 gigantomoda gigantomoda     36859 Jan 31  2025  structured_user_we                                                                                                                                                                             bhook_events.txt
+-rwxr-xr-x  1 gigantomoda gigantomoda     36859 Jan 31  2025  structured_webhook                                                                                                                                                                             _events.txt
+-rwxr-xr-x  1 gigantomoda gigantomoda      7590 Feb  1  2025  structure_output.t                                                                                                                                                                             xt
+-rw-r--r--  1 gigantomoda gigantomoda        80 Aug 29 21:43  test.php
+-rwxr-xr-x  1 gigantomoda gigantomoda      2559 Jan 29  2025  url_extractor_filt                                                                                                                                                                             ered.py
+-rwxr-xr-x  1 gigantomoda gigantomoda      2310 Jan 29  2025  url_extractor.py
+-rwxr-xr-x  1 gigantomoda gigantomoda      2647 Jan 29  2025  url_extractor_selm                                                                                                                                                                             o.py
+-rwxr-xr-x  1 gigantomoda gigantomoda      4657 Jan 26  2025  user_database.json
+-rwxr-xr-x  1 gigantomoda gigantomoda      2346 Jan 17  2025  user_onboarding.ph                                                                                                                                                                             p
+drwxr-xr-x  2 gigantomoda gigantomoda      4096 Jan 24  2025  videokomentare
+-rwxr-xr-x  1 gigantomoda gigantomoda         0 Jan 11  2025  webhook_debug.log
+-rw-r--r--  1 gigantomoda gigantomoda      1754 Jul 26 17:25  webhook_messages.p                                                                                                                                                                             hp
+drwxr-xr-x  9 gigantomoda gigantomoda    126976 Aug 29 21:28  webhook_output
+-rwxr-xr-x  1 gigantomoda gigantomoda      2462 Jan 19  2025  websocket_server.p                                                                                                                                                                             hp
+drwxr-xr-x  2 gigantomoda gigantomoda      4096 Feb  8  2025  widget
+[gigantomoda@node6878 ~]$
