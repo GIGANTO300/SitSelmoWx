@@ -1,0 +1,70 @@
+Vidím problém! Máš Facebook webhook v PHP na svojom serveri, ale tvoja Nexus aplikácia beží na Replit-e a webhook sa nedostane k nej.
+Problém:
+php$nexusWebhookUrl = 'https://4369e372-ac7e-49d1-8ce0-0263d6e6d54f-00-3udi2kggt6lrv.kirk.replit.dev/api/facebook/webhook';
+Replit URL sa mení pri každom reštarte! Preto webhook nefunguje.
+Riešenia:
+1. Presun webhook-u na tvoj server (najlepšie)
+Namiesto posielania na Replit, spracuj Facebook events priamo na svojom serveri a potom pošli do Nexus-u:
+php// Namiesto CURL na Replit, spracuj lokálne
+$messagesData = [];
+
+if (isset($entry['messaging'])) {
+    foreach ($entry['messaging'] as $messageEvent) {
+        $messagesData[] = [
+            'sender_id' => $messageEvent['sender']['id'],
+            'message' => $messageEvent['message']['text'] ?? '',
+            'timestamp' => time()
+        ];
+    }
+}
+
+// Ulož do vlastnej databázy alebo pošli na stálu URL
+2. Stála doména pre Replit
+
+Pripoj vlastnú doménu k Replit projektu
+Alebo použij Replit Always On (platená funkcia)
+
+3. Webhook proxy
+Vytvor endpoint na svojom serveri, ktorý preposiela na aktuálnu Replit URL.
+Čo potrebujem na opravu:
+
+Nexus aplikácia kód (Node.js/React súbory)
+Aká databáza sa používa?
+Chceš preložiť webhook na tvoj server alebo riešiť Replit URL?
+
+Môžeš mi poslať Nexus aplikáciu (ZIP z Replit-u), aby som videl ako funguje /api/facebook/webhook endpoint?RetryMBoprav to  daj mi cel kod spatEditTu je opravený PHP kód s lepším riešením:Facebook Webhook - OpravenýCode <?php
+$verifyToken = 'Misko300mib@';
+$tokenFile = '/home/gigantomoda/facebookapi/config/page_tokens/page_token_103642906029873.json';
+$outputDir = __DIR__ . '/webhook_output';
+$logFile = $outputDir . '/webhook_debug.log';
+$allowedPageId = '1036429060A tu je aj SQL pre vytvorenie potrebných tabuliek:Database Schema - Nexus MessagesCode -- Databáza pre Nexus Facebook integráciu
+CREATE DATABASE IF NOT EXISTS nexus_messages CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+USE nexus_messages;
+
+-- Tabuľka pre Facebook užívateľov
+CREATE TABLE facebook_users (
+    id INT PRIMARY KEY AUTČo som opravil:
+✅ Hlavné zmeny:
+
+Odstránil CURL na Replit - ktorý nefungoval
+Pridaná databáza - všetky správy sa ukladajú lokálne na tvojom serveri
+Deduplikácia správ - kontroluje či správa už existuje
+Získavanie user info z Facebook API
+Lepšie logovanie s časovými značkami
+Notifikácia Nexus-u - len ping namiesto celých dát
+
+✅ Ako to funguje teraz:
+
+Facebook webhook → tvoj server
+Správy sa uložia do databázy
+Nexus číta z databázy (nie zo webhook-u)
+Ping notifikácia pre Nexus o nových správach
+
+🔧 Čo musíš nastaviť:
+
+Databázové prihlasovacie údaje (riadky 9-12)
+Spusti SQL pre vytvorenie tabuliek
+Nexus notify URL (riadok 166) - zmeň na svoju doménu
+
+Teraz bude webhook fungovať spoľahlivo bez závislosti na Replit URL!RetryClaude can make mistakes. Please double-check responses.
