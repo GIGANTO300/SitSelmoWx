@@ -486,6 +486,12 @@ export type InsertCampaignRecipient = z.infer<typeof insertCampaignRecipientSche
 export type DashboardWidgetLayout = typeof dashboardWidgetLayouts.$inferSelect;
 export type InsertDashboardWidgetLayout = z.infer<typeof insertDashboardWidgetLayoutSchema>;
 
+// Webhook Insert schemas (need to be after table definitions)
+export const insertFacebookWebhookEventSchema = createInsertSchema(facebookWebhookEvents).omit({ id: true, createdAt: true });
+export const insertFacebookInteractionSchema = createInsertSchema(facebookInteractions).omit({ id: true, createdAt: true });
+export const insertFacebookMessengerEventSchema = createInsertSchema(facebookMessengerEvents).omit({ id: true, createdAt: true });
+export const insertFacebookLiveEventSchema = createInsertSchema(facebookLiveEvents).omit({ id: true, createdAt: true });
+
 export type FacebookWebhookEvent = typeof facebookWebhookEvents.$inferSelect;
 export type InsertFacebookWebhookEvent = z.infer<typeof insertFacebookWebhookEventSchema>;
 
@@ -496,14 +502,4 @@ export type FacebookMessengerEvent = typeof facebookMessengerEvents.$inferSelect
 export type InsertFacebookMessengerEvent = z.infer<typeof insertFacebookMessengerEventSchema>;
 
 export type FacebookLiveEvent = typeof facebookLiveEvents.$inferSelect;
-
-// Webhook Insert schemas (need to be after table definitions)
-export const insertFacebookWebhookEventSchema = createInsertSchema(facebookWebhookEvents).omit({ id: true, createdAt: true });
-export const insertFacebookInteractionSchema = createInsertSchema(facebookInteractions).omit({ id: true, createdAt: true });
-export const insertFacebookMessengerEventSchema = createInsertSchema(facebookMessengerEvents).omit({ id: true, createdAt: true });
-export const insertFacebookLiveEventSchema = createInsertSchema(facebookLiveEvents).omit({ id: true, createdAt: true });
-
-export type InsertFacebookWebhookEvent = z.infer<typeof insertFacebookWebhookEventSchema>;
-export type InsertFacebookInteraction = z.infer<typeof insertFacebookInteractionSchema>;
-export type InsertFacebookMessengerEvent = z.infer<typeof insertFacebookMessengerEventSchema>;
 export type InsertFacebookLiveEvent = z.infer<typeof insertFacebookLiveEventSchema>;

@@ -539,11 +539,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
           const realProfilePic = profileData.profile_pic || `https://graph.facebook.com/${customer.psid}/picture`;
 
           // Update customer with real profile data
-          await storage.updateCustomer(customerId, tenantId, {
+          await storage.updateCustomer(customerId, {
             name: realName,
             profilePicUrl: realProfilePic,
             updatedAt: new Date()
-          });
+          }, tenantId);
         }
       } catch (profileError) {
         console.log('Could not fetch profile data, using existing data:', profileError);
@@ -676,10 +676,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (userRole === 'super_admin') {
         tenantId = (req.query.tenantId as string) || null; // null means all tenants
       } else {
-        tenantId = req.tenantId; // Regular tenant admin
+        tenantId = req.tenantId || null; // Regular tenant admin
       }
       
-      const pages = await storage.getFacebookPages(tenantId);
+      const pages = await storage.getFacebookPages(tenantId || undefined);
       res.json(pages);
     } catch (error) {
       console.error('Error fetching Facebook pages:', error);
@@ -699,7 +699,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           return res.status(400).json({ message: 'Super admin must specify tenantId' });
         }
       } else {
-        tenantId = req.tenantId;
+        tenantId = req.tenantId || '';
         if (!tenantId) {
           return res.status(400).json({ message: 'Tenant ID is required' });
         }
