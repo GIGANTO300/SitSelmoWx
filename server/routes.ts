@@ -529,7 +529,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Get real profile data from Facebook API
       try {
-        const profileResponse = await fetch(`https://graph.facebook.com/v19.0/${customer.psid}?fields=first_name,last_name,profile_pic&access_token=EAAS5NB7sNgUBOZCY5TdtvZBY6uDsZAXoskHVO8twbrWvd0LFGZBrnw47b6noqBTfYFXcRsz4crn8V1RZCfZART34PLqdwvAPZAOaw7StAiM6mWhl7AmaY99nkn2WwjXdEUNvZA5ncR3CEw63eQ3JphowuITNrhl2h3yRZA3kdw1ZAa5eR1b9IW8sbXT6do2XoQZBs0ZD`);
+        const profileResponse = await fetch(`https://graph.facebook.com/v19.0/${customer.psid}?fields=first_name,last_name,profile_pic&access_token=EAAS5NB7sNgUBOZCY5TdtvZBY6uDsZAXoskHVO8twbrWvd0LFGZBrnw47b6noqBTfYFXcRsz4crn8V1RZCfZART34PLqdwvAPZAOaw7StAiM6mWhl7AmaY99nkn2WwjXdEUNvZA5ncR3CEw63eQ3JphowuITNrhl2h3yRZA3kdw1ZAa5eR1b9IW8sbXT6do2XoQZBs0ZD&appsecret_proof=52c788560d32a0449e15eb2ce1770c4df22f5f2eb91b9991590cf15993665ce3`);
         
         if (profileResponse.ok) {
           const profileData = await profileResponse.json();
@@ -1434,15 +1434,16 @@ async function processMessengerEvent(messageEvent: any, tenantId: string, pageId
   
   console.log(`Processing messenger event from ${senderId}`);
   
-  // Auto-create customer from PSID if doesn't exist
+  // Auto-create customer from PSID if doesn't exist, or update existing with real profile
   let customer = await storage.getCustomerByPsid(senderId, tenantId);
-  if (!customer && senderId !== pageId) {
-    // Fetch real profile info from Facebook API
+  
+  if (senderId !== pageId) {
+    // Fetch real profile info from Facebook API for all users
     let realName = 'Facebook User';
     let profilePicUrl = `https://graph.facebook.com/${senderId}/picture`;
     
     try {
-      const profileResponse = await fetch(`https://graph.facebook.com/v19.0/${senderId}?fields=first_name,last_name,profile_pic&access_token=EAAS5NB7sNgUBOZCY5TdtvZBY6uDsZAXoskHVO8twbrWvd0LFGZBrnw47b6noqBTfYFXcRsz4crn8V1RZCfZART34PLqdwvAPZAOaw7StAiM6mWhl7AmaY99nkn2WwjXdEUNvZA5ncR3CEw63eQ3JphowuITNrhl2h3yRZA3kdw1ZAa5eR1b9IW8sbXT6do2XoQZBs0ZD`);
+      const profileResponse = await fetch(`https://graph.facebook.com/v19.0/${senderId}?fields=first_name,last_name,profile_pic&access_token=EAAS5NB7sNgUBOZCY5TdtvZBY6uDsZAXoskHVO8twbrWvd0LFGZBrnw47b6noqBTfYFXcRsz4crn8V1RZCfZART34PLqdwvAPZAOaw7StAiM6mWhl7AmaY99nkn2WwjXdEUNvZA5ncR3CEw63eQ3JphowuITNrhl2h3yRZA3kdw1ZAa5eR1b9IW8sbXT6do2XoQZBs0ZD&appsecret_proof=52c788560d32a0449e15eb2ce1770c4df22f5f2eb91b9991590cf15993665ce3`);
       
       if (profileResponse.ok) {
         const profileData = await profileResponse.json();
@@ -1460,14 +1461,26 @@ async function processMessengerEvent(messageEvent: any, tenantId: string, pageId
       console.log(`Could not fetch profile for ${senderId}, using default name`);
     }
     
-    customer = await storage.createCustomerFromPsid({
-      tenantId,
-      psid: senderId,
-      name: realName,
-      profilePicUrl,
-      source: 'messenger',
-      platform: 'facebook'
-    });
+    if (!customer) {
+      // Create new customer
+      customer = await storage.createCustomerFromPsid({
+        tenantId,
+        psid: senderId,
+        name: realName,
+        profilePicUrl,
+        source: 'messenger',
+        platform: 'facebook'
+      });
+    } else {
+      // Update existing customer with real profile data
+      await storage.updateCustomer(customer.id, {
+        name: realName,
+        profilePicUrl,
+        updatedAt: new Date()
+      }, tenantId);
+      customer.name = realName; // Update local copy for further processing
+      customer.profilePicUrl = profilePicUrl;
+    }
   }
   
   // Store messenger event (replaces messengerpage.csv, messengeruser.csv)
