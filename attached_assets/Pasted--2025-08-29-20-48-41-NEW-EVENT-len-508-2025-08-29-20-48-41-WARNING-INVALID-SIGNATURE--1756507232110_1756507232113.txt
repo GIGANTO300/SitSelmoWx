@@ -1,0 +1,433 @@
+
+[2025-08-29 20:48:41] === NEW EVENT === len=508
+[2025-08-29 20:48:41] WARNING: INVALID SIGNATURE — BYPASSED (test mode)
+[2025-08-29 20:48:41] FEED post from Webhook Tester (id:9999999999) : Testovací príspevok z webhook testu 2025-08-29T20:48:41Z
+[2025-08-29 20:48:42] NEXUS HTTP 200 - EVENT_PROCESSED
+[2025-08-29 20:48:42] OK EVENT_PROCESSED
+[2025-08-29 20:49:02] === NEW EVENT === len=508
+[2025-08-29 20:49:02] INVALID SIGNATURE (blocked)
+[2025-08-29 20:50:26] === NEW EVENT === len=508
+[2025-08-29 20:50:26] INVALID SIGNATURE (blocked)
+[2025-08-29 20:55:30] === NEW EVENT === len=508
+[2025-08-29 20:55:30] INVALID SIGNATURE (blocked)
+[2025-08-29 20:55:51] === NEW EVENT === len=508
+[2025-08-29 20:55:51] INVALID SIGNATURE (blocked)
+[2025-08-29 20:57:33] === NEW EVENT === len=508
+[2025-08-29 20:57:33] INVALID SIGNATURE (blocked)
+[2025-08-29 21:59:46] ✅ Fallback works: https://4369e372-ac7e-49d1-8ce0-0263d6e6d54f-00-3udi2kggt6lrv.kirk.replit.dev/api/facebook/webhook
+[2025-08-29 21:59:47] ✅ Cached URL works: https://4369e372-ac7e-49d1-8ce0-0263d6e6d54f-00-3udi2kggt6lrv.kirk.replit.dev/api/facebook/webhook
+[2025-08-29 21:59:47] 📤 Sending without signature (NEXUS will create own secret)
+[2025-08-29 21:59:47] 🚀 NEXUS attempt 1: 4369e372-ac7e-49d1-8ce0-0263d6e6d54f-00-3udi2kggt6lrv.kirk.replit.dev
+[2025-08-29 21:59:50] ✅ NEXUS Success: HTTP 200 - EVENT_PROCESSED
+[2025-08-29 22:03:06] ✅ Cached URL works: https://4369e372-ac7e-49d1-8ce0-0263d6e6d54f-00-3udi2kggt6lrv.kirk.replit.dev/api/facebook/webhook
+[2025-08-29 22:06:15] 📋 GET Verification: mode=, token=...
+[2025-08-29 22:06:15] ❌ Verification FAILED
+[2025-08-29 22:06:17] 📋 GET Verification: mode=subscribe, token=Misko300mi...
+[2025-08-29 22:06:17] ✅ Facebook → SitSelmoWx verification SUCCESS
+[2025-08-29 22:06:34] =====================================
+[2025-08-29 22:06:34] 🔥 GIGANTOMODA → SitSelmoWx WEBHOOK
+[2025-08-29 22:06:34] 📦 Payload size: 459 bytes
+[2025-08-29 22:06:34] 🌐 IP: 34.11.161.218
+[2025-08-29 22:06:34] 📄 Payload preview: {
+    "object": "page",
+    "entry": [
+      {
+        "id": "103642906029873",
+        "time": 1756505200,
+        "messaging": [
+          {
+            "sender": {"id": "MANUAL_TEST_USER"},
+            "recipient": {"id": "103642906029873"},
+            "timestamp": 1756505200000,
+            "me...
+[2025-08-29 22:06:34] ❌ SIGNATURE validation FAILED
+[2025-08-29 22:22:42] 📋 GET Verification: mode=subscribe, token=Misko300mi...
+[2025-08-29 22:22:42] ✅ Facebook → SitSelmoWx verification SUCCESS
+[2025-08-29 22:26:26] =====================================
+[2025-08-29 22:26:26] 🔥 GIGANTOMODA → SitSelmoWx WEBHOOK
+[2025-08-29 22:26:26] 📦 Payload size: 508 bytes
+[2025-08-29 22:26:26] 🌐 IP: 31.13.115.116
+[2025-08-29 22:26:26] 📄 Payload preview: {"object":"page","entry":[{"time":1756506386235,"id":"103642906029873","messaging":[{"sender":{"id":"6890400184379478"},"recipient":{"id":"103642906029873"},"timestamp":1756506385303,"delivery":{"mids":["m_WZAS-vEKtyw4M7fP2J2jw07wVAuFRJC_0LuUjJh24VFf9jo6exbmmqFVay9n6XzAlCDbYKTXrQCEDMYuOgpTiA","m_Yza...
+[2025-08-29 22:26:26] ✅ Signature validated
+[2025-08-29 22:26:26] ✅ Found GIGANTOMODA page: 103642906029873
+[2025-08-29 22:26:26] 📱 MESSENGER events: 1
+[2025-08-29 22:26:26] 💬 [0] From 6890400184379478: [no text]
+[2025-08-29 22:26:27] ✅ Fallback works: https://4369e372-ac7e-49d1-8ce0-0263d6e6d54f-00-3udi2kggt6lrv.kirk.replit.dev/api/facebook/webhook
+[2025-08-29 22:26:27] 📤 Sending without signature (NEXUS will create own secret)
+[2025-08-29 22:26:27] 🚀 NEXUS attempt 1: 4369e372-ac7e-49d1-8ce0-0263d6e6d54f-00-3udi2kggt6lrv.kirk.replit.dev
+[2025-08-29 22:26:29] ✅ NEXUS Success: HTTP 200 - EVENT_PROCESSED
+[2025-08-29 22:26:29] 🎉 SUCCESS - Event forwarded to SitSelmoWx NEXUS
+[2025-08-29 22:26:29] ✅ GIGANTOMODA → SitSelmoWx processing complete
+[2025-08-29 22:26:29] =====================================
+[2025-08-29 22:26:33] =====================================
+[2025-08-29 22:26:33] 🔥 GIGANTOMODA → SitSelmoWx WEBHOOK
+[2025-08-29 22:26:33] 📦 Payload size: 417 bytes
+[2025-08-29 22:26:33] 🌐 IP: 31.13.115.1
+[2025-08-29 22:26:33] 📄 Payload preview: {"object":"page","entry":[{"time":1756506393268,"id":"103642906029873","messaging":[{"sender":{"id":"7484828091541552"},"recipient":{"id":"103642906029873"},"timestamp":1756506392716,"delivery":{"mids":["m_eGLFzXRb05nvB6F28hfF9ZdY8FT0Q5HlOCoIDRX7hcmp-hLj2iS14UR2C8OTnVm5PeiuNIrSBExc6eXMkUvSAg","m_hCS...
+[2025-08-29 22:26:33] ✅ Signature validated
+[2025-08-29 22:26:33] ✅ Found GIGANTOMODA page: 103642906029873
+[2025-08-29 22:26:33] 📱 MESSENGER events: 1
+[2025-08-29 22:26:33] 💬 [0] From 7484828091541552: [no text]
+[2025-08-29 22:26:34] ✅ Cached URL works: https://4369e372-ac7e-49d1-8ce0-0263d6e6d54f-00-3udi2kggt6lrv.kirk.replit.dev/api/facebook/webhook
+[2025-08-29 22:26:34] 📤 Sending without signature (NEXUS will create own secret)
+[2025-08-29 22:26:34] 🚀 NEXUS attempt 1: 4369e372-ac7e-49d1-8ce0-0263d6e6d54f-00-3udi2kggt6lrv.kirk.replit.dev
+[2025-08-29 22:26:35] ✅ NEXUS Success: HTTP 200 - EVENT_PROCESSED
+[2025-08-29 22:26:35] 🎉 SUCCESS - Event forwarded to SitSelmoWx NEXUS
+[2025-08-29 22:26:35] ✅ GIGANTOMODA → SitSelmoWx processing complete
+[2025-08-29 22:26:35] =====================================
+[2025-08-29 22:26:47] =====================================
+[2025-08-29 22:26:47] 🔥 GIGANTOMODA → SitSelmoWx WEBHOOK
+[2025-08-29 22:26:47] 📦 Payload size: 226 bytes
+[2025-08-29 22:26:47] 🌐 IP: 31.13.115.116
+[2025-08-29 22:26:47] 📄 Payload preview: {"object":"page","entry":[{"time":1756506407668,"id":"103642906029873","messaging":[{"sender":{"id":"6052994244754610"},"recipient":{"id":"103642906029873"},"timestamp":1756506407077,"delivery":{"watermark":1756397401387}}]}]}
+[2025-08-29 22:26:47] ✅ Signature validated
+[2025-08-29 22:26:47] ✅ Found GIGANTOMODA page: 103642906029873
+[2025-08-29 22:26:47] 📱 MESSENGER events: 1
+[2025-08-29 22:26:47] 💬 [0] From 6052994244754610: [no text]
+[2025-08-29 22:26:48] ✅ Cached URL works: https://4369e372-ac7e-49d1-8ce0-0263d6e6d54f-00-3udi2kggt6lrv.kirk.replit.dev/api/facebook/webhook
+[2025-08-29 22:26:48] 📤 Sending without signature (NEXUS will create own secret)
+[2025-08-29 22:26:48] 🚀 NEXUS attempt 1: 4369e372-ac7e-49d1-8ce0-0263d6e6d54f-00-3udi2kggt6lrv.kirk.replit.dev
+[2025-08-29 22:26:50] ✅ NEXUS Success: HTTP 200 - EVENT_PROCESSED
+[2025-08-29 22:26:50] 🎉 SUCCESS - Event forwarded to SitSelmoWx NEXUS
+[2025-08-29 22:26:50] ✅ GIGANTOMODA → SitSelmoWx processing complete
+[2025-08-29 22:26:50] =====================================
+[2025-08-29 22:28:57] =====================================
+[2025-08-29 22:28:57] 🔥 GIGANTOMODA → SitSelmoWx WEBHOOK
+[2025-08-29 22:28:57] 📦 Payload size: 226 bytes
+[2025-08-29 22:28:57] 🌐 IP: 69.171.249.8
+[2025-08-29 22:28:57] 📄 Payload preview: {"object":"page","entry":[{"time":1756506536705,"id":"103642906029873","messaging":[{"sender":{"id":"5853472078115007"},"recipient":{"id":"103642906029873"},"timestamp":1756506536083,"delivery":{"watermark":1756397675786}}]}]}
+[2025-08-29 22:28:57] ✅ Signature validated
+[2025-08-29 22:28:57] ✅ Found GIGANTOMODA page: 103642906029873
+[2025-08-29 22:28:57] 📱 MESSENGER events: 1
+[2025-08-29 22:28:57] 💬 [0] From 5853472078115007: [no text]
+[2025-08-29 22:28:57] ✅ Cached URL works: https://4369e372-ac7e-49d1-8ce0-0263d6e6d54f-00-3udi2kggt6lrv.kirk.replit.dev/api/facebook/webhook
+[2025-08-29 22:28:57] 📤 Sending without signature (NEXUS will create own secret)
+[2025-08-29 22:28:57] 🚀 NEXUS attempt 1: 4369e372-ac7e-49d1-8ce0-0263d6e6d54f-00-3udi2kggt6lrv.kirk.replit.dev
+[2025-08-29 22:29:02] ✅ NEXUS Success: HTTP 200 - EVENT_PROCESSED
+[2025-08-29 22:29:02] 🎉 SUCCESS - Event forwarded to SitSelmoWx NEXUS
+[2025-08-29 22:29:02] ✅ GIGANTOMODA → SitSelmoWx processing complete
+[2025-08-29 22:29:02] =====================================
+[2025-08-29 22:29:23] =====================================
+[2025-08-29 22:29:23] 🔥 GIGANTOMODA → SitSelmoWx WEBHOOK
+[2025-08-29 22:29:23] 📦 Payload size: 418 bytes
+[2025-08-29 22:29:23] 🌐 IP: 31.13.103.4
+[2025-08-29 22:29:23] 📄 Payload preview: {"object":"page","entry":[{"time":1756506563693,"id":"103642906029873","messaging":[{"sender":{"id":"24461472986829883"},"recipient":{"id":"103642906029873"},"timestamp":1756506562696,"delivery":{"mids":["m_eGLFzXRb05nvB6F28hfF9ZdY8FT0Q5HlOCoIDRX7hcmp-hLj2iS14UR2C8OTnVm5PeiuNIrSBExc6eXMkUvSAg","m_hC...
+[2025-08-29 22:29:23] ✅ Signature validated
+[2025-08-29 22:29:23] ✅ Found GIGANTOMODA page: 103642906029873
+[2025-08-29 22:29:23] 📱 MESSENGER events: 1
+[2025-08-29 22:29:23] 💬 [0] From 24461472986829883: [no text]
+[2025-08-29 22:29:23] =====================================
+[2025-08-29 22:29:23] 🔥 GIGANTOMODA → SitSelmoWx WEBHOOK
+[2025-08-29 22:29:23] 📦 Payload size: 418 bytes
+[2025-08-29 22:29:23] 🌐 IP: 31.13.103.116
+[2025-08-29 22:29:23] 📄 Payload preview: {"object":"page","entry":[{"time":1756506563619,"id":"103642906029873","messaging":[{"sender":{"id":"24461472986829883"},"recipient":{"id":"103642906029873"},"timestamp":1756506562696,"delivery":{"mids":["m_T6ox8M6oMVj9EU9ioHH5xPla8m67fIrGnxDacZ8lMoHh5h2iDwhdmCiVssAEtizjtjNjpd4ed6vqQi57eAMu_w","m_X3...
+[2025-08-29 22:29:23] ✅ Signature validated
+[2025-08-29 22:29:23] ✅ Found GIGANTOMODA page: 103642906029873
+[2025-08-29 22:29:23] 📱 MESSENGER events: 1
+[2025-08-29 22:29:23] 💬 [0] From 24461472986829883: [no text]
+[2025-08-29 22:29:24] ✅ Cached URL works: https://4369e372-ac7e-49d1-8ce0-0263d6e6d54f-00-3udi2kggt6lrv.kirk.replit.dev/api/facebook/webhook
+[2025-08-29 22:29:24] 📤 Sending without signature (NEXUS will create own secret)
+[2025-08-29 22:29:24] 🚀 NEXUS attempt 1: 4369e372-ac7e-49d1-8ce0-0263d6e6d54f-00-3udi2kggt6lrv.kirk.replit.dev
+[2025-08-29 22:29:24] ✅ Cached URL works: https://4369e372-ac7e-49d1-8ce0-0263d6e6d54f-00-3udi2kggt6lrv.kirk.replit.dev/api/facebook/webhook
+[2025-08-29 22:29:24] 📤 Sending without signature (NEXUS will create own secret)
+[2025-08-29 22:29:24] 🚀 NEXUS attempt 1: 4369e372-ac7e-49d1-8ce0-0263d6e6d54f-00-3udi2kggt6lrv.kirk.replit.dev
+[2025-08-29 22:29:26] ✅ NEXUS Success: HTTP 200 - EVENT_PROCESSED
+[2025-08-29 22:29:26] 🎉 SUCCESS - Event forwarded to SitSelmoWx NEXUS
+[2025-08-29 22:29:26] ✅ GIGANTOMODA → SitSelmoWx processing complete
+[2025-08-29 22:29:26] =====================================
+[2025-08-29 22:29:27] ✅ NEXUS Success: HTTP 200 - EVENT_PROCESSED
+[2025-08-29 22:29:27] 🎉 SUCCESS - Event forwarded to SitSelmoWx NEXUS
+[2025-08-29 22:29:27] ✅ GIGANTOMODA → SitSelmoWx processing complete
+[2025-08-29 22:29:27] =====================================
+[2025-08-29 22:29:32] =====================================
+[2025-08-29 22:29:32] 🔥 GIGANTOMODA → SitSelmoWx WEBHOOK
+[2025-08-29 22:29:32] 📦 Payload size: 226 bytes
+[2025-08-29 22:29:32] 🌐 IP: 173.252.107.112
+[2025-08-29 22:29:32] 📄 Payload preview: {"object":"page","entry":[{"time":1756506572179,"id":"103642906029873","messaging":[{"sender":{"id":"6620186044724722"},"recipient":{"id":"103642906029873"},"timestamp":1756506570936,"delivery":{"watermark":1756397971963}}]}]}
+[2025-08-29 22:29:32] ✅ Signature validated
+[2025-08-29 22:29:32] ✅ Found GIGANTOMODA page: 103642906029873
+[2025-08-29 22:29:32] 📱 MESSENGER events: 1
+[2025-08-29 22:29:32] 💬 [0] From 6620186044724722: [no text]
+[2025-08-29 22:29:33] ✅ Cached URL works: https://4369e372-ac7e-49d1-8ce0-0263d6e6d54f-00-3udi2kggt6lrv.kirk.replit.dev/api/facebook/webhook
+[2025-08-29 22:29:33] 📤 Sending without signature (NEXUS will create own secret)
+[2025-08-29 22:29:33] 🚀 NEXUS attempt 1: 4369e372-ac7e-49d1-8ce0-0263d6e6d54f-00-3udi2kggt6lrv.kirk.replit.dev
+[2025-08-29 22:29:34] ✅ NEXUS Success: HTTP 200 - EVENT_PROCESSED
+[2025-08-29 22:29:34] 🎉 SUCCESS - Event forwarded to SitSelmoWx NEXUS
+[2025-08-29 22:29:34] ✅ GIGANTOMODA → SitSelmoWx processing complete
+[2025-08-29 22:29:34] =====================================
+[2025-08-29 22:30:01] =====================================
+[2025-08-29 22:30:01] 🔥 GIGANTOMODA → SitSelmoWx WEBHOOK
+[2025-08-29 22:30:01] 📦 Payload size: 226 bytes
+[2025-08-29 22:30:01] 🌐 IP: 69.63.189.20
+[2025-08-29 22:30:01] 📄 Payload preview: {"object":"page","entry":[{"time":1756506601494,"id":"103642906029873","messaging":[{"sender":{"id":"6592000024143528"},"recipient":{"id":"103642906029873"},"timestamp":1756506601041,"delivery":{"watermark":1756398045864}}]}]}
+[2025-08-29 22:30:01] ✅ Signature validated
+[2025-08-29 22:30:01] ✅ Found GIGANTOMODA page: 103642906029873
+[2025-08-29 22:30:01] 📱 MESSENGER events: 1
+[2025-08-29 22:30:01] 💬 [0] From 6592000024143528: [no text]
+[2025-08-29 22:30:02] ✅ Cached URL works: https://4369e372-ac7e-49d1-8ce0-0263d6e6d54f-00-3udi2kggt6lrv.kirk.replit.dev/api/facebook/webhook
+[2025-08-29 22:30:02] 📤 Sending without signature (NEXUS will create own secret)
+[2025-08-29 22:30:02] 🚀 NEXUS attempt 1: 4369e372-ac7e-49d1-8ce0-0263d6e6d54f-00-3udi2kggt6lrv.kirk.replit.dev
+[2025-08-29 22:30:04] ✅ NEXUS Success: HTTP 200 - EVENT_PROCESSED
+[2025-08-29 22:30:04] 🎉 SUCCESS - Event forwarded to SitSelmoWx NEXUS
+[2025-08-29 22:30:04] ✅ GIGANTOMODA → SitSelmoWx processing complete
+[2025-08-29 22:30:04] =====================================
+[2025-08-29 22:30:43] 📋 GET Verification: mode=subscribe, token=Misko300mi...
+[2025-08-29 22:30:43] ✅ Facebook → SitSelmoWx verification SUCCESS
+[2025-08-29 22:31:01] =====================================
+[2025-08-29 22:31:01] 🔥 GIGANTOMODA → SitSelmoWx WEBHOOK
+[2025-08-29 22:31:01] 📦 Payload size: 417 bytes
+[2025-08-29 22:31:01] 🌐 IP: 31.13.103.112
+[2025-08-29 22:31:01] 📄 Payload preview: {"object":"page","entry":[{"time":1756506661300,"id":"103642906029873","messaging":[{"sender":{"id":"5834240263365996"},"recipient":{"id":"103642906029873"},"timestamp":1756506660766,"delivery":{"mids":["m_JMfCQ3IozqcUxz_K-AVBhcgSi9p3nnTZPtCAjk6LwQIZTUqL1BaExxvO8L5Yl77qBLP6rL2Jl6LW6YHugICVsg","m_0UO...
+[2025-08-29 22:31:01] ✅ Signature validated
+[2025-08-29 22:31:01] ✅ Found GIGANTOMODA page: 103642906029873
+[2025-08-29 22:31:01] 📱 MESSENGER events: 1
+[2025-08-29 22:31:01] 💬 [0] From 5834240263365996: [no text]
+[2025-08-29 22:31:02] ✅ Cached URL works: https://4369e372-ac7e-49d1-8ce0-0263d6e6d54f-00-3udi2kggt6lrv.kirk.replit.dev/api/facebook/webhook
+[2025-08-29 22:31:02] 📤 Sending without signature (NEXUS will create own secret)
+[2025-08-29 22:31:02] 🚀 NEXUS attempt 1: 4369e372-ac7e-49d1-8ce0-0263d6e6d54f-00-3udi2kggt6lrv.kirk.replit.dev
+[2025-08-29 22:31:04] ✅ NEXUS Success: HTTP 200 - EVENT_PROCESSED
+[2025-08-29 22:31:04] 🎉 SUCCESS - Event forwarded to SitSelmoWx NEXUS
+[2025-08-29 22:31:04] ✅ GIGANTOMODA → SitSelmoWx processing complete
+[2025-08-29 22:31:04] =====================================
+[2025-08-29 22:31:10] =====================================
+[2025-08-29 22:31:10] 🔥 GIGANTOMODA → SitSelmoWx WEBHOOK
+[2025-08-29 22:31:10] 📦 Payload size: 508 bytes
+[2025-08-29 22:31:10] 🌐 IP: 31.13.103.7
+[2025-08-29 22:31:10] 📄 Payload preview: {"object":"page","entry":[{"time":1756506670495,"id":"103642906029873","messaging":[{"sender":{"id":"9761040003943915"},"recipient":{"id":"103642906029873"},"timestamp":1756506669923,"delivery":{"mids":["m_ZZeksgz2vwvkpJPxFNjXlo8UIWfLfvwzMt-dGtppn2uuOkCYuhRLBrk4MQahbzLCrOuXJLNTPvq-DfitvM6lxw","m_WYE...
+[2025-08-29 22:31:10] ✅ Signature validated
+[2025-08-29 22:31:10] ✅ Found GIGANTOMODA page: 103642906029873
+[2025-08-29 22:31:10] 📱 MESSENGER events: 1
+[2025-08-29 22:31:10] 💬 [0] From 9761040003943915: [no text]
+[2025-08-29 22:31:11] ✅ Cached URL works: https://4369e372-ac7e-49d1-8ce0-0263d6e6d54f-00-3udi2kggt6lrv.kirk.replit.dev/api/facebook/webhook
+[2025-08-29 22:31:11] 📤 Sending without signature (NEXUS will create own secret)
+[2025-08-29 22:31:11] 🚀 NEXUS attempt 1: 4369e372-ac7e-49d1-8ce0-0263d6e6d54f-00-3udi2kggt6lrv.kirk.replit.dev
+[2025-08-29 22:31:12] ✅ NEXUS Success: HTTP 200 - EVENT_PROCESSED
+[2025-08-29 22:31:12] 🎉 SUCCESS - Event forwarded to SitSelmoWx NEXUS
+[2025-08-29 22:31:12] ✅ GIGANTOMODA → SitSelmoWx processing complete
+[2025-08-29 22:31:12] =====================================
+[2025-08-29 22:31:35] =====================================
+[2025-08-29 22:31:35] 🔥 GIGANTOMODA → SitSelmoWx WEBHOOK
+[2025-08-29 22:31:35] 📦 Payload size: 417 bytes
+[2025-08-29 22:31:35] 🌐 IP: 31.13.103.10
+[2025-08-29 22:31:35] 📄 Payload preview: {"object":"page","entry":[{"time":1756506695448,"id":"103642906029873","messaging":[{"sender":{"id":"9050298335044016"},"recipient":{"id":"103642906029873"},"timestamp":1756506694202,"delivery":{"mids":["m_eGLFzXRb05nvB6F28hfF9ZdY8FT0Q5HlOCoIDRX7hcmp-hLj2iS14UR2C8OTnVm5PeiuNIrSBExc6eXMkUvSAg","m_hCS...
+[2025-08-29 22:31:35] ✅ Signature validated
+[2025-08-29 22:31:35] ✅ Found GIGANTOMODA page: 103642906029873
+[2025-08-29 22:31:35] 📱 MESSENGER events: 1
+[2025-08-29 22:31:35] 💬 [0] From 9050298335044016: [no text]
+[2025-08-29 22:31:36] ✅ Cached URL works: https://4369e372-ac7e-49d1-8ce0-0263d6e6d54f-00-3udi2kggt6lrv.kirk.replit.dev/api/facebook/webhook
+[2025-08-29 22:31:36] 📤 Sending without signature (NEXUS will create own secret)
+[2025-08-29 22:31:36] 🚀 NEXUS attempt 1: 4369e372-ac7e-49d1-8ce0-0263d6e6d54f-00-3udi2kggt6lrv.kirk.replit.dev
+[2025-08-29 22:31:38] ✅ NEXUS Success: HTTP 200 - EVENT_PROCESSED
+[2025-08-29 22:31:38] 🎉 SUCCESS - Event forwarded to SitSelmoWx NEXUS
+[2025-08-29 22:31:38] ✅ GIGANTOMODA → SitSelmoWx processing complete
+[2025-08-29 22:31:38] =====================================
+[2025-08-29 22:31:39] =====================================
+[2025-08-29 22:31:39] 🔥 GIGANTOMODA → SitSelmoWx WEBHOOK
+[2025-08-29 22:31:39] 📦 Payload size: 326 bytes
+[2025-08-29 22:31:39] 🌐 IP: 173.252.69.3
+[2025-08-29 22:31:39] 📄 Payload preview: {"object":"page","entry":[{"time":1756506698789,"id":"103642906029873","messaging":[{"sender":{"id":"9050298335044016"},"recipient":{"id":"103642906029873"},"timestamp":1756506698054,"delivery":{"mids":["m_hCSOYWpVxPLY0lwK5qJ0y5dY8FT0Q5HlOCoIDRX7hckmOwOm5_HdtW2hmqsCWvFwB9aylFMNxLoMaS0ZSL6djA"],"wate...
+[2025-08-29 22:31:39] ✅ Signature validated
+[2025-08-29 22:31:39] ✅ Found GIGANTOMODA page: 103642906029873
+[2025-08-29 22:31:39] 📱 MESSENGER events: 1
+[2025-08-29 22:31:39] 💬 [0] From 9050298335044016: [no text]
+[2025-08-29 22:31:39] =====================================
+[2025-08-29 22:31:39] 🔥 GIGANTOMODA → SitSelmoWx WEBHOOK
+[2025-08-29 22:31:39] 📦 Payload size: 326 bytes
+[2025-08-29 22:31:39] 🌐 IP: 173.252.69.113
+[2025-08-29 22:31:39] 📄 Payload preview: {"object":"page","entry":[{"time":1756506698980,"id":"103642906029873","messaging":[{"sender":{"id":"9050298335044016"},"recipient":{"id":"103642906029873"},"timestamp":1756506698224,"delivery":{"mids":["m_eGLFzXRb05nvB6F28hfF9ZdY8FT0Q5HlOCoIDRX7hcmp-hLj2iS14UR2C8OTnVm5PeiuNIrSBExc6eXMkUvSAg"],"wate...
+[2025-08-29 22:31:39] ✅ Signature validated
+[2025-08-29 22:31:39] ✅ Found GIGANTOMODA page: 103642906029873
+[2025-08-29 22:31:39] 📱 MESSENGER events: 1
+[2025-08-29 22:31:39] 💬 [0] From 9050298335044016: [no text]
+[2025-08-29 22:31:39] ✅ Cached URL works: https://4369e372-ac7e-49d1-8ce0-0263d6e6d54f-00-3udi2kggt6lrv.kirk.replit.dev/api/facebook/webhook
+[2025-08-29 22:31:39] 📤 Sending without signature (NEXUS will create own secret)
+[2025-08-29 22:31:39] 🚀 NEXUS attempt 1: 4369e372-ac7e-49d1-8ce0-0263d6e6d54f-00-3udi2kggt6lrv.kirk.replit.dev
+[2025-08-29 22:31:39] ✅ Cached URL works: https://4369e372-ac7e-49d1-8ce0-0263d6e6d54f-00-3udi2kggt6lrv.kirk.replit.dev/api/facebook/webhook
+[2025-08-29 22:31:39] 📤 Sending without signature (NEXUS will create own secret)
+[2025-08-29 22:31:39] 🚀 NEXUS attempt 1: 4369e372-ac7e-49d1-8ce0-0263d6e6d54f-00-3udi2kggt6lrv.kirk.replit.dev
+[2025-08-29 22:31:40] ✅ NEXUS Success: HTTP 200 - EVENT_PROCESSED
+[2025-08-29 22:31:40] 🎉 SUCCESS - Event forwarded to SitSelmoWx NEXUS
+[2025-08-29 22:31:40] ✅ GIGANTOMODA → SitSelmoWx processing complete
+[2025-08-29 22:31:40] =====================================
+[2025-08-29 22:31:40] ✅ NEXUS Success: HTTP 200 - EVENT_PROCESSED
+[2025-08-29 22:31:40] 🎉 SUCCESS - Event forwarded to SitSelmoWx NEXUS
+[2025-08-29 22:31:40] ✅ GIGANTOMODA → SitSelmoWx processing complete
+[2025-08-29 22:31:40] =====================================
+[2025-08-29 22:32:28] 📋 GET Verification: mode=subscribe, token=Misko300mi...
+[2025-08-29 22:32:28] ✅ Facebook → SitSelmoWx verification SUCCESS
+[2025-08-29 22:35:05] =====================================
+[2025-08-29 22:35:05] 🔥 GIGANTOMODA → SitSelmoWx WEBHOOK
+[2025-08-29 22:35:05] 📦 Payload size: 226 bytes
+[2025-08-29 22:35:05] 🌐 IP: 69.171.249.1
+[2025-08-29 22:35:05] 📄 Payload preview: {"object":"page","entry":[{"time":1756506905223,"id":"103642906029873","messaging":[{"sender":{"id":"5853472078115007"},"recipient":{"id":"103642906029873"},"timestamp":1756506904643,"delivery":{"watermark":1756397675786}}]}]}
+[2025-08-29 22:35:05] ✅ Signature validated
+[2025-08-29 22:35:05] ✅ Found GIGANTOMODA page: 103642906029873
+[2025-08-29 22:35:05] 📱 MESSENGER events: 1
+[2025-08-29 22:35:05] 💬 [0] From 5853472078115007: [no text]
+[2025-08-29 22:35:06] ✅ Cached URL works: https://4369e372-ac7e-49d1-8ce0-0263d6e6d54f-00-3udi2kggt6lrv.kirk.replit.dev/api/facebook/webhook
+[2025-08-29 22:35:06] 📤 Sending without signature (NEXUS will create own secret)
+[2025-08-29 22:35:06] 🚀 NEXUS attempt 1: 4369e372-ac7e-49d1-8ce0-0263d6e6d54f-00-3udi2kggt6lrv.kirk.replit.dev
+[2025-08-29 22:35:09] ✅ NEXUS Success: HTTP 200 - EVENT_PROCESSED
+[2025-08-29 22:35:09] 🎉 SUCCESS - Event forwarded to SitSelmoWx NEXUS
+[2025-08-29 22:35:09] ✅ GIGANTOMODA → SitSelmoWx processing complete
+[2025-08-29 22:35:09] =====================================
+[2025-08-29 22:36:33] =====================================
+[2025-08-29 22:36:33] 🔥 GIGANTOMODA → SitSelmoWx WEBHOOK
+[2025-08-29 22:36:33] 📦 Payload size: 226 bytes
+[2025-08-29 22:36:33] 🌐 IP: 69.171.249.7
+[2025-08-29 22:36:33] 📄 Payload preview: {"object":"page","entry":[{"time":1756506993541,"id":"103642906029873","messaging":[{"sender":{"id":"7682364258517569"},"recipient":{"id":"103642906029873"},"timestamp":1756506992858,"delivery":{"watermark":1756398399798}}]}]}
+[2025-08-29 22:36:33] ✅ Signature validated
+[2025-08-29 22:36:33] ✅ Found GIGANTOMODA page: 103642906029873
+[2025-08-29 22:36:33] 📱 MESSENGER events: 1
+[2025-08-29 22:36:33] 💬 [0] From 7682364258517569: [no text]
+[2025-08-29 22:36:34] ✅ Fallback works: https://4369e372-ac7e-49d1-8ce0-0263d6e6d54f-00-3udi2kggt6lrv.kirk.replit.dev/api/facebook/webhook
+[2025-08-29 22:36:34] 📤 Sending without signature (NEXUS will create own secret)
+[2025-08-29 22:36:34] 🚀 NEXUS attempt 1: 4369e372-ac7e-49d1-8ce0-0263d6e6d54f-00-3udi2kggt6lrv.kirk.replit.dev
+[2025-08-29 22:36:39] ✅ NEXUS Success: HTTP 200 - EVENT_PROCESSED
+[2025-08-29 22:36:39] 🎉 SUCCESS - Event forwarded to SitSelmoWx NEXUS
+[2025-08-29 22:36:39] ✅ GIGANTOMODA → SitSelmoWx processing complete
+[2025-08-29 22:36:39] =====================================
+[2025-08-29 22:36:58] =====================================
+[2025-08-29 22:36:58] 🔥 GIGANTOMODA → SitSelmoWx WEBHOOK
+[2025-08-29 22:36:58] 📦 Payload size: 410 bytes
+[2025-08-29 22:36:58] 🌐 IP: 173.252.127.8
+[2025-08-29 22:36:58] 📄 Payload preview: {"object":"page","entry":[{"time":1756507018415,"id":"103642906029873","messaging":[{"sender":{"id":"6004433552939039"},"recipient":{"id":"103642906029873"},"timestamp":1756507017343,"message":{"mid":"m_jUBvjHcorUsUSTT7m63IN_Safox67kDDUPwn8-7LSi04vL7Ptm2mQWlxlGalJvz4_hiHho_RUFz7IzBPA2DNxQ","text":"A...
+[2025-08-29 22:36:58] ✅ Signature validated
+[2025-08-29 22:36:58] ✅ Found GIGANTOMODA page: 103642906029873
+[2025-08-29 22:36:58] 📱 MESSENGER events: 1
+[2025-08-29 22:36:58] 💬 [0] From 6004433552939039: Ahoj misko
+[2025-08-29 22:36:59] ✅ Cached URL works: https://4369e372-ac7e-49d1-8ce0-0263d6e6d54f-00-3udi2kggt6lrv.kirk.replit.dev/api/facebook/webhook
+[2025-08-29 22:36:59] 📤 Sending without signature (NEXUS will create own secret)
+[2025-08-29 22:36:59] 🚀 NEXUS attempt 1: 4369e372-ac7e-49d1-8ce0-0263d6e6d54f-00-3udi2kggt6lrv.kirk.replit.dev
+[2025-08-29 22:37:02] ✅ NEXUS Success: HTTP 200 - EVENT_PROCESSED
+[2025-08-29 22:37:02] 🎉 SUCCESS - Event forwarded to SitSelmoWx NEXUS
+[2025-08-29 22:37:02] ✅ GIGANTOMODA → SitSelmoWx processing complete
+[2025-08-29 22:37:02] =====================================
+[2025-08-29 22:38:12] =====================================
+[2025-08-29 22:38:12] 🔥 GIGANTOMODA → SitSelmoWx WEBHOOK
+[2025-08-29 22:38:12] 📦 Payload size: 226 bytes
+[2025-08-29 22:38:12] 🌐 IP: 31.13.127.116
+[2025-08-29 22:38:12] 📄 Payload preview: {"object":"page","entry":[{"time":1756507091894,"id":"103642906029873","messaging":[{"sender":{"id":"7511474905538241"},"recipient":{"id":"103642906029873"},"timestamp":1756507090839,"delivery":{"watermark":1756398347348}}]}]}
+[2025-08-29 22:38:12] ✅ Signature validated
+[2025-08-29 22:38:12] ✅ Found GIGANTOMODA page: 103642906029873
+[2025-08-29 22:38:12] 📱 MESSENGER events: 1
+[2025-08-29 22:38:12] 💬 [0] From 7511474905538241: [no text]
+[2025-08-29 22:38:12] ✅ Cached URL works: https://4369e372-ac7e-49d1-8ce0-0263d6e6d54f-00-3udi2kggt6lrv.kirk.replit.dev/api/facebook/webhook
+[2025-08-29 22:38:12] 📤 Sending without signature (NEXUS will create own secret)
+[2025-08-29 22:38:12] 🚀 NEXUS attempt 1: 4369e372-ac7e-49d1-8ce0-0263d6e6d54f-00-3udi2kggt6lrv.kirk.replit.dev
+[2025-08-29 22:38:17] ✅ NEXUS Success: HTTP 200 - EVENT_PROCESSED
+[2025-08-29 22:38:17] 🎉 SUCCESS - Event forwarded to SitSelmoWx NEXUS
+[2025-08-29 22:38:17] ✅ GIGANTOMODA → SitSelmoWx processing complete
+[2025-08-29 22:38:17] =====================================
+[2025-08-29 22:38:22] =====================================
+[2025-08-29 22:38:22] 🔥 GIGANTOMODA → SitSelmoWx WEBHOOK
+[2025-08-29 22:38:22] 📦 Payload size: 226 bytes
+[2025-08-29 22:38:22] 🌐 IP: 31.13.103.126
+[2025-08-29 22:38:22] 📄 Payload preview: {"object":"page","entry":[{"time":1756507102298,"id":"103642906029873","messaging":[{"sender":{"id":"7511474905538241"},"recipient":{"id":"103642906029873"},"timestamp":1756507101527,"delivery":{"watermark":1756395003694}}]}]}
+[2025-08-29 22:38:22] ✅ Signature validated
+[2025-08-29 22:38:22] ✅ Found GIGANTOMODA page: 103642906029873
+[2025-08-29 22:38:22] 📱 MESSENGER events: 1
+[2025-08-29 22:38:22] 💬 [0] From 7511474905538241: [no text]
+[2025-08-29 22:38:23] ✅ Cached URL works: https://4369e372-ac7e-49d1-8ce0-0263d6e6d54f-00-3udi2kggt6lrv.kirk.replit.dev/api/facebook/webhook
+[2025-08-29 22:38:23] 📤 Sending without signature (NEXUS will create own secret)
+[2025-08-29 22:38:23] 🚀 NEXUS attempt 1: 4369e372-ac7e-49d1-8ce0-0263d6e6d54f-00-3udi2kggt6lrv.kirk.replit.dev
+[2025-08-29 22:38:23] ✅ NEXUS Success: HTTP 200 - EVENT_PROCESSED
+[2025-08-29 22:38:23] 🎉 SUCCESS - Event forwarded to SitSelmoWx NEXUS
+[2025-08-29 22:38:23] ✅ GIGANTOMODA → SitSelmoWx processing complete
+[2025-08-29 22:38:23] =====================================
+[2025-08-29 22:38:43] =====================================
+[2025-08-29 22:38:43] 🔥 GIGANTOMODA → SitSelmoWx WEBHOOK
+[2025-08-29 22:38:43] 📦 Payload size: 326 bytes
+[2025-08-29 22:38:43] 🌐 IP: 31.13.103.115
+[2025-08-29 22:38:43] 📄 Payload preview: {"object":"page","entry":[{"time":1756507123231,"id":"103642906029873","messaging":[{"sender":{"id":"6399049393508430"},"recipient":{"id":"103642906029873"},"timestamp":1756507122246,"delivery":{"mids":["m_rYzeASoW4gr5yaZykNZXl5VJbPo8xVhFVktxM882VqTpMmOgBiC6r-96L4FuBi3UE8sOUWtwiLGa0IwYAqlzZg"],"wate...
+[2025-08-29 22:38:43] ✅ Signature validated
+[2025-08-29 22:38:43] ✅ Found GIGANTOMODA page: 103642906029873
+[2025-08-29 22:38:43] 📱 MESSENGER events: 1
+[2025-08-29 22:38:43] 💬 [0] From 6399049393508430: [no text]
+[2025-08-29 22:38:43] =====================================
+[2025-08-29 22:38:43] 🔥 GIGANTOMODA → SitSelmoWx WEBHOOK
+[2025-08-29 22:38:43] 📦 Payload size: 326 bytes
+[2025-08-29 22:38:43] 🌐 IP: 31.13.103.2
+[2025-08-29 22:38:43] 📄 Payload preview: {"object":"page","entry":[{"time":1756507123295,"id":"103642906029873","messaging":[{"sender":{"id":"6399049393508430"},"recipient":{"id":"103642906029873"},"timestamp":1756507122246,"delivery":{"mids":["m_T6ox8M6oMVj9EU9ioHH5xPla8m67fIrGnxDacZ8lMoHh5h2iDwhdmCiVssAEtizjtjNjpd4ed6vqQi57eAMu_w"],"wate...
+[2025-08-29 22:38:43] ✅ Signature validated
+[2025-08-29 22:38:43] ✅ Found GIGANTOMODA page: 103642906029873
+[2025-08-29 22:38:43] 📱 MESSENGER events: 1
+[2025-08-29 22:38:43] 💬 [0] From 6399049393508430: [no text]
+[2025-08-29 22:38:44] =====================================
+[2025-08-29 22:38:44] 🔥 GIGANTOMODA → SitSelmoWx WEBHOOK
+[2025-08-29 22:38:44] 📦 Payload size: 326 bytes
+[2025-08-29 22:38:44] 🌐 IP: 31.13.103.115
+[2025-08-29 22:38:44] 📄 Payload preview: {"object":"page","entry":[{"time":1756507123901,"id":"103642906029873","messaging":[{"sender":{"id":"6399049393508430"},"recipient":{"id":"103642906029873"},"timestamp":1756507122765,"delivery":{"mids":["m_ej4v_IQi2x1NLLzu39_EnZVJbPo8xVhFVktxM882VqTi0B54Iixpo8hXzHoy8z7Cmi30cw3Gu2O000PGWqwU5A"],"wate...
+[2025-08-29 22:38:44] ✅ Signature validated
+[2025-08-29 22:38:44] ✅ Found GIGANTOMODA page: 103642906029873
+[2025-08-29 22:38:44] 📱 MESSENGER events: 1
+[2025-08-29 22:38:44] 💬 [0] From 6399049393508430: [no text]
+[2025-08-29 22:38:44] =====================================
+[2025-08-29 22:38:44] 🔥 GIGANTOMODA → SitSelmoWx WEBHOOK
+[2025-08-29 22:38:44] 📦 Payload size: 326 bytes
+[2025-08-29 22:38:44] 🌐 IP: 31.13.103.116
+[2025-08-29 22:38:44] 📄 Payload preview: {"object":"page","entry":[{"time":1756507123821,"id":"103642906029873","messaging":[{"sender":{"id":"6399049393508430"},"recipient":{"id":"103642906029873"},"timestamp":1756507122765,"delivery":{"mids":["m_X3OZCJ9O170RrQuAAJ0HOfla8m67fIrGnxDacZ8lMoGmoUxoeQAnaZpecG5sBMcEEwvp-9yfPUGhGcLEZA1FJQ"],"wate...
+[2025-08-29 22:38:44] ✅ Signature validated
+[2025-08-29 22:38:44] ✅ Found GIGANTOMODA page: 103642906029873
+[2025-08-29 22:38:44] 📱 MESSENGER events: 1
+[2025-08-29 22:38:44] 💬 [0] From 6399049393508430: [no text]
+[2025-08-29 22:38:44] ✅ Cached URL works: https://4369e372-ac7e-49d1-8ce0-0263d6e6d54f-00-3udi2kggt6lrv.kirk.replit.dev/api/facebook/webhook
+[2025-08-29 22:38:44] 📤 Sending without signature (NEXUS will create own secret)
+[2025-08-29 22:38:44] 🚀 NEXUS attempt 1: 4369e372-ac7e-49d1-8ce0-0263d6e6d54f-00-3udi2kggt6lrv.kirk.replit.dev
+[2025-08-29 22:38:44] ✅ Cached URL works: https://4369e372-ac7e-49d1-8ce0-0263d6e6d54f-00-3udi2kggt6lrv.kirk.replit.dev/api/facebook/webhook
+[2025-08-29 22:38:44] 📤 Sending without signature (NEXUS will create own secret)
+[2025-08-29 22:38:44] 🚀 NEXUS attempt 1: 4369e372-ac7e-49d1-8ce0-0263d6e6d54f-00-3udi2kggt6lrv.kirk.replit.dev
+[2025-08-29 22:38:44] ✅ Cached URL works: https://4369e372-ac7e-49d1-8ce0-0263d6e6d54f-00-3udi2kggt6lrv.kirk.replit.dev/api/facebook/webhook
+[2025-08-29 22:38:44] 📤 Sending without signature (NEXUS will create own secret)
+[2025-08-29 22:38:44] 🚀 NEXUS attempt 1: 4369e372-ac7e-49d1-8ce0-0263d6e6d54f-00-3udi2kggt6lrv.kirk.replit.dev
+[2025-08-29 22:38:44] ✅ Cached URL works: https://4369e372-ac7e-49d1-8ce0-0263d6e6d54f-00-3udi2kggt6lrv.kirk.replit.dev/api/facebook/webhook
+[2025-08-29 22:38:44] 📤 Sending without signature (NEXUS will create own secret)
+[2025-08-29 22:38:44] 🚀 NEXUS attempt 1: 4369e372-ac7e-49d1-8ce0-0263d6e6d54f-00-3udi2kggt6lrv.kirk.replit.dev
+[2025-08-29 22:38:46] ✅ NEXUS Success: HTTP 200 - EVENT_PROCESSED
+[2025-08-29 22:38:46] 🎉 SUCCESS - Event forwarded to SitSelmoWx NEXUS
+[2025-08-29 22:38:46] ✅ GIGANTOMODA → SitSelmoWx processing complete
+[2025-08-29 22:38:46] =====================================
+[2025-08-29 22:38:46] ✅ NEXUS Success: HTTP 200 - EVENT_PROCESSED
+[2025-08-29 22:38:46] 🎉 SUCCESS - Event forwarded to SitSelmoWx NEXUS
+[2025-08-29 22:38:46] ✅ GIGANTOMODA → SitSelmoWx processing complete
+[2025-08-29 22:38:46] =====================================
+[2025-08-29 22:38:46] ✅ NEXUS Success: HTTP 200 - EVENT_PROCESSED
+[2025-08-29 22:38:46] 🎉 SUCCESS - Event forwarded to SitSelmoWx NEXUS
+[2025-08-29 22:38:46] ✅ GIGANTOMODA → SitSelmoWx processing complete
+[2025-08-29 22:38:46] =====================================
+[2025-08-29 22:38:47] ✅ NEXUS Success: HTTP 200 - EVENT_PROCESSED
+[2025-08-29 22:38:47] 🎉 SUCCESS - Event forwarded to SitSelmoWx NEXUS
+[2025-08-29 22:38:47] ✅ GIGANTOMODA → SitSelmoWx processing complete
+[2025-08-29 22:38:47] =====================================
+[2025-08-29 22:39:16] =====================================
+[2025-08-29 22:39:16] 🔥 GIGANTOMODA → SitSelmoWx WEBHOOK
+[2025-08-29 22:39:16] 📦 Payload size: 741 bytes
+[2025-08-29 22:39:16] 🌐 IP: 66.220.149.13
+[2025-08-29 22:39:16] 📄 Payload preview: {"entry": [{"id": "103642906029873", "time": 1756507154, "changes": [{"value": {"from": {"id": "6004433552939039", "name": "Michal Banom"}, "post": {"status_type": "mobile_status_update", "is_published": true, "updated_time": "2025-08-29T22:39:06+0000", "permalink_url": "https://www.facebook.com/gig...
+[2025-08-29 22:39:16] ✅ Signature validated
+[2025-08-29 22:39:16] ✅ Found GIGANTOMODA page: 103642906029873
+[2025-08-29 22:39:16] 📝 FEED changes: 1
+[2025-08-29 22:39:16] 📄 [0] comment: test michal
+[2025-08-29 22:39:16] ✅ Cached URL works: https://4369e372-ac7e-49d1-8ce0-0263d6e6d54f-00-3udi2kggt6lrv.kirk.replit.dev/api/facebook/webhook
+[2025-08-29 22:39:16] 📤 Sending without signature (NEXUS will create own secret)
+[2025-08-29 22:39:16] 🚀 NEXUS attempt 1: 4369e372-ac7e-49d1-8ce0-0263d6e6d54f-00-3udi2kggt6lrv.kirk.replit.dev
+[2025-08-29 22:39:17] =====================================
+[2025-08-29 22:39:17] 🔥 GIGANTOMODA → SitSelmoWx WEBHOOK
+[2025-08-29 22:39:17] 📦 Payload size: 326 bytes
+[2025-08-29 22:39:17] 🌐 IP: 31.13.103.4
+[2025-08-29 22:39:17] 📄 Payload preview: {"object":"page","entry":[{"time":1756507156838,"id":"103642906029873","messaging":[{"sender":{"id":"8951097071596193"},"recipient":{"id":"103642906029873"},"timestamp":1756507156098,"delivery":{"mids":["m_eGLFzXRb05nvB6F28hfF9ZdY8FT0Q5HlOCoIDRX7hcmp-hLj2iS14UR2C8OTnVm5PeiuNIrSBExc6eXMkUvSAg"],"wate...
+[2025-08-29 22:39:17] ✅ Signature validated
+[2025-08-29 22:39:17] ✅ Found GIGANTOMODA page: 103642906029873
+[2025-08-29 22:39:17] 📱 MESSENGER events: 1
+[2025-08-29 22:39:17] 💬 [0] From 8951097071596193: [no text]
+[2025-08-29 22:39:17] ✅ Cached URL works: https://4369e372-ac7e-49d1-8ce0-0263d6e6d54f-00-3udi2kggt6lrv.kirk.replit.dev/api/facebook/webhook
+[2025-08-29 22:39:17] 📤 Sending without signature (NEXUS will create own secret)
+[2025-08-29 22:39:17] 🚀 NEXUS attempt 1: 4369e372-ac7e-49d1-8ce0-0263d6e6d54f-00-3udi2kggt6lrv.kirk.replit.dev
+[2025-08-29 22:39:17] ✅ NEXUS Success: HTTP 200 - EVENT_PROCESSED
+[2025-08-29 22:39:17] 🎉 SUCCESS - Event forwarded to SitSelmoWx NEXUS
+[2025-08-29 22:39:17] ✅ GIGANTOMODA → SitSelmoWx processing complete
+[2025-08-29 22:39:17] =====================================
+[2025-08-29 22:39:18] ✅ NEXUS Success: HTTP 200 - EVENT_PROCESSED
+[2025-08-29 22:39:18] 🎉 SUCCESS - Event forwarded to SitSelmoWx NEXUS
+[2025-08-29 22:39:18] ✅ GIGANTOMODA → SitSelmoWx processing complete
+[2025-08-29 22:39:18] =====================================
