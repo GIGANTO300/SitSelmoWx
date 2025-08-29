@@ -1,10 +1,29 @@
 # Overview
 
-Selmo is a live commerce dashboard application that enables real-time social media sales management. The platform allows users to conduct live streams on social platforms (Facebook, Instagram, TikTok) while managing product catalogs, processing orders, and communicating with customers all from a unified interface. The system facilitates converting social media comments into actual orders, tracking inventory, and providing analytics for live commerce operations.
+NEXUS is a multi-tenant SaaS live commerce platform that enables real-time social media sales management. The platform allows users to conduct live streams on social platforms (Facebook, Instagram, TikTok) while managing product catalogs, processing orders, and communicating with customers all from a unified interface. The system facilitates converting social media comments into actual orders, tracking inventory, and providing analytics for live commerce operations.
 
 # User Preferences
 
-Preferred communication style: Simple, everyday language.
+Preferred communication style: Simple, everyday language (Slovak).
+
+# Project Structure
+
+## Business Model
+- Multi-tenant SaaS platform with €30/month subscription for tenant admins
+- Super Admin (platform owner) gets free access and full visibility
+- Tenant Admins pay monthly and see only their data
+- End Customers are buyers (no direct platform access)
+
+## Authentication & Authorization
+- Replit Auth integration with role-based access control
+- Session management via PostgreSQL storage 
+- Two user roles: super_admin (platform owner) and tenant_admin (paying customers)
+- Complete tenant data isolation - each tenant sees only their data
+
+## Revenue Model
+- €30/month per tenant with no usage limits initially
+- Centralized Facebook API control (owner maintains tokens)
+- Custom payment integration planned (comgate/sum up, not Stripe)
 
 # System Architecture
 
@@ -42,9 +61,21 @@ Preferred communication style: Simple, everyday language.
 
 ## Authentication and Authorization
 
-**Session Management**: Uses connect-pg-simple for PostgreSQL-backed session storage, providing persistent user sessions across server restarts.
+**Authentication Provider**: Replit Auth with OpenID Connect integration for secure user login/logout flow.
 
-**Security**: Basic authentication structure in place with user table and password handling (implementation details to be completed).
+**Session Management**: PostgreSQL-backed session storage via connect-pg-simple for persistent sessions across server restarts.
+
+**Authorization Model**: 
+- Role-based access control with super_admin and tenant_admin roles
+- First registered user automatically becomes super_admin (platform owner)
+- Subsequent users default to tenant_admin role with tenant assignment
+- Complete API route protection with tenant context middleware
+
+**Security Features**:
+- JWT token management with automatic refresh
+- Tenant data isolation at database level
+- Protected API endpoints with authentication validation
+- Session-based user context with role verification
 
 ## External Dependencies
 

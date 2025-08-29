@@ -11,7 +11,7 @@ export default function Landing() {
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
           <CardTitle className="text-3xl font-bold text-gray-900">
-            Selmo
+            NEXUS
           </CardTitle>
           <CardDescription className="text-lg">
             Live Commerce Platform

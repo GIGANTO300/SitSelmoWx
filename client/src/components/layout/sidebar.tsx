@@ -32,7 +32,7 @@ export default function Sidebar() {
             <Store className="h-4 w-4 text-sidebar-primary-foreground" />
           </div>
           <div>
-            <h1 className="text-lg font-semibold text-sidebar-foreground">Selmo</h1>
+            <h1 className="text-lg font-semibold text-sidebar-foreground">NEXUS</h1>
             <p className="text-xs text-muted-foreground">Live Commerce</p>
           </div>
         </div>

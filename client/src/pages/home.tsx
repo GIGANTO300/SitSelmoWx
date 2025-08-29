@@ -71,10 +71,10 @@ export default function Home() {
             <div className="flex items-center gap-2 px-4 py-6">
               <div className="flex items-center gap-2">
                 <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
-                  <span className="text-white font-bold text-sm">S</span>
+                  <span className="text-white font-bold text-sm">N</span>
                 </div>
                 <div>
-                  <h2 className="font-semibold text-lg">Selmo</h2>
+                  <h2 className="font-semibold text-lg">NEXUS</h2>
                   <div className="flex items-center gap-1 text-xs text-muted-foreground">
                     {isSuperAdmin ? (
                       <>
