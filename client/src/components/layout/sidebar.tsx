@@ -1,5 +1,6 @@
 import { Link, useLocation } from "wouter";
 import { Badge } from "@/components/ui/badge";
+import { useAuth } from "@/hooks/useAuth";
 import { 
   BarChart3, 
   Video, 
@@ -8,7 +9,9 @@ import {
   Users, 
   MessageCircle, 
   Settings,
-  Store
+  Store,
+  Shield,
+  Facebook
 } from "lucide-react";
 
 const navigation = [
@@ -21,8 +24,14 @@ const navigation = [
   { name: "Settings", href: "/settings", icon: Settings },
 ];
 
+const superAdminNavigation = [
+  { name: "Admin Panel", href: "/admin/tenants", icon: Shield },
+  { name: "Facebook API", href: "/admin/facebook", icon: Facebook },
+];
+
 export default function Sidebar() {
   const [location] = useLocation();
+  const { user } = useAuth();
 
   return (
     <aside className="w-64 bg-sidebar border-r border-sidebar-border flex flex-col">
@@ -72,6 +81,40 @@ export default function Sidebar() {
               </li>
             );
           })}
+          
+          {/* Super Admin Section */}
+          {user?.role === 'super_admin' && (
+            <>
+              <li className="pt-4">
+                <div className="px-3 mb-2">
+                  <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                    Super Admin
+                  </h3>
+                </div>
+              </li>
+              {superAdminNavigation.map((item) => {
+                const isActive = location === item.href;
+                const Icon = item.icon;
+                
+                return (
+                  <li key={item.name}>
+                    <Link 
+                      href={item.href}
+                      className={`flex items-center space-x-3 px-3 py-2 rounded-md transition-colors ${
+                        isActive
+                          ? "bg-sidebar-accent text-sidebar-accent-foreground"
+                          : "text-sidebar-foreground hover:text-sidebar-foreground hover:bg-muted"
+                      }`}
+                      data-testid={`nav-link-admin-${item.name.toLowerCase().replace(' ', '-')}`}
+                    >
+                      <Icon className="h-4 w-4" />
+                      <span className="font-medium">{item.name}</span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </>
+          )}
         </ul>
       </nav>
       

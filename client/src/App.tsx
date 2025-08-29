@@ -7,6 +7,7 @@ import { useAuth } from "@/hooks/useAuth";
 import NotFound from "@/pages/not-found";
 import Landing from "@/pages/landing";
 import Home from "@/pages/home";
+import FacebookApiSettings from "@/pages/facebook-api-settings";
 
 function Router() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -25,6 +26,7 @@ function Router() {
           <Route path="/messages" component={Home} />
           <Route path="/settings" component={Home} />
           <Route path="/admin/tenants" component={Home} />
+          <Route path="/admin/facebook" component={FacebookApiSettings} />
         </>
       )}
       <Route component={NotFound} />
