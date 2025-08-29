@@ -351,9 +351,9 @@ export class FacebookGraphClient implements FacebookGraphAPI {
 
   // Webhooks
   async verifyWebhook(token: string, challenge: string): Promise<string | null> {
-    // Verify webhook token with any active page settings
-    const pages = await storage.getActiveFacebookPages();
-    const isValidToken = pages.some(page => page.webhookSecret === token);
+    // Verify webhook token with global Facebook API settings
+    const globalSettings = await storage.getFacebookApiSettings();
+    const isValidToken = globalSettings?.webhookVerifyToken === token && globalSettings?.isActive;
     
     return isValidToken ? challenge : null;
   }
