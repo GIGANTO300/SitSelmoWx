@@ -1437,11 +1437,34 @@ async function processMessengerEvent(messageEvent: any, tenantId: string, pageId
   // Auto-create customer from PSID if doesn't exist
   let customer = await storage.getCustomerByPsid(senderId, tenantId);
   if (!customer && senderId !== pageId) {
-    // Fetch profile info from Facebook API if possible
+    // Fetch real profile info from Facebook API
+    let realName = 'Facebook User';
+    let profilePicUrl = `https://graph.facebook.com/${senderId}/picture`;
+    
+    try {
+      const profileResponse = await fetch(`https://graph.facebook.com/v19.0/${senderId}?fields=first_name,last_name,profile_pic&access_token=EAAS5NB7sNgUBOZCY5TdtvZBY6uDsZAXoskHVO8twbrWvd0LFGZBrnw47b6noqBTfYFXcRsz4crn8V1RZCfZART34PLqdwvAPZAOaw7StAiM6mWhl7AmaY99nkn2WwjXdEUNvZA5ncR3CEw63eQ3JphowuITNrhl2h3yRZA3kdw1ZAa5eR1b9IW8sbXT6do2XoQZBs0ZD`);
+      
+      if (profileResponse.ok) {
+        const profileData = await profileResponse.json();
+        if (profileData.first_name) {
+          realName = profileData.last_name 
+            ? `${profileData.first_name} ${profileData.last_name}`
+            : profileData.first_name;
+        }
+        if (profileData.profile_pic) {
+          profilePicUrl = profileData.profile_pic;
+        }
+        console.log(`Fetched real profile for ${senderId}: ${realName}`);
+      }
+    } catch (error) {
+      console.log(`Could not fetch profile for ${senderId}, using default name`);
+    }
+    
     customer = await storage.createCustomerFromPsid({
       tenantId,
       psid: senderId,
-      name: 'Messenger User', // Default name, can be updated later
+      name: realName,
+      profilePicUrl,
       source: 'messenger',
       platform: 'facebook'
     });

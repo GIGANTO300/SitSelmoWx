@@ -868,6 +868,7 @@ export class DatabaseStorage implements IStorage {
         tenantId: customerData.tenantId,
         name: customerData.name,
         psid: customerData.psid,
+        profilePicUrl: customerData.profilePicUrl,
         platform: customerData.platform,
         source: customerData.source,
         firstContactDate: new Date(),
