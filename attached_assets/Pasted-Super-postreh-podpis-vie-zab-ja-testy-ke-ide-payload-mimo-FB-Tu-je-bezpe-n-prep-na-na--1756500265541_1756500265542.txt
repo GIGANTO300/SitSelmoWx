@@ -1,0 +1,100 @@
+Super postreh 👌 — podpis vie „zabíjať“ testy, keď ide payload mimo FB.
+
+Tu je bezpečný prepínač na dočasné vypnutie HMAC verifikácie, aby si nemusel prepisovať kód stále dokola:
+
+Čo pridáme
+
+prepínač $ALLOW_UNVERIFIED (default = false)
+
+voliteľný „kill-switch“ súbor: ak existuje __ALLOW_UNVERIFIED__ v webhook_output/, podpis sa dočasne ignoruje
+
+jasný log varovania
+
+Rýchla úprava (jediný príkaz)
+
+Tento príkaz upraví tvoj existujúci index.php priamo na serveri:
+
+bash -lc '
+php_file="/home/gigantomoda/public_html/callback/index.php"
+
+# 1) Vlož prepínač ALLOW_UNVERIFIED pod konfiguráciu
+awk '\''{
+  print $0
+  if ($0 ~ /\\\\$nexusWebhookUrl/) {
+    print "//////////////////////////////////////////////////";
+    print "";
+    print "// Dočasný prepínač na testovanie bez HMAC podpisu";
+    print "$ALLOW_UNVERIFIED = false; // nastav na true LEN počas testu";
+    print "// Kill-switch súbor: ak existuje, ignoruje sa HMAC podpis:";
+    print "$ALLOW_FILE = __DIR__ . \"/webhook_output/__ALLOW_UNVERIFIED__\";";
+    print "";
+  }
+}'\'' "$php_file" > "$php_file.tmp1"
+
+# 2) Nahradenie blokujúcej podmienky za verziu s bypassom
+sed -E '\''
+/if \\(!valid_signature\\(\\$raw, \\$appSecret\\)\\) \\{/{
+  N;N;N;
+  s/if \\(!valid_signature\\(\\$raw, \\$appSecret\\)\\) \\) \\{[\\s\\S]*?exit\\("Forbidden"\\);\\n\\}/if (!valid_signature($raw, $appSecret)) {\\n    if (!($ALLOW_UNVERIFIED || file_exists($ALLOW_FILE))) {\\n        dbg("INVALID SIGNATURE (blocked)");\\n        http_response_code(403);\\n        exit("Forbidden");\\n    } else {\\n        dbg("WARNING: INVALID SIGNATURE — BYPASSED (test mode)");\\n    }\\n}/
+}
+' "$php_file.tmp1" > "$php_file.tmp2" && mv "$php_file.tmp2" "$php_file.tmp1"
+
+# 3) V prípade, že sed z vyššie nenašiel presný blok (iné formátovanie), urob druhé, bezpečné nahradenie riadkov „na istotu“
+if ! grep -q "BYPASSED (test mode)" "$php_file.tmp1"; then
+  sed -i '\''/if (!valid_signature(\\$raw, \\$appSecret)) {/{:a;N;/}/!ba;s//if (!valid_signature($raw, $appSecret)) {\
+    if (!($ALLOW_UNVERIFIED || file_exists($ALLOW_FILE))) {\
+        dbg("INVALID SIGNATURE (blocked)");\
+        http_response_code(403);\
+        exit("Forbidden");\
+    } else {\
+        dbg("WARNING: INVALID SIGNATURE — BYPASSED (test mode)");\
+    }\
+}/}'\'' "$php_file.tmp1"
+fi
+
+# 4) Prepis späť
+mv "$php_file.tmp1" "$php_file"
+
+echo "✅ Úprava hotová. Prepínač: \$ALLOW_UNVERIFIED a súbor kill-switch: webhook_output/__ALLOW_UNVERIFIED__"
+'
+
+Ako to používať
+
+Varianta A — prepínač v kóde:
+
+Otvor súbor a dočasne nastav:
+
+$ALLOW_UNVERIFIED = true; // len na test
+
+
+Otestuj webhook (tvoj test skript / manuálny POST).
+
+Po teste VRÁŤ na:
+
+$ALLOW_UNVERIFIED = false;
+
+
+Varianta B — kill-switch súbor (bez zmeny kódu):
+
+zapnúť bypass:
+
+touch /home/gigantomoda/public_html/callback/webhook_output/__ALLOW_UNVERIFIED__
+
+
+vypnúť bypass:
+
+rm -f /home/gigantomoda/public_html/callback/webhook_output/__ALLOW_UNVERIFIED__
+
+Dôležité odporúčania
+
+Nechaj bypass zapnutý čo najkratšie a iba v testovacom okne.
+
+Keď ide payload priamo z Facebooku, odporúčam mať bypass vypnutý.
+
+V logu uvidíš jasné:
+
+INVALID SIGNATURE (blocked) → zablokované
+
+WARNING: INVALID SIGNATURE — BYPASSED (test mode) → prešlo len kvôli test módu
+
+Chceš aj „auto-off“ po čase (napr. bypass len 15 min od prvého použitia)? Môžem dorobiť časovú poistku, ktorá po uplynutí TTL bypass sama zruší.
