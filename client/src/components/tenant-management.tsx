@@ -1,0 +1,370 @@
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import { Building, Plus, Euro, Users, Calendar } from "lucide-react";
+import { createInsertSchema } from "drizzle-zod";
+import { tenants } from "@shared/schema";
+import { z } from "zod";
+
+const insertTenantSchema = createInsertSchema(tenants).omit({ 
+  id: true, 
+  createdAt: true, 
+  updatedAt: true 
+});
+
+type InsertTenant = z.infer<typeof insertTenantSchema>;
+
+export default function TenantManagement() {
+  const { toast } = useToast();
+  const [showAddDialog, setShowAddDialog] = useState(false);
+
+  const { data: tenants = [], isLoading: tenantsLoading } = useQuery({
+    queryKey: ["/api/admin/tenants"],
+  });
+
+  const { data: subscriptions = [] } = useQuery({
+    queryKey: ["/api/admin/subscriptions"],
+  });
+
+  const tenantForm = useForm<InsertTenant>({
+    resolver: zodResolver(insertTenantSchema),
+    defaultValues: {
+      name: "",
+      email: "",
+      contactPerson: "",
+      phone: "",
+      status: "active",
+      businessType: "",
+      website: "",
+    },
+  });
+
+  const createTenantMutation = useMutation({
+    mutationFn: async (tenantData: InsertTenant) => {
+      const tenant = await apiRequest("/api/admin/tenants", {
+        method: "POST",
+        body: tenantData,
+      });
+      
+      return tenant;
+    },
+    onSuccess: () => {
+      toast({
+        title: "Tenant vytvorený",
+        description: "Nový tenant bol úspešne vytvorený",
+      });
+      tenantForm.reset();
+      setShowAddDialog(false);
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/tenants"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/subscriptions"] });
+    },
+    onError: (error) => {
+      toast({
+        title: "Chyba",
+        description: "Nepodarilo sa vytvoriť tenant",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const updateTenantStatusMutation = useMutation({
+    mutationFn: async ({ id, status }: { id: string; status: string }) => {
+      return await apiRequest(`/api/admin/tenants/${id}`, {
+        method: "PUT",
+        body: { status },
+      });
+    },
+    onSuccess: () => {
+      toast({
+        title: "Status aktualizovaný",
+        description: "Status tenant bol úspešne zmenený",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/tenants"] });
+    },
+    onError: () => {
+      toast({
+        title: "Chyba",
+        description: "Nepodarilo sa aktualizovať status",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const getTenantSubscription = (tenantId: string) => {
+    return subscriptions.find(sub => sub.tenantId === tenantId);
+  };
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case "active": return "bg-green-500";
+      case "inactive": return "bg-red-500";  
+      case "trial": return "bg-blue-500";
+      default: return "bg-gray-500";
+    }
+  };
+
+  if (tenantsLoading) {
+    return <div className="p-6">Načítavam tenants...</div>;
+  }
+
+  return (
+    <div className="p-6 space-y-6">
+      <div className="flex justify-between items-center">
+        <div className="flex items-center space-x-3">
+          <Building className="h-8 w-8 text-blue-600" />
+          <div>
+            <h1 className="text-3xl font-bold">Tenant Management</h1>
+            <p className="text-gray-600">Spravujte svojich platiacich zákazníkov</p>
+          </div>
+        </div>
+        
+        <Dialog open={showAddDialog} onOpenChange={setShowAddDialog}>
+          <DialogTrigger asChild>
+            <Button data-testid="button-add-tenant" className="flex items-center space-x-2">
+              <Plus className="h-4 w-4" />
+              <span>Pridať Tenant</span>
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="max-w-md">
+            <DialogHeader>
+              <DialogTitle>Pridať nového tenant</DialogTitle>
+            </DialogHeader>
+            <Form {...tenantForm}>
+              <form onSubmit={tenantForm.handleSubmit((data) => createTenantMutation.mutate(data))} className="space-y-4">
+                <FormField
+                  control={tenantForm.control}
+                  name="name"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Názov firmy</FormLabel>
+                      <FormControl>
+                        <Input data-testid="input-tenant-name" {...field} placeholder="Názov tenant firmy" />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={tenantForm.control}
+                  name="email"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Email</FormLabel>
+                      <FormControl>
+                        <Input data-testid="input-tenant-email" type="email" {...field} placeholder="kontakt@firma.sk" />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={tenantForm.control}
+                  name="contactPerson"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Kontaktná osoba</FormLabel>
+                      <FormControl>
+                        <Input data-testid="input-tenant-contact" {...field} placeholder="Meno a priezvisko" />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={tenantForm.control}
+                  name="phone"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Telefón (voliteľné)</FormLabel>
+                      <FormControl>
+                        <Input data-testid="input-tenant-phone" {...field} placeholder="+421 xxx xxx xxx" />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={tenantForm.control}
+                  name="businessType"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Typ podnikania</FormLabel>
+                      <FormControl>
+                        <Input data-testid="input-tenant-business" {...field} placeholder="módna, elektronika, kozmetika..." />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <div className="flex justify-end space-x-2">
+                  <Button type="button" variant="outline" onClick={() => setShowAddDialog(false)}>
+                    Zrušiť
+                  </Button>
+                  <Button data-testid="button-submit-tenant" type="submit" disabled={createTenantMutation.isPending}>
+                    {createTenantMutation.isPending ? "Vytvára..." : "Vytvoriť"}
+                  </Button>
+                </div>
+              </form>
+            </Form>
+          </DialogContent>
+        </Dialog>
+      </div>
+
+      {/* Summary Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Celkom Tenants</CardTitle>
+            <Building className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div data-testid="text-total-tenants" className="text-2xl font-bold">{tenants.length}</div>
+          </CardContent>
+        </Card>
+        
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Aktívni Tenants</CardTitle>
+            <Users className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div data-testid="text-active-tenants" className="text-2xl font-bold">
+              {tenants.filter(t => t.status === 'active').length}
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Mesačný príjem</CardTitle>
+            <Euro className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div data-testid="text-monthly-revenue" className="text-2xl font-bold">
+              €{(tenants.filter(t => t.status === 'active').length * 30).toFixed(0)}
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Aktívne predplatné</CardTitle>
+            <Calendar className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div data-testid="text-active-subscriptions" className="text-2xl font-bold">
+              {subscriptions.filter(s => s.status === 'active').length}
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Tenants Table */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Tenants Zoznam</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead>
+                <tr className="border-b">
+                  <th className="text-left p-3">Názov</th>
+                  <th className="text-left p-3">Email</th>
+                  <th className="text-left p-3">Kontakt</th>
+                  <th className="text-left p-3">Status</th>
+                  <th className="text-left p-3">Predplatné</th>
+                  <th className="text-left p-3">Vytvorené</th>
+                  <th className="text-left p-3">Akcie</th>
+                </tr>
+              </thead>
+              <tbody>
+                {tenants.map((tenant) => {
+                  const subscription = getTenantSubscription(tenant.id);
+                  return (
+                    <tr key={tenant.id} data-testid={`row-tenant-${tenant.id}`} className="border-b hover:bg-gray-50">
+                      <td className="p-3">
+                        <div>
+                          <div data-testid={`text-tenant-name-${tenant.id}`} className="font-medium">{tenant.name}</div>
+                          <div className="text-sm text-gray-500">{tenant.businessType}</div>
+                        </div>
+                      </td>
+                      <td data-testid={`text-tenant-email-${tenant.id}`} className="p-3">{tenant.email}</td>
+                      <td className="p-3">
+                        <div>
+                          <div data-testid={`text-tenant-contact-${tenant.id}`}>{tenant.contactPerson}</div>
+                          {tenant.phone && <div className="text-sm text-gray-500">{tenant.phone}</div>}
+                        </div>
+                      </td>
+                      <td className="p-3">
+                        <Badge 
+                          data-testid={`badge-tenant-status-${tenant.id}`}
+                          className={`${getStatusColor(tenant.status)} text-white`}
+                        >
+                          {tenant.status}
+                        </Badge>
+                      </td>
+                      <td className="p-3">
+                        {subscription ? (
+                          <div>
+                            <div data-testid={`text-subscription-amount-${tenant.id}`} className="font-medium">
+                              €{subscription.amount}/mesiac
+                            </div>
+                            <div className="text-sm text-gray-500">
+                              {subscription.status === 'active' ? 'Aktívne' : 'Neaktívne'}
+                            </div>
+                          </div>
+                        ) : (
+                          <span className="text-red-500">Žiadne predplatné</span>
+                        )}
+                      </td>
+                      <td data-testid={`text-tenant-created-${tenant.id}`} className="p-3">
+                        {new Date(tenant.createdAt!).toLocaleDateString('sk-SK')}
+                      </td>
+                      <td className="p-3">
+                        <div className="flex space-x-2">
+                          <Select
+                            value={tenant.status}
+                            onValueChange={(status) => 
+                              updateTenantStatusMutation.mutate({ id: tenant.id, status })
+                            }
+                          >
+                            <SelectTrigger data-testid={`select-status-${tenant.id}`} className="w-28">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="active">Active</SelectItem>
+                              <SelectItem value="inactive">Inactive</SelectItem>
+                              <SelectItem value="trial">Trial</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+                {tenants.length === 0 && (
+                  <tr>
+                    <td colSpan={7} className="p-6 text-center text-gray-500">
+                      Žiadni tenanti ešte nie sú vytvorení. Pridajte svojho prvého tenant.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

@@ -35,6 +35,7 @@ import Customers from "@/pages/customers";
 import LiveStreams from "@/pages/live-streams";
 import Messages from "@/pages/messages";
 import SettingsPage from "@/pages/settings";
+import TenantManagement from "@/components/tenant-management";
 
 const navigation = [
   { name: "Dashboard", path: "/", icon: BarChart3, component: Dashboard },
@@ -47,7 +48,7 @@ const navigation = [
 ];
 
 const superAdminNavigation = [
-  { name: "Tenants", path: "/admin/tenants", icon: Building, component: () => <div>Tenants Management (TODO)</div> },
+  { name: "Tenants", path: "/admin/tenants", icon: Building, component: TenantManagement },
 ];
 
 export default function Home() {
