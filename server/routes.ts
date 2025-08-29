@@ -594,7 +594,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Facebook Pages API endpoints
   app.get('/api/facebook/pages', isAuthenticated, tenantContext, async (req, res) => {
     try {
-      const tenantId = getTenantId(req);
+      // Super admin can specify tenantId via query param or get all pages
+      const userRole = req.userRole;
+      let tenantId: string | null = null;
+      
+      if (userRole === 'super_admin') {
+        tenantId = (req.query.tenantId as string) || null; // null means all tenants
+      } else {
+        tenantId = req.tenantId; // Regular tenant admin
+      }
+      
       const pages = await storage.getFacebookPages(tenantId);
       res.json(pages);
     } catch (error) {
@@ -605,7 +614,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/facebook/pages', isAuthenticated, tenantContext, async (req, res) => {
     try {
-      const tenantId = getTenantId(req);
+      const userRole = req.userRole;
+      let tenantId: string;
+      
+      if (userRole === 'super_admin') {
+        // Super admin must specify tenantId in request body or query
+        tenantId = req.body.tenantId || (req.query.tenantId as string);
+        if (!tenantId) {
+          return res.status(400).json({ message: 'Super admin must specify tenantId' });
+        }
+      } else {
+        tenantId = req.tenantId;
+        if (!tenantId) {
+          return res.status(400).json({ message: 'Tenant ID is required' });
+        }
+      }
+      
       const result = insertFacebookPageSettingsSchema.safeParse(req.body);
       if (!result.success) {
         return res.status(400).json({ message: 'Invalid data', errors: result.error.errors });

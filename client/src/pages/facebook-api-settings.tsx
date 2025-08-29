@@ -23,7 +23,10 @@ import {
   Activity,
   Users,
   MessageSquare,
-  BarChart3
+  BarChart3,
+  Plus,
+  Trash2,
+  ExternalLink
 } from "lucide-react";
 
 const facebookSettingsSchema = z.object({
@@ -32,10 +35,20 @@ const facebookSettingsSchema = z.object({
   webhookVerifyToken: z.string().min(1, "Webhook Verify Token je povinný"),
 });
 
+const facebookPageSchema = z.object({
+  pageId: z.string().min(1, "Page ID je povinné"),
+  pageName: z.string().min(1, "Názov stránky je povinný"),
+  accessToken: z.string().min(1, "Access Token je povinný"),
+  webhookSecret: z.string().min(1, "Webhook Secret je povinný"),
+  tenantId: z.string().min(1, "Tenant ID je povinné"),
+});
+
 type FacebookSettings = z.infer<typeof facebookSettingsSchema>;
+type FacebookPage = z.infer<typeof facebookPageSchema>;
 
 export default function FacebookApiSettings() {
   const [isEditMode, setIsEditMode] = useState(false);
+  const [showPageDialog, setShowPageDialog] = useState(false);
   const { toast } = useToast();
 
   const { data: settings, isLoading } = useQuery<FacebookSettings & { isConfigured: boolean; status: string }>({
@@ -51,12 +64,27 @@ export default function FacebookApiSettings() {
     queryKey: ["/api/admin/facebook/stats"],
   });
 
+  const { data: facebookPages, isLoading: pagesLoading } = useQuery<(FacebookPage & { isActive: boolean; createdAt: string })[]>({
+    queryKey: ["/api/facebook/pages"],
+  });
+
   const form = useForm<FacebookSettings>({
     resolver: zodResolver(facebookSettingsSchema),
     defaultValues: {
       appId: settings?.appId || "",
       appSecret: "",
       webhookVerifyToken: settings?.webhookVerifyToken || "",
+    },
+  });
+
+  const pageForm = useForm<FacebookPage>({
+    resolver: zodResolver(facebookPageSchema),
+    defaultValues: {
+      pageId: "",
+      pageName: "",
+      accessToken: "",
+      webhookSecret: "Misko300mib@", // Default webhook secret
+      tenantId: "test-super-admin", // Default tenant for now
     },
   });
 
@@ -114,8 +142,64 @@ export default function FacebookApiSettings() {
     },
   });
 
+  const addPageMutation = useMutation({
+    mutationFn: async (data: FacebookPage) => {
+      const response = await apiRequest("POST", "/api/facebook/pages", data);
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Stránka pridaná",
+        description: "Facebook stránka bola úspešne pripojená.",
+      });
+      setShowPageDialog(false);
+      pageForm.reset();
+      queryClient.invalidateQueries({ queryKey: ["/api/facebook/pages"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/facebook/stats"] });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Chyba",
+        description: error.message || "Nepodarilo sa pridať stránku.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const deletePageMutation = useMutation({
+    mutationFn: async (pageId: string) => {
+      const response = await apiRequest("DELETE", `/api/facebook/pages/${pageId}`);
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Stránka odstránená",
+        description: "Facebook stránka bola úspešne odpojená.",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/facebook/pages"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/facebook/stats"] });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Chyba",
+        description: error.message || "Nepodarilo sa odstrániť stránku.",
+        variant: "destructive",
+      });
+    },
+  });
+
   const onSubmit = (data: FacebookSettings) => {
     updateSettingsMutation.mutate(data);
+  };
+
+  const onPageSubmit = (data: FacebookPage) => {
+    addPageMutation.mutate(data);
+  };
+
+  const handleDeletePage = (pageId: string) => {
+    if (confirm('Naozaj chcete odstrániť túto Facebook stránku?')) {
+      deletePageMutation.mutate(pageId);
+    }
   };
 
   if (isLoading) {
@@ -425,6 +509,201 @@ export default function FacebookApiSettings() {
                 <div className="text-sm text-gray-600">Denný Limit</div>
               </div>
             </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Facebook Pages Management */}
+      {settings?.isConfigured && (
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between">
+            <CardTitle className="flex items-center gap-2">
+              <Facebook className="h-5 w-5" />
+              Pripojené Facebook Stránky
+            </CardTitle>
+            <Dialog open={showPageDialog} onOpenChange={setShowPageDialog}>
+              <DialogTrigger asChild>
+                <Button size="sm" data-testid="button-add-page">
+                  <Plus className="h-4 w-4 mr-1" />
+                  Pridať Stránku
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Pridať Facebook Stránku</DialogTitle>
+                </DialogHeader>
+                <Form {...pageForm}>
+                  <form onSubmit={pageForm.handleSubmit(onPageSubmit)} className="space-y-4">
+                    <FormField
+                      control={pageForm.control}
+                      name="pageId"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Facebook Page ID</FormLabel>
+                          <FormControl>
+                            <Input 
+                              {...field} 
+                              placeholder="103642906029873"
+                              data-testid="input-page-id"
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={pageForm.control}
+                      name="pageName"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Názov Stránky</FormLabel>
+                          <FormControl>
+                            <Input 
+                              {...field} 
+                              placeholder="gigantomoda live"
+                              data-testid="input-page-name"
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={pageForm.control}
+                      name="accessToken"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Page Access Token</FormLabel>
+                          <FormControl>
+                            <Input 
+                              {...field} 
+                              type="password"
+                              placeholder="EAAxxxxxxxx..."
+                              data-testid="input-access-token"
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={pageForm.control}
+                      name="webhookSecret"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Webhook Secret</FormLabel>
+                          <FormControl>
+                            <Input 
+                              {...field} 
+                              placeholder="Misko300mib@"
+                              data-testid="input-webhook-secret"
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={pageForm.control}
+                      name="tenantId"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Tenant ID</FormLabel>
+                          <FormControl>
+                            <Input 
+                              {...field} 
+                              placeholder="test-super-admin"
+                              data-testid="input-tenant-id"
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <div className="flex justify-end gap-2">
+                      <Button 
+                        type="button" 
+                        variant="outline" 
+                        onClick={() => setShowPageDialog(false)}
+                        data-testid="button-cancel-page"
+                      >
+                        Zrušiť
+                      </Button>
+                      <Button 
+                        type="submit" 
+                        disabled={addPageMutation.isPending}
+                        data-testid="button-submit-page"
+                      >
+                        {addPageMutation.isPending ? "Pridávam..." : "Pridať Stránku"}
+                      </Button>
+                    </div>
+                  </form>
+                </Form>
+              </DialogContent>
+            </Dialog>
+          </CardHeader>
+          <CardContent>
+            {pagesLoading ? (
+              <div className="space-y-2">
+                <div className="h-16 bg-gray-200 rounded animate-pulse"></div>
+                <div className="h-16 bg-gray-200 rounded animate-pulse"></div>
+              </div>
+            ) : facebookPages && facebookPages.length > 0 ? (
+              <div className="space-y-3">
+                {facebookPages.map((page) => (
+                  <div 
+                    key={page.id} 
+                    className="flex items-center justify-between p-3 border rounded-lg"
+                    data-testid={`page-item-${page.pageId}`}
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
+                        <Facebook className="h-5 w-5 text-blue-600" />
+                      </div>
+                      <div>
+                        <h4 className="font-medium" data-testid={`text-page-name-${page.pageId}`}>
+                          {page.pageName}
+                        </h4>
+                        <p className="text-sm text-gray-500" data-testid={`text-page-id-${page.pageId}`}>
+                          ID: {page.pageId}
+                        </p>
+                        <p className="text-xs text-gray-400" data-testid={`text-page-date-${page.pageId}`}>
+                          Pridané: {new Date(page.createdAt).toLocaleDateString()}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Badge variant={page.isActive ? "default" : "secondary"} data-testid={`badge-status-${page.pageId}`}>
+                        {page.isActive ? "Aktívna" : "Neaktívna"}
+                      </Badge>
+                      <Button 
+                        size="sm" 
+                        variant="ghost"
+                        onClick={() => window.open(`https://facebook.com/${page.pageId}`, '_blank')}
+                        data-testid={`button-view-${page.pageId}`}
+                      >
+                        <ExternalLink className="h-4 w-4" />
+                      </Button>
+                      <Button 
+                        size="sm" 
+                        variant="ghost" 
+                        onClick={() => handleDeletePage(page.id)}
+                        disabled={deletePageMutation.isPending}
+                        data-testid={`button-delete-${page.pageId}`}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="text-center py-8 text-gray-500">
+                <Facebook className="h-12 w-12 mx-auto mb-3 text-gray-300" />
+                <p data-testid="text-no-pages">Žiadne Facebook stránky nie sú pripojené</p>
+                <p className="text-sm">Kliknite na "Pridať Stránku" pre pripojenie prvej stránky</p>
+              </div>
+            )}
           </CardContent>
         </Card>
       )}
