@@ -38,6 +38,17 @@ export const tenants = pgTable("tenants", {
   email: text("email").notNull().unique(),
   phone: text("phone"),
   
+  // Company registration numbers (Slovak/Czech business)
+  ico: text("ico"), // IČO - Identifikačné číslo organizácie
+  dic: text("dic"), // DIČ - Daňové identifikačné číslo  
+  icdph: text("icdph"), // IČ DPH - Identifikačné číslo pre DPH
+  
+  // Address
+  address: text("address"),
+  city: text("city"),
+  postalCode: text("postal_code"),
+  country: text("country").default("SK"),
+  
   // Business details
   businessType: text("business_type"), // retail, ecommerce, services, etc.
   website: text("website"),

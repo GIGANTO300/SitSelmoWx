@@ -13,7 +13,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Building, Plus, Euro, Users, Calendar } from "lucide-react";
 import { createInsertSchema } from "drizzle-zod";
-import { tenants } from "@shared/schema";
+import { tenants, type Tenant, type Subscription } from "@shared/schema";
 import { z } from "zod";
 
 const insertTenantSchema = createInsertSchema(tenants).omit({ 
@@ -28,35 +28,45 @@ export default function TenantManagement() {
   const { toast } = useToast();
   const [showAddDialog, setShowAddDialog] = useState(false);
 
-  const { data: tenants = [], isLoading: tenantsLoading } = useQuery({
+  const { data: tenantsData = [], isLoading: tenantsLoading } = useQuery<Tenant[]>({
     queryKey: ["/api/admin/tenants"],
   });
 
-  const { data: subscriptions = [] } = useQuery({
+  const { data: subscriptionsData = [] } = useQuery<Subscription[]>({
     queryKey: ["/api/admin/subscriptions"],
   });
 
   const tenantForm = useForm<InsertTenant>({
     resolver: zodResolver(insertTenantSchema),
     defaultValues: {
-      name: "",
+      companyName: "",
+      contactName: "",
       email: "",
-      contactPerson: "",
       phone: "",
-      status: "active",
+      ico: "",
+      dic: "",
+      icdph: "",
+      address: "",
+      city: "",
+      postalCode: "",
+      country: "SK",
       businessType: "",
       website: "",
+      description: "",
+      status: "active",
+      plan: "standard",
+      allowsMessaging: true,
+      maxCustomers: -1,
+      maxMessages: -1,
+      currency: "EUR",
+      monthlyPrice: "30.00",
     },
   });
 
   const createTenantMutation = useMutation({
     mutationFn: async (tenantData: InsertTenant) => {
-      const tenant = await apiRequest("/api/admin/tenants", {
-        method: "POST",
-        body: tenantData,
-      });
-      
-      return tenant;
+      const response = await apiRequest("POST", "/api/admin/tenants", tenantData);
+      return response.json();
     },
     onSuccess: () => {
       toast({
@@ -79,10 +89,8 @@ export default function TenantManagement() {
 
   const updateTenantStatusMutation = useMutation({
     mutationFn: async ({ id, status }: { id: string; status: string }) => {
-      return await apiRequest(`/api/admin/tenants/${id}`, {
-        method: "PUT",
-        body: { status },
-      });
+      const response = await apiRequest("PUT", `/api/admin/tenants/${id}`, { status });
+      return response.json();
     },
     onSuccess: () => {
       toast({
@@ -101,7 +109,7 @@ export default function TenantManagement() {
   });
 
   const getTenantSubscription = (tenantId: string) => {
-    return subscriptions.find(sub => sub.tenantId === tenantId);
+    return subscriptionsData.find(sub => sub.tenantId === tenantId);
   };
 
   const getStatusColor = (status: string) => {
@@ -135,7 +143,7 @@ export default function TenantManagement() {
               <span>Pridať Tenant</span>
             </Button>
           </DialogTrigger>
-          <DialogContent className="max-w-md">
+          <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>Pridať nového tenant</DialogTitle>
             </DialogHeader>
@@ -143,12 +151,12 @@ export default function TenantManagement() {
               <form onSubmit={tenantForm.handleSubmit((data) => createTenantMutation.mutate(data))} className="space-y-4">
                 <FormField
                   control={tenantForm.control}
-                  name="name"
+                  name="companyName"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Názov firmy</FormLabel>
+                      <FormLabel>Názov firmy *</FormLabel>
                       <FormControl>
-                        <Input data-testid="input-tenant-name" {...field} placeholder="Názov tenant firmy" />
+                        <Input data-testid="input-tenant-name" {...field} placeholder="ABC s.r.o." />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -169,10 +177,10 @@ export default function TenantManagement() {
                 />
                 <FormField
                   control={tenantForm.control}
-                  name="contactPerson"
+                  name="contactName"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Kontaktná osoba</FormLabel>
+                      <FormLabel>Kontaktná osoba *</FormLabel>
                       <FormControl>
                         <Input data-testid="input-tenant-contact" {...field} placeholder="Meno a priezvisko" />
                       </FormControl>
@@ -187,12 +195,123 @@ export default function TenantManagement() {
                     <FormItem>
                       <FormLabel>Telefón (voliteľné)</FormLabel>
                       <FormControl>
-                        <Input data-testid="input-tenant-phone" {...field} placeholder="+421 xxx xxx xxx" />
+                        <Input data-testid="input-tenant-phone" {...field} value={field.value || ""} placeholder="+421 xxx xxx xxx" />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <FormField
+                    control={tenantForm.control}
+                    name="ico"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>IČO</FormLabel>
+                        <FormControl>
+                          <Input data-testid="input-tenant-ico" {...field} value={field.value || ""} placeholder="12345678" />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={tenantForm.control}
+                    name="dic"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>DIČ</FormLabel>
+                        <FormControl>
+                          <Input data-testid="input-tenant-dic" {...field} value={field.value || ""} placeholder="1023456789" />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={tenantForm.control}
+                    name="icdph"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>IČ DPH</FormLabel>
+                        <FormControl>
+                          <Input data-testid="input-tenant-vat" {...field} value={field.value || ""} placeholder="SK1023456789" />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <FormField
+                    control={tenantForm.control}
+                    name="address"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Adresa</FormLabel>
+                        <FormControl>
+                          <Input data-testid="input-tenant-address" {...field} value={field.value || ""} placeholder="Hlavná 1" />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={tenantForm.control}
+                    name="city"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Mesto</FormLabel>
+                        <FormControl>
+                          <Input data-testid="input-tenant-city" {...field} value={field.value || ""} placeholder="Bratislava" />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <FormField
+                    control={tenantForm.control}
+                    name="postalCode"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>PSČ</FormLabel>
+                        <FormControl>
+                          <Input data-testid="input-tenant-postal" {...field} value={field.value || ""} placeholder="81101" />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={tenantForm.control}
+                    name="country"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Krajina</FormLabel>
+                        <FormControl>
+                          <Select value={field.value || "SK"} onValueChange={field.onChange}>
+                            <SelectTrigger data-testid="select-tenant-country">
+                              <SelectValue placeholder="Vyberte krajinu" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="SK">Slovensko</SelectItem>
+                              <SelectItem value="CZ">Česká republika</SelectItem>
+                              <SelectItem value="AT">Rakúsko</SelectItem>
+                              <SelectItem value="HU">Maďarsko</SelectItem>
+                              <SelectItem value="PL">Poľsko</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+                
                 <FormField
                   control={tenantForm.control}
                   name="businessType"
@@ -200,7 +319,21 @@ export default function TenantManagement() {
                     <FormItem>
                       <FormLabel>Typ podnikania</FormLabel>
                       <FormControl>
-                        <Input data-testid="input-tenant-business" {...field} placeholder="módna, elektronika, kozmetika..." />
+                        <Input data-testid="input-tenant-business" {...field} value={field.value || ""} placeholder="módna, elektronika, kozmetika..." />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                
+                <FormField
+                  control={tenantForm.control}
+                  name="website"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Web stránka</FormLabel>
+                      <FormControl>
+                        <Input data-testid="input-tenant-website" {...field} value={field.value || ""} placeholder="https://www.firma.sk" />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -228,7 +361,7 @@ export default function TenantManagement() {
             <Building className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div data-testid="text-total-tenants" className="text-2xl font-bold">{tenants.length}</div>
+            <div data-testid="text-total-tenants" className="text-2xl font-bold">{tenantsData.length}</div>
           </CardContent>
         </Card>
         
@@ -239,7 +372,7 @@ export default function TenantManagement() {
           </CardHeader>
           <CardContent>
             <div data-testid="text-active-tenants" className="text-2xl font-bold">
-              {tenants.filter(t => t.status === 'active').length}
+              {tenantsData.filter(t => t.status === 'active').length}
             </div>
           </CardContent>
         </Card>
@@ -251,7 +384,7 @@ export default function TenantManagement() {
           </CardHeader>
           <CardContent>
             <div data-testid="text-monthly-revenue" className="text-2xl font-bold">
-              €{(tenants.filter(t => t.status === 'active').length * 30).toFixed(0)}
+              €{(tenantsData.filter(t => t.status === 'active').length * 30).toFixed(0)}
             </div>
           </CardContent>
         </Card>
@@ -263,7 +396,7 @@ export default function TenantManagement() {
           </CardHeader>
           <CardContent>
             <div data-testid="text-active-subscriptions" className="text-2xl font-bold">
-              {subscriptions.filter(s => s.status === 'active').length}
+              {subscriptionsData.filter(s => s.status === 'active').length}
             </div>
           </CardContent>
         </Card>
@@ -279,31 +412,67 @@ export default function TenantManagement() {
             <table className="w-full">
               <thead>
                 <tr className="border-b">
-                  <th className="text-left p-3">Názov</th>
-                  <th className="text-left p-3">Email</th>
+                  <th className="text-left p-3">Firma</th>
                   <th className="text-left p-3">Kontakt</th>
+                  <th className="text-left p-3">Registračné údaje</th>
+                  <th className="text-left p-3">Adresa</th>
                   <th className="text-left p-3">Status</th>
                   <th className="text-left p-3">Predplatné</th>
-                  <th className="text-left p-3">Vytvorené</th>
                   <th className="text-left p-3">Akcie</th>
                 </tr>
               </thead>
               <tbody>
-                {tenants.map((tenant) => {
+                {tenantsData.map((tenant) => {
                   const subscription = getTenantSubscription(tenant.id);
                   return (
                     <tr key={tenant.id} data-testid={`row-tenant-${tenant.id}`} className="border-b hover:bg-gray-50">
                       <td className="p-3">
                         <div>
-                          <div data-testid={`text-tenant-name-${tenant.id}`} className="font-medium">{tenant.name}</div>
+                          <div data-testid={`text-tenant-name-${tenant.id}`} className="font-medium">{tenant.companyName}</div>
                           <div className="text-sm text-gray-500">{tenant.businessType}</div>
+                          {tenant.website && (
+                            <a href={tenant.website} target="_blank" rel="noopener noreferrer" className="text-xs text-blue-600 hover:underline">
+                              {tenant.website}
+                            </a>
+                          )}
                         </div>
                       </td>
-                      <td data-testid={`text-tenant-email-${tenant.id}`} className="p-3">{tenant.email}</td>
                       <td className="p-3">
                         <div>
-                          <div data-testid={`text-tenant-contact-${tenant.id}`}>{tenant.contactPerson}</div>
+                          <div data-testid={`text-tenant-contact-${tenant.id}`} className="font-medium">{tenant.contactName}</div>
+                          <div data-testid={`text-tenant-email-${tenant.id}`} className="text-sm text-blue-600">{tenant.email}</div>
                           {tenant.phone && <div className="text-sm text-gray-500">{tenant.phone}</div>}
+                        </div>
+                      </td>
+                      <td className="p-3">
+                        <div className="space-y-1">
+                          {tenant.ico && (
+                            <div className="text-sm">
+                              <span className="text-gray-500">IČO:</span> <span data-testid={`text-tenant-ico-${tenant.id}`}>{tenant.ico}</span>
+                            </div>
+                          )}
+                          {tenant.dic && (
+                            <div className="text-sm">
+                              <span className="text-gray-500">DIČ:</span> <span data-testid={`text-tenant-dic-${tenant.id}`}>{tenant.dic}</span>
+                            </div>
+                          )}
+                          {tenant.icdph && (
+                            <div className="text-sm">
+                              <span className="text-gray-500">IČ DPH:</span> <span data-testid={`text-tenant-vat-${tenant.id}`}>{tenant.icdph}</span>
+                            </div>
+                          )}
+                        </div>
+                      </td>
+                      <td className="p-3">
+                        <div className="text-sm">
+                          {tenant.address && <div data-testid={`text-tenant-address-${tenant.id}`}>{tenant.address}</div>}
+                          {(tenant.city || tenant.postalCode) && (
+                            <div>
+                              {tenant.postalCode && <span data-testid={`text-tenant-postal-${tenant.id}`}>{tenant.postalCode} </span>}
+                              {tenant.city && <span data-testid={`text-tenant-city-${tenant.id}`}>{tenant.city}</span>}
+                            </div>
+                          )}
+                          {tenant.country && <div className="text-gray-500">{tenant.country}</div>}
                         </div>
                       </td>
                       <td className="p-3">
@@ -353,7 +522,7 @@ export default function TenantManagement() {
                     </tr>
                   );
                 })}
-                {tenants.length === 0 && (
+                {tenantsData.length === 0 && (
                   <tr>
                     <td colSpan={7} className="p-6 text-center text-gray-500">
                       Žiadni tenanti ešte nie sú vytvorení. Pridajte svojho prvého tenant.
