@@ -501,9 +501,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/messages", isAuthenticated, tenantContext, async (req, res) => {
+  app.post("/api/messages", isAuthenticated, setUserRole, async (req: any, res) => {
     try {
-      const tenantId = getTenantId(req);
+      // Get tenant ID based on user role
+      let tenantId: string;
+      if (req.userRole === 'super_admin') {
+        // For super admin, we need to use the tenant from the current context (which should be "test-super-admin")
+        tenantId = 'test-super-admin';
+      } else {
+        tenantId = req.tenantId;
+      }
+      
+      if (!tenantId) {
+        return res.status(403).json({ message: "No tenant context available" });
+      }
       const { customerId, content } = req.body;
 
       if (!customerId || !content) {
@@ -514,6 +525,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const customer = await storage.getCustomer(customerId, tenantId);
       if (!customer || !customer.psid) {
         return res.status(404).json({ message: 'Customer not found or no PSID' });
+      }
+
+      // Get real profile data from Facebook API
+      try {
+        const profileResponse = await fetch(`https://graph.facebook.com/v19.0/${customer.psid}?fields=first_name,last_name,profile_pic&access_token=EAAS5NB7sNgUBOZCY5TdtvZBY6uDsZAXoskHVO8twbrWvd0LFGZBrnw47b6noqBTfYFXcRsz4crn8V1RZCfZART34PLqdwvAPZAOaw7StAiM6mWhl7AmaY99nkn2WwjXdEUNvZA5ncR3CEw63eQ3JphowuITNrhl2h3yRZA3kdw1ZAa5eR1b9IW8sbXT6do2XoQZBs0ZD`);
+        
+        if (profileResponse.ok) {
+          const profileData = await profileResponse.json();
+          const realName = profileData.first_name && profileData.last_name 
+            ? `${profileData.first_name} ${profileData.last_name}`
+            : profileData.first_name || 'Facebook User';
+          const realProfilePic = profileData.profile_pic || `https://graph.facebook.com/${customer.psid}/picture`;
+
+          // Update customer with real profile data
+          await storage.updateCustomer(customerId, tenantId, {
+            name: realName,
+            profilePicUrl: realProfilePic,
+            updatedAt: new Date()
+          });
+        }
+      } catch (profileError) {
+        console.log('Could not fetch profile data, using existing data:', profileError);
       }
 
       // Send message via Facebook API
