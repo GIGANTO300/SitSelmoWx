@@ -1,0 +1,497 @@
+<?php
+/**
+ * Facebook Webhook → NEXUS (Replit) - PRODUCTION SECURE VERSION
+ * GIGANTOMODA → SitSelmoWx NEXUS Platform
+ * Bezpečná verzia s HMAC podpismi a TTL cache
+ */
+
+///////////////////// KONFIG /////////////////////
+$verifyToken = 'Misko300mib@';
+$allowedPageId = '103642906029873';
+
+// Cesty k súborom
+$outputDir = __DIR__ . '/webhook_output';
+$logFile = $outputDir . '/webhook_debug.log';
+$nexusUrlFile = $outputDir . '/nexus_url.txt';
+$bypassFile = $outputDir . '/__ALLOW_UNVERIFIED__';
+
+// App Secret (z config súboru)
+$appSecretPath = '/home/gigantomoda/facebookapi/config/app_secret.json';
+$apiKeysPath = '/home/gigantomoda/facebookapi/config/apikeys.json';
+
+// Replit config
+$replitUser = 'gigantomoda';
+$replitProject = 'SitSelmoWx';
+$fallbackUrl = 'https://4369e372-ac7e-49d1-8ce0-0263d6e6d54f-00-3udi2kggt6lrv.kirk.replit.dev/api/facebook/webhook';
+
+// Cache TTL (sekundy)
+$urlCacheTTL = 600; // 10 minút
+//////////////////////////////////////////////////
+
+//////////////////////////////////////////
+// DEBUG ENDPOINTY
+//////////////////////////////////////////
+
+if (isset($_GET['show_nexus_url'])) {
+    $currentUrl = getCachedUrl();
+    $workingUrl = findWorkingNexusUrl();
+    
+    echo "<h3>NEXUS URL Status</h3>";
+    echo "<strong>Cached URL:</strong> " . htmlspecialchars($currentUrl ?: 'None') . "<br>";
+    echo "<strong>Working URL:</strong> " . htmlspecialchars($workingUrl) . "<br>";
+    echo "<strong>Fallback URL:</strong> " . htmlspecialchars($fallbackUrl) . "<br>";
+    echo "<strong>Cache TTL:</strong> {$urlCacheTTL}s<br>";
+    echo "<strong>Bypass enabled:</strong> " . (file_exists($bypassFile) ? 'YES' : 'NO') . "<br>";
+    echo "<hr><a href='?clear_cache'>Clear Cache</a> | <a href='?test_webhook'>Test</a> | <a href='?toggle_bypass'>Toggle Bypass</a>";
+    exit;
+}
+
+if (isset($_GET['clear_cache'])) {
+    @unlink($nexusUrlFile);
+    echo "✅ Cache cleared. <a href='?show_nexus_url'>Status</a>";
+    exit;
+}
+
+if (isset($_GET['toggle_bypass'])) {
+    if (file_exists($bypassFile)) {
+        @unlink($bypassFile);
+        echo "✅ Bypass DISABLED (production mode). <a href='?show_nexus_url'>Status</a>";
+    } else {
+        file_put_contents($bypassFile, date('Y-m-d H:i:s'));
+        echo "⚠️ Bypass ENABLED (test mode). <a href='?show_nexus_url'>Status</a>";
+    }
+    exit;
+}
+
+if (isset($_GET['test_webhook'])) {
+    $testUrl = findWorkingNexusUrl();
+    $testPayload = json_encode([
+        'object' => 'page',
+        'entry' => [[
+            'id' => $allowedPageId,
+            'time' => time(),
+            'messaging' => [[
+                'sender' => ['id' => 'TEST_USER'],
+                'recipient' => ['id' => $allowedPageId],
+                'timestamp' => time() * 1000,
+                'message' => ['mid' => 'test_' . time(), 'text' => 'Test webhook']
+            ]]
+        ]]
+    ]);
+    
+    $success = performSecureCurlRequest($testPayload, $testUrl, 1);
+    echo ($success ? "✅" : "❌") . " Test result<br>";
+    echo "<strong>URL:</strong> " . htmlspecialchars($testUrl) . "<br>";
+    echo "<a href='?show_nexus_url'>Back</a>";
+    exit;
+}
+
+// Init
+if (!is_dir($outputDir)) {
+    @mkdir($outputDir, 0775, true);
+}
+
+//////////////////////////////////////////
+// HELPER FUNCTIONS
+//////////////////////////////////////////
+
+function dbg(string $msg): void {
+    global $logFile;
+    @file_put_contents($logFile, "[" . date("Y-m-d H:i:s") . "] " . $msg . PHP_EOL, FILE_APPEND | LOCK_EX);
+}
+
+function getAppSecret(): string {
+    global $appSecretPath;
+    
+    if (!file_exists($appSecretPath)) {
+        dbg("❌ App secret file not found: $appSecretPath");
+        return '';
+    }
+    
+    $raw = @file_get_contents($appSecretPath);
+    $data = json_decode($raw ?: '', true);
+    
+    if (is_array($data) && isset($data['app_secret'])) {
+        return (string)$data['app_secret'];
+    }
+    
+    return trim($raw ?: '');
+}
+
+function getNexusSharedSecret(): string {
+    global $apiKeysPath;
+    
+    if (!file_exists($apiKeysPath)) {
+        return ''; // NEXUS si vytvorí vlastný secret
+    }
+    
+    $raw = @file_get_contents($apiKeysPath);
+    $data = json_decode($raw ?: '', true);
+    
+    return (string)($data['nexus_shared_secret'] ?? '');
+}
+
+function validSignature(string $raw, string $appSecret): bool {
+    // SHA256 signature (preferred)
+    $sig256 = $_SERVER["HTTP_X_HUB_SIGNATURE_256"] ?? "";
+    if ($sig256 && stripos($sig256, "sha256=") === 0) {
+        $received = substr($sig256, 7);
+        $calculated = hash_hmac("sha256", $raw, $appSecret);
+        return hash_equals($received, $calculated);
+    }
+    
+    // SHA1 signature (fallback)
+    $sig1 = $_SERVER["HTTP_X_HUB_SIGNATURE"] ?? "";
+    if ($sig1 && stripos($sig1, "sha1=") === 0) {
+        $received = substr($sig1, 5);
+        $calculated = hash_hmac("sha1", $raw, $appSecret);
+        return hash_equals($received, $calculated);
+    }
+    
+    return false;
+}
+
+function isAllowedNexusHost(string $url): bool {
+    $parsed = parse_url($url);
+    $host = strtolower($parsed['host'] ?? '');
+    
+    // Povoľ len bezpečné domény
+    $allowedPatterns = [
+        '~^.*\.repl\.co$~',
+        '~^.*\.replit\.dev$~',
+        '~^.*\.giganto-moda\.sk$~'
+    ];
+    
+    foreach ($allowedPatterns as $pattern) {
+        if (preg_match($pattern, $host)) {
+            return true;
+        }
+    }
+    
+    return false;
+}
+
+function getCachedUrl(): ?string {
+    global $nexusUrlFile, $urlCacheTTL;
+    
+    if (!file_exists($nexusUrlFile)) {
+        return null;
+    }
+    
+    if (time() - filemtime($nexusUrlFile) > $urlCacheTTL) {
+        return null; // Cache expired
+    }
+    
+    return trim(file_get_contents($nexusUrlFile) ?: '');
+}
+
+function quickHealthCheck(string $url): bool {
+    if (!isAllowedNexusHost($url)) {
+        return false;
+    }
+    
+    try {
+        $ch = curl_init($url);
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT => 3,
+            CURLOPT_CONNECTTIMEOUT => 2,
+            CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_FOLLOWLOCATION => true,
+            CURLOPT_USERAGENT => 'WebhookHealth/1.0',
+            CURLOPT_CUSTOMREQUEST => 'GET'
+        ]);
+        
+        $response = curl_exec($ch);
+        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+        
+        // 2xx/4xx OK (reachable), 5xx = server error
+        return $httpCode >= 200 && $httpCode < 500;
+        
+    } catch (Exception $e) {
+        return false;
+    }
+}
+
+function findWorkingNexusUrl(): string {
+    global $nexusUrlFile, $fallbackUrl, $replitUser, $replitProject;
+    
+    // 1. Cached URL s TTL
+    $cachedUrl = getCachedUrl();
+    if ($cachedUrl && quickHealthCheck($cachedUrl)) {
+        dbg("✅ Cached URL works: $cachedUrl");
+        return $cachedUrl;
+    }
+    
+    // 2. Pattern matching pre Replit URLs
+    $candidates = [
+        "https://{$replitProject}--{$replitUser}.repl.co/api/facebook/webhook",
+        "https://{$replitProject}.{$replitUser}.repl.co/api/facebook/webhook",
+        "https://{$replitUser}-{$replitProject}.repl.co/api/facebook/webhook"
+    ];
+    
+    foreach ($candidates as $candidate) {
+        if (quickHealthCheck($candidate)) {
+            file_put_contents($nexusUrlFile, $candidate);
+            dbg("🔍 Pattern match works: $candidate");
+            return $candidate;
+        }
+    }
+    
+    // 3. Fallback URL
+    if ($fallbackUrl && quickHealthCheck($fallbackUrl)) {
+        file_put_contents($nexusUrlFile, $fallbackUrl);
+        dbg("✅ Fallback works: $fallbackUrl");
+        return $fallbackUrl;
+    }
+    
+    dbg("❌ No working URL found, using fallback");
+    return $fallbackUrl;
+}
+
+function performSecureCurlRequest(string $payload, string $url, int $attempt): bool {
+    $nexusSecret = getNexusSharedSecret();
+    
+    // Základné headers
+    $headers = [
+        'Content-Type: application/json',
+        'User-Agent: GigantomdaWebhook/3.0',
+        'X-Forwarded-From: giganto-moda.sk',
+        'X-Attempt: ' . $attempt,
+        'X-Facebook-Webhook: true',
+        'X-Source: gigantomoda-sitselmo-bridge'
+    ];
+    
+    // Pridaj HMAC len ak máme shared secret
+    if ($nexusSecret) {
+        $signature = hash_hmac('sha256', $payload, $nexusSecret);
+        $headers[] = 'X-Giganto-Signature: sha256=' . $signature;
+        dbg("🔐 Signed with shared secret");
+    } else {
+        dbg("📤 Sending without signature (NEXUS will create own secret)");
+    }
+    
+    dbg("🚀 NEXUS attempt $attempt: " . parse_url($url, PHP_URL_HOST));
+    
+    try {
+        $ch = curl_init($url);
+        curl_setopt_array($ch, [
+            CURLOPT_POST => true,
+            CURLOPT_POSTFIELDS => $payload,
+            CURLOPT_HTTPHEADER => $headers,
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT => 15,
+            CURLOPT_CONNECTTIMEOUT => 5,
+            CURLOPT_SSL_VERIFYPEER => true, // Bezpečnosť ON
+            CURLOPT_FOLLOWLOCATION => true,
+            CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_2TLS
+        ]);
+        
+        $response = curl_exec($ch);
+        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $error = curl_error($ch);
+        curl_close($ch);
+        
+        if ($error) {
+            dbg("❌ CURL Error: $error");
+            return false;
+        }
+        
+        if ($httpCode >= 200 && $httpCode < 300) {
+            $shortResponse = substr($response ?: '', 0, 100);
+            dbg("✅ NEXUS Success: HTTP $httpCode - $shortResponse");
+            return true;
+        } else {
+            $shortResponse = substr($response ?: '', 0, 100);
+            dbg("❌ NEXUS Error: HTTP $httpCode - $shortResponse");
+            return false;
+        }
+        
+    } catch (Exception $e) {
+        dbg("❌ NEXUS Exception: " . $e->getMessage());
+        return false;
+    }
+}
+
+function forwardToNexus(string $rawPayload): bool {
+    $maxRetries = 2;
+    
+    for ($attempt = 1; $attempt <= $maxRetries; $attempt++) {
+        $nexusUrl = findWorkingNexusUrl();
+        
+        if (performSecureCurlRequest($rawPayload, $nexusUrl, $attempt)) {
+            return true;
+        }
+        
+        if ($attempt < $maxRetries) {
+            dbg("🔄 Retry with fresh URL...");
+            @unlink($GLOBALS['nexusUrlFile']); // Clear cache
+            sleep(1);
+        }
+    }
+    
+    return false;
+}
+
+function saveSecureBackup(string $eventData): void {
+    global $outputDir;
+    
+    try {
+        $csvFile = $outputDir . '/secure_backup.csv';
+        $isNew = !file_exists($csvFile);
+        
+        $fp = fopen($csvFile, 'a');
+        if (!$fp) return;
+        
+        if (flock($fp, LOCK_EX)) {
+            if ($isNew) {
+                fputcsv($fp, ['timestamp', 'event_type', 'page_id', 'sender_hash', 'message_length', 'has_data']);
+            }
+            
+            $data = json_decode($eventData, true);
+            $eventType = 'unknown';
+            $pageId = 'unknown';
+            $senderHash = '';
+            $messageLen = 0;
+            
+            if (isset($data['entry'][0])) {
+                $entry = $data['entry'][0];
+                $pageId = $entry['id'] ?? 'unknown';
+                
+                if (isset($entry['messaging'][0])) {
+                    $eventType = 'messaging';
+                    $msg = $entry['messaging'][0];
+                    $senderId = $msg['sender']['id'] ?? '';
+                    $senderHash = $senderId ? substr(hash('sha256', $senderId), 0, 8) : '';
+                    $messageLen = strlen($msg['message']['text'] ?? '');
+                }
+            }
+            
+            fputcsv($fp, [
+                date('Y-m-d H:i:s'),
+                $eventType,
+                $pageId,
+                $senderHash,
+                $messageLen,
+                strlen($eventData)
+            ]);
+            
+            flock($fp, LOCK_UN);
+        }
+        
+        fclose($fp);
+        dbg("💾 Secure backup saved (no PII)");
+        
+    } catch (Exception $e) {
+        dbg("Backup error: " . $e->getMessage());
+    }
+}
+
+//////////////////////////////////////////
+// MAIN WEBHOOK LOGIC
+//////////////////////////////////////////
+
+// GET: Facebook verification
+if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+    $mode = $_GET['hub_mode'] ?? $_GET['hub.mode'] ?? '';
+    $token = $_GET['hub_verify_token'] ?? $_GET['hub.verify_token'] ?? '';
+    $challenge = $_GET['hub_challenge'] ?? $_GET['hub.challenge'] ?? '';
+    
+    dbg("📋 Verification: mode=$mode");
+    
+    if ($mode === 'subscribe' && hash_equals($token, $verifyToken)) {
+        dbg("✅ Facebook verification SUCCESS");
+        echo $challenge;
+        exit;
+    }
+    
+    dbg("❌ Verification FAILED");
+    http_response_code(403);
+    exit("Invalid verification");
+}
+
+// Only POST beyond this point
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    http_response_code(405);
+    exit("Method Not Allowed");
+}
+
+// Get payload
+$rawPayload = file_get_contents('php://input') ?: '';
+$payloadSize = strlen($rawPayload);
+
+dbg("=====================================");
+dbg("🔥 Facebook → NEXUS webhook");
+dbg("📦 Payload: {$payloadSize} bytes");
+
+// Signature validation
+$appSecret = getAppSecret();
+$bypassEnabled = file_exists($bypassFile);
+
+if (!validSignature($rawPayload, $appSecret)) {
+    if (!$bypassEnabled) {
+        dbg("❌ INVALID SIGNATURE - blocked");
+        http_response_code(403);
+        exit("Forbidden");
+    }
+    dbg("⚠️ INVALID SIGNATURE - bypassed (test mode)");
+}
+
+// Parse JSON
+$payload = json_decode($rawPayload, true);
+if (!is_array($payload)) {
+    dbg("❌ JSON decode failed");
+    http_response_code(400);
+    exit("Bad Request");
+}
+
+// Check our page
+$hasOurPage = false;
+$entries = $payload['entry'] ?? [];
+
+foreach ($entries as $entry) {
+    $pageId = (string)($entry['id'] ?? '');
+    if ($pageId === $allowedPageId) {
+        $hasOurPage = true;
+        dbg("✅ Page event: $pageId");
+        
+        if (isset($entry['messaging'])) {
+            $msgCount = count($entry['messaging']);
+            dbg("📱 Messages: $msgCount");
+        }
+        
+        if (isset($entry['changes'])) {
+            $changeCount = count($entry['changes']);
+            dbg("📝 Changes: $changeCount");
+        }
+        
+        break;
+    }
+}
+
+if (!$hasOurPage) {
+    dbg("⚠️ No events for our page - ignored");
+    http_response_code(200);
+    echo 'EVENT_IGNORED';
+    exit;
+}
+
+// Forward to NEXUS
+$forwardSuccess = forwardToNexus($rawPayload);
+
+if ($forwardSuccess) {
+    dbg("🎉 SUCCESS - forwarded to NEXUS");
+    http_response_code(200);
+    echo 'EVENT_PROCESSED';
+} else {
+    dbg("⚠️ NEXUS failed - saved backup");
+    saveSecureBackup($rawPayload);
+    
+    http_response_code(200);
+    echo 'EVENT_PROCESSED_BACKUP';
+}
+
+dbg("✅ Processing complete");
+dbg("=====================================");
+?>
