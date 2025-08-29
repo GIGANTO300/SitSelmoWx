@@ -504,14 +504,56 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/messages", isAuthenticated, tenantContext, async (req, res) => {
     try {
       const tenantId = getTenantId(req);
-      const messageData = { ...insertMessageSchema.parse(req.body), tenantId };
-      const message = await storage.createMessage(messageData);
-      res.status(201).json(message);
-    } catch (error) {
-      if (error instanceof z.ZodError) {
-        return res.status(400).json({ message: "Invalid message data", errors: error.errors });
+      const { customerId, content } = req.body;
+
+      if (!customerId || !content) {
+        return res.status(400).json({ message: 'Customer ID and content are required' });
       }
-      res.status(500).json({ message: "Failed to create message" });
+
+      // Get customer to find their PSID
+      const customer = await storage.getCustomer(customerId, tenantId);
+      if (!customer || !customer.psid) {
+        return res.status(404).json({ message: 'Customer not found or no PSID' });
+      }
+
+      // Send message via Facebook API
+      const messageResponse = await fetch('https://graph.facebook.com/v19.0/me/messages', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          recipient: { id: customer.psid },
+          message: { text: content },
+          access_token: 'EAAS5NB7sNgUBOZCY5TdtvZBY6uDsZAXoskHVO8twbrWvd0LFGZBrnw47b6noqBTfYFXcRsz4crn8V1RZCfZART34PLqdwvAPZAOaw7StAiM6mWhl7AmaY99nkn2WwjXdEUNvZA5ncR3CEw63eQ3JphowuITNrhl2h3yRZA3kdw1ZAa5eR1b9IW8sbXT6do2XoQZBs0ZD',
+          appsecret_proof: '52c788560d32a0449e15eb2ce1770c4df22f5f2eb91b9991590cf15993665ce3'
+        })
+      });
+
+      if (!messageResponse.ok) {
+        const error = await messageResponse.json();
+        console.error('Facebook API error:', error);
+        return res.status(500).json({ message: 'Failed to send message via Facebook' });
+      }
+
+      const fbResponse = await messageResponse.json();
+
+      // Save message to database
+      const message = await storage.createMessage({
+        tenantId,
+        customerId,
+        messageId: fbResponse.message_id || `reply_${Date.now()}`,
+        conversationId: `messenger_${customer.psid}`,
+        platform: 'messenger',
+        content,
+        isFromCustomer: false,
+        isRead: true
+      });
+
+      res.json({ success: true, message });
+    } catch (error) {
+      console.error('Error sending message:', error);
+      res.status(500).json({ message: 'Failed to create message' });
     }
   });
 
