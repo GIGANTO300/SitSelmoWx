@@ -304,6 +304,18 @@ export const campaignRecipients = pgTable("campaign_recipients", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Dashboard Widget Layouts (user customizations)
+export const dashboardWidgetLayouts = pgTable("dashboard_widget_layouts", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  layoutName: text("layout_name").default("default"),
+  widgetConfig: jsonb("widget_config").notNull(), // JSON array of widget configurations
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Insert schemas
 export const insertUserSchema = createInsertSchema(users).omit({ id: true });
 export const insertTenantSchema = createInsertSchema(tenants).omit({ id: true, createdAt: true, updatedAt: true });
@@ -319,6 +331,7 @@ export const insertFacebookPageSettingsSchema = createInsertSchema(facebookPageS
 export const insertFacebookApiSettingsSchema = createInsertSchema(facebookApiSettings).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertMessagingCampaignSchema = createInsertSchema(messagingCampaigns).omit({ id: true, createdAt: true, completedAt: true });
 export const insertCampaignRecipientSchema = createInsertSchema(campaignRecipients).omit({ id: true, createdAt: true });
+export const insertDashboardWidgetLayoutSchema = createInsertSchema(dashboardWidgetLayouts).omit({ id: true, createdAt: true, updatedAt: true });
 
 // Types first
 export type User = typeof users.$inferSelect;
@@ -376,3 +389,6 @@ export type InsertMessagingCampaign = z.infer<typeof insertMessagingCampaignSche
 
 export type CampaignRecipient = typeof campaignRecipients.$inferSelect;
 export type InsertCampaignRecipient = z.infer<typeof insertCampaignRecipientSchema>;
+
+export type DashboardWidgetLayout = typeof dashboardWidgetLayouts.$inferSelect;
+export type InsertDashboardWidgetLayout = z.infer<typeof insertDashboardWidgetLayoutSchema>;

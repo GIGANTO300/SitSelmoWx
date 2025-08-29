@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertFacebookPageSettingsSchema, insertFacebookApiSettingsSchema } from "@shared/schema";
+import { insertFacebookPageSettingsSchema, insertFacebookApiSettingsSchema, insertDashboardWidgetLayoutSchema } from "@shared/schema";
 import { 
   insertProductSchema, 
   insertCustomerSchema, 
@@ -1016,6 +1016,156 @@ export async function registerRoutes(app: Express): Promise<Server> {
         success: false,
         message: 'Chyba pri testovaní Facebook API pripojenia' 
       });
+    }
+  });
+
+  // Mood Widget Analytics API Routes
+  app.get('/api/analytics/sentiment', isAuthenticated, setUserRole, tenantContext, async (req, res) => {
+    try {
+      // Mock sentiment data - in production this would analyze actual social comments
+      const mockSentimentData = {
+        positive: Math.floor(Math.random() * 30 + 55), // 55-85%
+        neutral: Math.floor(Math.random() * 20 + 15), // 15-35%
+        negative: Math.floor(Math.random() * 15 + 5), // 5-20%
+        totalComments: Math.floor(Math.random() * 500 + 500), // 500-1000
+        overallMood: Math.random() > 0.3 ? 'positive' : Math.random() > 0.5 ? 'neutral' : 'negative',
+        topKeywords: ['super', 'krásne', 'kvalita', 'rýchle', 'skvelé', 'výborné', 'perfektné']
+      };
+      res.json(mockSentimentData);
+    } catch (error) {
+      console.error('Error fetching sentiment data:', error);
+      res.status(500).json({ message: 'Failed to fetch sentiment data' });
+    }
+  });
+
+  app.get('/api/analytics/performance', isAuthenticated, setUserRole, tenantContext, async (req, res) => {
+    try {
+      // Mock performance data
+      const revenueChange = Math.random() * 40 - 10; // -10% to +30%
+      const ordersChange = Math.random() * 50 - 15; // -15% to +35%
+      const conversionRate = Math.random() * 2 + 2.5; // 2.5% to 4.5%
+      
+      const mockPerformanceData = {
+        revenue: {
+          current: Math.floor(Math.random() * 2000 + 1500),
+          previous: Math.floor(Math.random() * 2000 + 1200),
+          change: revenueChange,
+          trend: revenueChange > 5 ? 'up' : revenueChange < -5 ? 'down' : 'stable'
+        },
+        orders: {
+          current: Math.floor(Math.random() * 30 + 15),
+          previous: Math.floor(Math.random() * 25 + 12),
+          change: ordersChange,
+          trend: ordersChange > 5 ? 'up' : ordersChange < -5 ? 'down' : 'stable'
+        },
+        conversion: {
+          current: conversionRate,
+          target: 4.0,
+          performance: Math.floor((conversionRate / 4.0) * 100)
+        },
+        overallMood: revenueChange > 5 && ordersChange > 5 ? 'positive' : 
+                     revenueChange < -5 || ordersChange < -5 ? 'negative' : 'neutral'
+      };
+      res.json(mockPerformanceData);
+    } catch (error) {
+      console.error('Error fetching performance data:', error);
+      res.status(500).json({ message: 'Failed to fetch performance data' });
+    }
+  });
+
+  app.get('/api/analytics/engagement', isAuthenticated, setUserRole, tenantContext, async (req, res) => {
+    try {
+      // Mock engagement data
+      const viewers = Math.floor(Math.random() * 400 + 200);
+      const peak = viewers + Math.floor(Math.random() * 200 + 100);
+      const engagementRate = Math.floor(Math.random() * 40 + 50); // 50-90%
+      
+      const mockEngagementData = {
+        liveViewers: {
+          current: viewers,
+          peak: peak,
+          trend: Math.random() > 0.6 ? 'rising' : Math.random() > 0.3 ? 'stable' : 'falling'
+        },
+        interactions: {
+          comments: Math.floor(Math.random() * 100 + 50),
+          likes: Math.floor(Math.random() * 300 + 150),
+          shares: Math.floor(Math.random() * 60 + 20),
+          reactions: Math.floor(Math.random() * 200 + 100)
+        },
+        engagementRate: engagementRate,
+        audienceEnergy: engagementRate > 75 ? 'high' : engagementRate > 50 ? 'medium' : 'low',
+        overallMood: engagementRate > 70 ? 'positive' : engagementRate > 50 ? 'neutral' : 'negative'
+      };
+      res.json(mockEngagementData);
+    } catch (error) {
+      console.error('Error fetching engagement data:', error);
+      res.status(500).json({ message: 'Failed to fetch engagement data' });
+    }
+  });
+
+  app.get('/api/analytics/system-health', isAuthenticated, setUserRole, tenantContext, async (req, res) => {
+    try {
+      // Mock system health data
+      const apiUsage = Math.floor(Math.random() * 3000 + 1000);
+      const dbConnections = Math.floor(Math.random() * 15 + 5);
+      const cpuUsage = Math.floor(Math.random() * 40 + 20);
+      const memoryUsage = Math.floor(Math.random() * 30 + 40);
+      
+      const mockHealthData = {
+        facebookApi: {
+          status: Math.random() > 0.9 ? 'warning' : 'healthy',
+          responseTime: Math.floor(Math.random() * 200 + 150),
+          dailyUsage: apiUsage,
+          dailyLimit: 10000
+        },
+        database: {
+          status: Math.random() > 0.95 ? 'warning' : 'healthy',
+          responseTime: Math.floor(Math.random() * 20 + 5),
+          connections: dbConnections,
+          maxConnections: 100
+        },
+        server: {
+          status: cpuUsage > 80 || memoryUsage > 85 ? 'warning' : 'healthy',
+          cpuUsage: cpuUsage,
+          memoryUsage: memoryUsage,
+          uptime: `${Math.floor(Math.random() * 5 + 1)}d ${Math.floor(Math.random() * 24)}h`
+        },
+        overallHealth: Math.random() > 0.85 ? 'healthy' : Math.random() > 0.95 ? 'critical' : 'warning'
+      };
+      res.json(mockHealthData);
+    } catch (error) {
+      console.error('Error fetching system health data:', error);
+      res.status(500).json({ message: 'Failed to fetch system health data' });
+    }
+  });
+
+  // Dashboard Widget Layout Management
+  app.get('/api/dashboard/mood-widgets', isAuthenticated, setUserRole, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      // For now, return empty (will be implemented with database storage later)
+      res.json({ id: 'default', widgets: [], lastModified: new Date().toISOString() });
+    } catch (error) {
+      console.error('Error fetching widget layout:', error);
+      res.status(500).json({ message: 'Failed to fetch widget layout' });
+    }
+  });
+
+  app.post('/api/dashboard/mood-widgets', isAuthenticated, setUserRole, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { widgets, lastModified } = req.body;
+      
+      // For now, just return success (will be implemented with database storage later)
+      res.json({ 
+        success: true, 
+        id: 'default',
+        widgets,
+        lastModified: lastModified || new Date().toISOString()
+      });
+    } catch (error) {
+      console.error('Error saving widget layout:', error);
+      res.status(500).json({ message: 'Failed to save widget layout' });
     }
   });
 
