@@ -817,9 +817,54 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/facebook/webhook', async (req, res) => {
     try {
-      const signature = req.headers['x-hub-signature-256'] as string;
-      await facebookAPI.processWebhook(req.body, signature);
-      res.json({ success: true });
+      console.log('Facebook webhook event received:', JSON.stringify(req.body, null, 2));
+      
+      const eventData = req.body;
+      
+      if (!eventData.entry || !Array.isArray(eventData.entry)) {
+        return res.status(400).json({ message: 'Invalid webhook payload' });
+      }
+      
+      // Process each entry similar to PHP webhook
+      for (const entry of eventData.entry) {
+        const pageId = entry.id || 'unknown';
+        const eventTime = new Date();
+        
+        console.log(`Processing webhook event for page: ${pageId}`);
+        
+        // Find tenant for this page (similar to allowedPageIds check in PHP)
+        const tenantId = await storage.getTenantByPageId(pageId);
+        if (!tenantId) {
+          console.log(`Ignoring event - unknown page: ${pageId}`);
+          continue;
+        }
+        
+        // Log raw webhook event
+        await storage.createFacebookWebhookEvent({
+          tenantId,
+          eventType: 'unknown', // Will be updated based on actual event type
+          eventTime,
+          pageId,
+          rawData: entry,
+          processed: false
+        });
+        
+        // Process changes (feed events, live videos)
+        if (entry.changes) {
+          for (const change of entry.changes) {
+            await processWebhookChange(change, tenantId, pageId, eventTime);
+          }
+        }
+        
+        // Process messaging events
+        if (entry.messaging) {
+          for (const messageEvent of entry.messaging) {
+            await processMessengerEvent(messageEvent, tenantId, pageId, eventTime);
+          }
+        }
+      }
+      
+      res.status(200).send('EVENT_PROCESSED');
     } catch (error) {
       console.error('Error processing webhook:', error);
       res.status(500).json({ message: 'Webhook processing failed' });
@@ -1195,4 +1240,149 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   const httpServer = createServer(app);
   return httpServer;
+}
+
+// Helper functions for webhook processing (similar to PHP functions)
+
+async function processWebhookChange(change: any, tenantId: string, pageId: string, eventTime: Date) {
+  const postType = change.value?.item || 'unknown';
+  const postId = change.value?.post_id || 'unknown';
+  const message = change.value?.message || '';
+  const fromName = change.value?.from?.name || 'Unknown';
+  const fromId = change.value?.from?.id || 'Unknown';
+  
+  console.log(`Processing ${change.field} event: ${postType} for post ${postId}`);
+  
+  try {
+    if (change.field === 'feed') {
+      await handleFeedEvent(change, tenantId, pageId, eventTime);
+    } else if (change.field === 'live_videos') {
+      await handleLiveEvent(change.value, tenantId, pageId, eventTime);
+    }
+  } catch (error) {
+    console.error('Error processing webhook change:', error);
+  }
+}
+
+async function handleFeedEvent(change: any, tenantId: string, pageId: string, eventTime: Date) {
+  const postType = change.value?.item || 'unknown';
+  const postId = change.value?.post_id || 'unknown';
+  const message = change.value?.message || '';
+  const fromName = change.value?.from?.name || 'Unknown';
+  const fromId = change.value?.from?.id || 'Unknown';
+  
+  // Handle comments (similar to PHP handleFeedEvent)
+  if (postType === 'comment') {
+    const commentId = change.value?.comment_id || 'unknown';
+    
+    // Auto-create customer from PSID if doesn't exist
+    let customer = await storage.getCustomerByPsid(fromId, tenantId);
+    if (!customer && fromId !== pageId) { // Don't create customer for page itself
+      customer = await storage.createCustomerFromPsid({
+        tenantId,
+        psid: fromId,
+        name: fromName,
+        source: 'comment',
+        platform: 'facebook'
+      });
+    }
+    
+    // Store interaction (replaces CSV storage)
+    await storage.createFacebookInteraction({
+      tenantId,
+      postId,
+      commentId,
+      interactionId: commentId,
+      type: 'comment',
+      message,
+      fromPsid: fromId,
+      fromName,
+      source: 'comment',
+      eventTime
+    });
+  }
+  
+  // Handle reactions (like, love, angry, etc.)
+  if (['like', 'love', 'wow', 'haha', 'sad', 'angry'].includes(postType)) {
+    // Auto-create customer from PSID if doesn't exist
+    let customer = await storage.getCustomerByPsid(fromId, tenantId);
+    if (!customer && fromId !== pageId) {
+      customer = await storage.createCustomerFromPsid({
+        tenantId,
+        psid: fromId,
+        name: fromName,
+        source: 'comment',
+        platform: 'facebook'
+      });
+    }
+    
+    // Store reaction (replaces CSV storage)
+    await storage.createFacebookInteraction({
+      tenantId,
+      postId,
+      commentId: null,
+      interactionId: `${postId}_${fromId}_${postType}`,
+      type: postType,
+      message: null,
+      fromPsid: fromId,
+      fromName,
+      source: 'comment',
+      eventTime
+    });
+  }
+}
+
+async function handleLiveEvent(liveData: any, tenantId: string, pageId: string, eventTime: Date) {
+  const videoId = liveData?.id || 'unknown';
+  const status = liveData?.status || 'unknown';
+  
+  console.log(`Processing live event: ${videoId}, status: ${status}`);
+  
+  // Store live event (replaces live.csv)
+  await storage.createFacebookLiveEvent({
+    tenantId,
+    videoId,
+    status,
+    title: liveData?.title || null,
+    description: liveData?.description || null,
+    viewerCount: liveData?.live_views || 0,
+    totalViews: liveData?.total_views || 0,
+    eventTime
+  });
+}
+
+async function processMessengerEvent(messageEvent: any, tenantId: string, pageId: string, eventTime: Date) {
+  const senderId = messageEvent.sender?.id || 'unknown';
+  const recipientId = messageEvent.recipient?.id || 'unknown';
+  const messageText = messageEvent.message?.text || '';
+  const messageId = messageEvent.message?.mid || null;
+  
+  console.log(`Processing messenger event from ${senderId}`);
+  
+  // Auto-create customer from PSID if doesn't exist
+  let customer = await storage.getCustomerByPsid(senderId, tenantId);
+  if (!customer && senderId !== pageId) {
+    // Fetch profile info from Facebook API if possible
+    customer = await storage.createCustomerFromPsid({
+      tenantId,
+      psid: senderId,
+      name: 'Messenger User', // Default name, can be updated later
+      source: 'messenger',
+      platform: 'facebook'
+    });
+  }
+  
+  // Store messenger event (replaces messengerpage.csv, messengeruser.csv)
+  await storage.createFacebookMessengerEvent({
+    tenantId,
+    messageId,
+    senderId,
+    recipientId,
+    messageText,
+    messageType: messageEvent.message?.attachments ? 'attachment' : 'text',
+    attachments: messageEvent.message?.attachments || null,
+    isIncoming: senderId !== pageId, // Message is incoming if sender is not the page
+    senderName: customer?.name || 'Unknown',
+    eventTime
+  });
 }

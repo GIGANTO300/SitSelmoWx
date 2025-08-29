@@ -1,0 +1,233 @@
+<?php
+$verifyToken = 'Misko300mib@';
+$outputDir = __DIR__ . '/webhook_output';
+$logFile = $outputDir . '/webhook_debug.log';
+
+// Výstupné súbory
+$novePrispevkyFile = $outputDir . '/noveprispevky.csv';
+$jsonFile = $outputDir . '/noveposty.json';
+$novepostyCsvFile = $outputDir . '/noveposty.csv';
+$reactionsCommentsFile = $outputDir . '/reactions_and_comments.csv';
+$commentsJsonFile = $outputDir . '/comments.json';
+$messengerPageFile = $outputDir . '/messengerpage.csv';
+$messengerUserFile = $outputDir . '/messengeruser.csv';
+$liveCsvFile = $outputDir . '/live.csv';
+$adminPostsFile = $outputDir . '/admin_posts.json';
+$mediaListFile = $outputDir . '/media_download_list.txt';
+
+// ✅ Definovanie povolených ID stránok
+$allowedPageIds = ['103642906029873', '110922123668896'];
+
+// Verifikácia webhooku
+if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+    if ($_GET['hub_verify_token'] === $verifyToken) {
+        echo $_GET['hub_challenge'];
+        exit;
+    } else {
+        http_response_code(403);
+        exit("Neplatný token.");
+    }
+}
+
+// Spracovanie POST požiadavky
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    file_put_contents($logFile, "Prijatá POST požiadavka.\n", FILE_APPEND);
+
+    $input = file_get_contents('php://input');
+    file_put_contents($logFile, "RAW INPUT: $input\n", FILE_APPEND);
+
+    $eventData = json_decode($input, true);
+    if ($eventData === null) {
+        file_put_contents($logFile, "Chyba: JSON decode zlyhalo.\n", FILE_APPEND);
+        http_response_code(400);
+        exit;
+    }
+
+    if (isset($eventData['entry']) && is_array($eventData['entry'])) {
+        foreach ($eventData['entry'] as $entry) {
+            $pageId = $entry['id'] ?? 'unknown';
+
+            // ✅ Overenie, či ID stránky patrí medzi povolené
+            if (in_array($pageId, $allowedPageIds)) {
+                file_put_contents($logFile, "Spracovávam udalosť pre stránku: $pageId\n", FILE_APPEND);
+
+                $eventTime = date('Y-m-d H:i:s');
+
+                if (isset($entry['changes'])) {
+                    foreach ($entry['changes'] as $change) {
+                        if ($change['field'] === 'feed') {
+                            handleFeedEvent($change, $eventTime);
+                            if (isMainPost($change)) {
+                                handleAdminPost($change, $eventTime);
+                            }
+                        } elseif ($change['field'] === 'live_videos') {
+                            handleLiveEvent($change['value'], $eventTime);
+                        }
+                    }
+                }
+
+                if (isset($entry['messaging'])) {
+                    foreach ($entry['messaging'] as $messageEvent) {
+                        handleMessengerEvent($messageEvent, $eventTime);
+                    }
+                }
+            } else {
+                file_put_contents($logFile, "Udalosť ignorovaná - neznáma stránka: $pageId\n", FILE_APPEND);
+            }
+        }
+    }
+
+    echo 'EVENT_PROCESSED';
+    exit;
+}
+
+// Filtrovanie hlavných príspevkov
+function isMainPost($change) {
+    $itemType = $change['value']['item'] ?? '';
+    $allowedTypes = ['status', 'photo', 'video', 'share'];
+    return in_array($itemType, $allowedTypes);
+}
+
+// Spracovanie feed udalostí
+function handleFeedEvent($change, $eventTime) {
+    global $novePrispevkyFile, $reactionsCommentsFile, $commentsJsonFile, $logFile;
+
+    $postType = $change['value']['item'] ?? 'unknown';
+    $postId = $change['value']['post_id'] ?? 'unknown';
+    $message = $change['value']['message'] ?? '';
+    $fromName = $change['value']['from']['name'] ?? 'Unknown';
+    $fromId = $change['value']['from']['id'] ?? 'Unknown';
+
+    file_put_contents($logFile, "handleFeedEvent: Príspevok ID: $postId, Typ: $postType\n", FILE_APPEND);
+
+    if ($postType === 'comment') {
+        $commentData = [
+            'event_time' => $eventTime,
+            'comment_id' => $change['value']['comment_id'] ?? 'unknown',
+            'post_id' => $postId,
+            'message' => $message,
+            'from_name' => $fromName,
+            'from_id' => $fromId
+        ];
+        writeJson($commentsJsonFile, $commentData);
+    }
+
+    $reactionCommentData = [$eventTime, $postType, $postId, $fromName, $fromId, $message];
+    writeCsv($reactionsCommentsFile, $reactionCommentData);
+
+    $novePrispevkyData = [$eventTime, $postType, $postId, $message, $fromName, $fromId];
+    writeCsv($novePrispevkyFile, $novePrispevkyData);
+}
+
+// Spracovanie admin príspevkov
+function handleAdminPost($change, $eventTime) {
+    global $adminPostsFile, $mediaListFile, $logFile;
+
+    $postId = $change['value']['post_id'] ?? 'unknown';
+    $message = $change['value']['message'] ?? '';
+    $fromName = $change['value']['from']['name'] ?? 'Unknown';
+    $attachments = $change['value']['attachments']['data'] ?? [];
+    $images = [];
+    $videoUrl = null;
+    $videoId = null;
+
+    // Spracovanie príloh
+    foreach ($attachments as $attachment) {
+        if ($attachment['type'] === 'album') {
+            $subattachments = $attachment['subattachments']['data'] ?? [];
+            foreach ($subattachments as $subattachment) {
+                if ($subattachment['type'] === 'photo') {
+                    $imageUrl = $subattachment['media']['image']['src'] ?? '';
+                    if ($imageUrl) {
+                        $images[] = $imageUrl;
+                        writeToFile($mediaListFile, "IMAGE: $imageUrl\nPOST_ID: $postId\n");
+                    }
+                }
+            }
+        } elseif ($attachment['type'] === 'photo') {
+            $imageUrl = $attachment['media']['image']['src'] ?? '';
+            if ($imageUrl) {
+                $images[] = $imageUrl;
+                writeToFile($mediaListFile, "IMAGE: $imageUrl\nPOST_ID: $postId\n");
+            }
+        } elseif ($attachment['type'] === 'video') {
+            $videoId = $attachment['target']['id'] ?? 'unknown';
+            $videoUrl = "https://www.facebook.com/gigantomodalive/videos/" . $videoId;
+            writeToFile($mediaListFile, "VIDEO: $videoUrl\nPOST_ID: $postId\n");
+        }
+    }
+
+    // Kontrola video_id
+    if (!$videoUrl && isset($change['value']['video_id'])) {
+        $videoId = $change['value']['video_id'];
+        $videoUrl = "https://www.facebook.com/gigantomodalive/videos/" . $videoId;
+        file_put_contents($logFile, "handleAdminPost: Video ID získané z video_id: $videoId\n", FILE_APPEND);
+    }
+
+    // Generovanie JSON výstupu
+    $adminPostData = [
+        'event_time' => $eventTime,
+        'post_id' => $postId,
+        'message' => $message,
+        'from_name' => $fromName,
+        'images' => $images,
+        'video_url' => $videoUrl,
+        'video_id' => $videoId,
+        'permalink' => "https://www.tvojadomena.sk/posts/$postId"
+    ];
+
+    writeJson($adminPostsFile, $adminPostData);
+}
+
+// Spracovanie live udalostí
+function handleLiveEvent($liveData, $eventTime) {
+    global $liveCsvFile, $logFile;
+
+    $videoId = $liveData['id'] ?? 'unknown';
+    $status = $liveData['status'] ?? 'unknown';
+
+    file_put_contents($logFile, "handleLiveEvent: Spracovanie live videa ID: $videoId, Status: $status\n", FILE_APPEND);
+
+    $liveEventData = [$eventTime, $videoId, $status];
+    writeCsv($liveCsvFile, $liveEventData);
+}
+
+// Spracovanie messenger udalostí
+function handleMessengerEvent($messageEvent, $eventTime) {
+    global $messengerPageFile, $messengerUserFile, $logFile;
+
+    $senderId = $messageEvent['sender']['id'] ?? 'unknown';
+    $recipientId = $messageEvent['recipient']['id'] ?? 'unknown';
+    $message = $messageEvent['message']['text'] ?? '';
+
+    file_put_contents($logFile, "handleMessengerEvent: Spracovanie správy od $senderId\n", FILE_APPEND);
+
+    $pageData = [$eventTime, 'messaging', $senderId, $recipientId, $message];
+    writeCsv($messengerPageFile, $pageData);
+
+    $userData = [$eventTime, 'messaging_user', $senderId, $message];
+    writeCsv($messengerUserFile, $userData);
+}
+
+// Pomocné funkcie
+function writeCsv($file, $data) {
+    global $logFile;
+    $fp = fopen($file, 'a');
+    if ($fp) {
+        fputcsv($fp, $data);
+        fclose($fp);
+    } else {
+        file_put_contents($logFile, "❌ Nepodarilo sa otvoriť súbor na zápis: $file
+", FILE_APPEND);
+    }
+} function writeJson($file, $data) {
+    $existingData = file_exists($file) ? json_decode(file_get_contents($file), true) : [];
+    $existingData[] = $data;
+    file_put_contents($file, json_encode($existingData, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+}
+
+function writeToFile($file, $content) {
+    file_put_contents($file, $content, FILE_APPEND);
+}
+?>
+

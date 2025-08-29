@@ -371,6 +371,99 @@ export type InsertFacebookPageSettings = z.infer<typeof insertFacebookPageSettin
 export type FacebookApiSettings = typeof facebookApiSettings.$inferSelect;
 export type InsertFacebookApiSettings = z.infer<typeof insertFacebookApiSettingsSchema>;
 
+// Facebook Webhook Event Log - replace CSV files from PHP
+export const facebookWebhookEvents = pgTable("facebook_webhook_events", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
+  
+  // Event identification
+  eventType: text("event_type").notNull(), // feed, live_videos, messaging
+  eventTime: timestamp("event_time").notNull(),
+  pageId: text("page_id").notNull(),
+  
+  // Raw webhook data for debugging
+  rawData: jsonb("raw_data").notNull(),
+  
+  // Processing status
+  processed: boolean("processed").default(false),
+  processedAt: timestamp("processed_at"),
+  errorMessage: text("error_message"),
+  
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Facebook Comments/Reactions (replaces reactions_and_comments.csv)
+export const facebookInteractions = pgTable("facebook_interactions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
+  
+  // Facebook IDs
+  postId: text("post_id").notNull(),
+  commentId: text("comment_id"), // null for reactions
+  interactionId: text("interaction_id").unique().notNull(), // Facebook interaction ID
+  
+  // Interaction details
+  type: text("type").notNull(), // comment, like, love, angry, etc.
+  message: text("message"), // null for reactions
+  
+  // User info from Facebook
+  fromPsid: text("from_psid").notNull(),
+  fromName: text("from_name").notNull(),
+  fromProfilePic: text("from_profile_pic"),
+  
+  // Processing status
+  source: text("source").notNull(), // comment, messenger
+  isConverted: boolean("is_converted").default(false),
+  orderId: varchar("order_id").references(() => orders.id),
+  
+  eventTime: timestamp("event_time").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Facebook Messenger Events (replaces messengerpage.csv, messengeruser.csv)
+export const facebookMessengerEvents = pgTable("facebook_messenger_events", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
+  
+  // Facebook IDs
+  messageId: text("message_id").unique(),
+  senderId: text("sender_id").notNull(), // PSID
+  recipientId: text("recipient_id").notNull(), // Page ID
+  
+  // Message content
+  messageText: text("message_text"),
+  messageType: text("message_type").default("text"), // text, image, file, etc.
+  attachments: jsonb("attachments"), // For images, files, etc.
+  
+  // Direction
+  isIncoming: boolean("is_incoming").notNull().default(true),
+  
+  // User info
+  senderName: text("sender_name"),
+  senderProfilePic: text("sender_profile_pic"),
+  
+  eventTime: timestamp("event_time").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Facebook Live Events (replaces live.csv)
+export const facebookLiveEvents = pgTable("facebook_live_events", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
+  
+  videoId: text("video_id").notNull(),
+  status: text("status").notNull(), // live, scheduled, ended
+  title: text("title"),
+  description: text("description"),
+  
+  // Metrics
+  viewerCount: integer("viewer_count").default(0),
+  totalViews: integer("total_views").default(0),
+  
+  eventTime: timestamp("event_time").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // Extended types for API responses
 export type OrderWithDetails = Order & {
   customer?: Customer;
@@ -392,3 +485,25 @@ export type InsertCampaignRecipient = z.infer<typeof insertCampaignRecipientSche
 
 export type DashboardWidgetLayout = typeof dashboardWidgetLayouts.$inferSelect;
 export type InsertDashboardWidgetLayout = z.infer<typeof insertDashboardWidgetLayoutSchema>;
+
+export type FacebookWebhookEvent = typeof facebookWebhookEvents.$inferSelect;
+export type InsertFacebookWebhookEvent = z.infer<typeof insertFacebookWebhookEventSchema>;
+
+export type FacebookInteraction = typeof facebookInteractions.$inferSelect;
+export type InsertFacebookInteraction = z.infer<typeof insertFacebookInteractionSchema>;
+
+export type FacebookMessengerEvent = typeof facebookMessengerEvents.$inferSelect;
+export type InsertFacebookMessengerEvent = z.infer<typeof insertFacebookMessengerEventSchema>;
+
+export type FacebookLiveEvent = typeof facebookLiveEvents.$inferSelect;
+
+// Webhook Insert schemas (need to be after table definitions)
+export const insertFacebookWebhookEventSchema = createInsertSchema(facebookWebhookEvents).omit({ id: true, createdAt: true });
+export const insertFacebookInteractionSchema = createInsertSchema(facebookInteractions).omit({ id: true, createdAt: true });
+export const insertFacebookMessengerEventSchema = createInsertSchema(facebookMessengerEvents).omit({ id: true, createdAt: true });
+export const insertFacebookLiveEventSchema = createInsertSchema(facebookLiveEvents).omit({ id: true, createdAt: true });
+
+export type InsertFacebookWebhookEvent = z.infer<typeof insertFacebookWebhookEventSchema>;
+export type InsertFacebookInteraction = z.infer<typeof insertFacebookInteractionSchema>;
+export type InsertFacebookMessengerEvent = z.infer<typeof insertFacebookMessengerEventSchema>;
+export type InsertFacebookLiveEvent = z.infer<typeof insertFacebookLiveEventSchema>;

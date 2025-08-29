@@ -13,6 +13,20 @@ import {
   type FacebookApiSettings, type InsertFacebookApiSettings,
   users, tenants, subscriptions, products, customers, orders, liveStreams, socialComments, messages, facebookPosts, facebookPageSettings, facebookApiSettings
 } from "@shared/schema";
+import {
+  facebookWebhookEvents,
+  facebookInteractions,
+  facebookMessengerEvents,
+  facebookLiveEvents,
+  type FacebookWebhookEvent,
+  type InsertFacebookWebhookEvent,
+  type FacebookInteraction,
+  type InsertFacebookInteraction,
+  type FacebookMessengerEvent,
+  type InsertFacebookMessengerEvent,
+  type FacebookLiveEvent,
+  type InsertFacebookLiveEvent
+} from "@shared/schema";
 import { db } from "./db";
 import { eq, and, desc, sql } from "drizzle-orm";
 
@@ -127,6 +141,14 @@ export interface IStorage {
     activePages: number;
     activeTenants: number;
   }>;
+  
+  // Facebook Webhook Processing (new functions)
+  getTenantByPageId(pageId: string): Promise<string | null>;
+  createFacebookWebhookEvent(event: InsertFacebookWebhookEvent): Promise<FacebookWebhookEvent>;
+  createCustomerFromPsid(customerData: any): Promise<Customer>;
+  createFacebookInteraction(interaction: InsertFacebookInteraction): Promise<FacebookInteraction>;
+  createFacebookMessengerEvent(event: InsertFacebookMessengerEvent): Promise<FacebookMessengerEvent>;
+  createFacebookLiveEvent(event: InsertFacebookLiveEvent): Promise<FacebookLiveEvent>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -819,6 +841,67 @@ export class DatabaseStorage implements IStorage {
       activePages: activePagesResult[0]?.count || 0,
       activeTenants: activeTenantsResult.length || 0,
     };
+  }
+
+  // Facebook Webhook Processing functions (similar to PHP webhook logic)
+  
+  async getTenantByPageId(pageId: string): Promise<string | null> {
+    const [page] = await db
+      .select({ tenantId: facebookPageSettings.tenantId })
+      .from(facebookPageSettings)
+      .where(eq(facebookPageSettings.pageId, pageId));
+    return page?.tenantId || null;
+  }
+
+  async createFacebookWebhookEvent(event: InsertFacebookWebhookEvent): Promise<FacebookWebhookEvent> {
+    const [webhookEvent] = await db
+      .insert(facebookWebhookEvents)
+      .values(event)
+      .returning();
+    return webhookEvent;
+  }
+
+  async createCustomerFromPsid(customerData: any): Promise<Customer> {
+    const [customer] = await db
+      .insert(customers)
+      .values({
+        tenantId: customerData.tenantId,
+        name: customerData.name,
+        psid: customerData.psid,
+        platform: customerData.platform,
+        source: customerData.source,
+        firstContactDate: new Date(),
+        lastContactDate: new Date(),
+        isActive: true,
+        allowsMessaging: true,
+        preferredContactMethod: 'messenger'
+      })
+      .returning();
+    return customer;
+  }
+
+  async createFacebookInteraction(interaction: InsertFacebookInteraction): Promise<FacebookInteraction> {
+    const [fbInteraction] = await db
+      .insert(facebookInteractions)
+      .values(interaction)
+      .returning();
+    return fbInteraction;
+  }
+
+  async createFacebookMessengerEvent(event: InsertFacebookMessengerEvent): Promise<FacebookMessengerEvent> {
+    const [messengerEvent] = await db
+      .insert(facebookMessengerEvents)
+      .values(event)
+      .returning();
+    return messengerEvent;
+  }
+
+  async createFacebookLiveEvent(event: InsertFacebookLiveEvent): Promise<FacebookLiveEvent> {
+    const [liveEvent] = await db
+      .insert(facebookLiveEvents)
+      .values(event)
+      .returning();
+    return liveEvent;
   }
 }
 
