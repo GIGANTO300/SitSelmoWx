@@ -1,0 +1,400 @@
+<?php
+/**
+ * Facebook Webhook → NEXUS (Replit) - DYNAMIC URL VERSION
+ * Automaticky detekuje aktívnu Replit URL
+ */
+
+///////////////////// KONFIG /////////////////////
+$verifyToken = 'Misko300mib@';
+$appSecret = '2eeb77748671f9acfb83cb589467ea8b';
+$allowedPageId = '103642906029873';
+
+// Output logy na tvojom serveri
+$outputDir = __DIR__ . '/webhook_output';
+$logFile = $outputDir . '/webhook_debug.log';
+
+// NEXUS URL config - DYNAMICKÉ RIEŠENIE
+$nexusUrlFile = $outputDir . '/nexus_url.txt';
+$replitUser = 'gigantomoda'; // Tvoje Replit username
+$replitProject = 'SitSelmoWx'; // Názov projektu
+
+// Fallback statická URL (ak dynamické zlyhá)
+$fallbackUrl = 'https://4369e372-ac7e-49d1-8ce0-0263d6e6d54f-00-3udi2kggt6lrv.kirk.replit.dev/api/facebook/webhook';
+//////////////////////////////////////////////////
+
+// Init output dir
+if (!is_dir($outputDir)) {
+    @mkdir($outputDir, 0775, true);
+}
+
+// Safe logging
+function dbg(string $msg): void {
+    global $logFile;
+    @file_put_contents(
+        $logFile, 
+        "[" . date("Y-m-d H:i:s") . "] " . $msg . PHP_EOL, 
+        FILE_APPEND | LOCK_EX
+    );
+}
+
+// Získa aktívnu Replit URL
+function getActiveReplitUrl(string $user, string $project): ?string {
+    $possibleUrls = [
+        // Rôzne formáty Replit URLs
+        "https://replit.com/@{$user}/{$project}",
+        "https://{$project}--{$user}.repl.co",
+        "https://{$project}.{$user}.repl.co",
+    ];
+    
+    // Skús získať aktuálnu URL z Replit API
+    try {
+        $replitApiUrl = "https://replit.com/@{$user}/{$project}.json";
+        $context = stream_context_create([
+            'http' => [
+                'timeout' => 5,
+                'method' => 'GET',
+                'header' => 'User-Agent: Mozilla/5.0'
+            ]
+        ]);
+        
+        $response = @file_get_contents($replitApiUrl, false, $context);
+        if ($response) {
+            $data = json_decode($response, true);
+            if (isset($data['url'])) {
+                dbg("🔍 Replit API URL found: " . $data['url']);
+                return $data['url'] . '/api/facebook/webhook';
+            }
+        }
+    } catch (Exception $e) {
+        dbg("Replit API error: " . $e->getMessage());
+    }
+    
+    return null;
+}
+
+// Nájde funkčnú NEXUS URL
+function findWorkingNexusUrl(): string {
+    global $nexusUrlFile, $fallbackUrl, $replitUser, $replitProject;
+    
+    // 1. Skús uložená URL zo súboru (cache)
+    if (file_exists($nexusUrlFile)) {
+        $cachedUrl = trim(file_get_contents($nexusUrlFile));
+        if ($cachedUrl && testNexusUrl($cachedUrl)) {
+            dbg("✅ Cached URL works: " . $cachedUrl);
+            return $cachedUrl;
+        }
+        dbg("❌ Cached URL failed: " . $cachedUrl);
+    }
+    
+    // 2. Skús získať aktuálnu URL z Replit
+    $dynamicUrl = getActiveReplitUrl($replitUser, $replitProject);
+    if ($dynamicUrl && testNexusUrl($dynamicUrl)) {
+        dbg("✅ Dynamic URL works: " . $dynamicUrl);
+        file_put_contents($nexusUrlFile, $dynamicUrl);
+        return $dynamicUrl;
+    }
+    
+    // 3. Skús fallback URL
+    if (testNexusUrl($fallbackUrl)) {
+        dbg("✅ Fallback URL works: " . $fallbackUrl);
+        file_put_contents($nexusUrlFile, $fallbackUrl);
+        return $fallbackUrl;
+    }
+    
+    // 4. Posledná šanca - skús pattern guess
+    $patterns = [
+        'https://4369e372-ac7e-49d1-8ce0-0263d6e6d54f-00-*.replit.dev/api/facebook/webhook',
+        'https://*.kirk.replit.dev/api/facebook/webhook',
+    ];
+    
+    foreach ($patterns as $pattern) {
+        // Tu by mohlo byť sophisticated pattern matching
+        // Pre jednoduchosť vrátime fallback
+    }
+    
+    dbg("❌ No working URL found");
+    return $fallbackUrl; // Return anyway, nech to aspoň skúsi
+}
+
+// Test či NEXUS URL funguje
+function testNexusUrl(string $url): bool {
+    if (empty($url)) return false;
+    
+    try {
+        $testUrl = rtrim($url, '/') . '/health'; // Health check endpoint
+        
+        $context = stream_context_create([
+            'http' => [
+                'method' => 'GET',
+                'timeout' => 3,
+                'header' => 'User-Agent: WebhookTest/1.0'
+            ]
+        ]);
+        
+        $response = @file_get_contents($testUrl, false, $context);
+        $httpCode = isset($http_response_header[0]) ? 
+            (int)substr($http_response_header[0], 9, 3) : 0;
+        
+        return $httpCode >= 200 && $httpCode < 400;
+        
+    } catch (Exception $e) {
+        return false;
+    }
+}
+
+// HMAC signature validation
+function valid_signature(string $raw, string $appSecret): bool {
+    // Pre test vypnuté
+    return true;
+    
+    /* Zapni v produkcii:
+    $sig256 = $_SERVER["HTTP_X_HUB_SIGNATURE_256"] ?? "";
+    if ($sig256 && stripos($sig256, "sha256=") === 0) {
+        $hash = substr($sig256, 7);
+        $calc = hash_hmac("sha256", $raw, $appSecret);
+        return hash_equals($hash, $calc);
+    }
+    return false;
+    */
+}
+
+// Forward to NEXUS s retry
+function forwardToNEXUS(string $rawPayload): bool {
+    $maxRetries = 2;
+    
+    for ($attempt = 1; $attempt <= $maxRetries; $attempt++) {
+        $nexusUrl = findWorkingNexusUrl();
+        
+        if (empty($nexusUrl)) {
+            dbg("❌ No NEXUS URL available (attempt {$attempt})");
+            if ($attempt < $maxRetries) continue;
+            return false;
+        }
+        
+        $success = performCurlRequest($rawPayload, $nexusUrl, $attempt);
+        
+        if ($success) {
+            return true;
+        }
+        
+        if ($attempt < $maxRetries) {
+            dbg("🔄 Retrying with fresh URL...");
+            // Vymaž cache pre nový pokus
+            global $nexusUrlFile;
+            @unlink($nexusUrlFile);
+            sleep(1);
+        }
+    }
+    
+    return false;
+}
+
+// Vykonaj CURL request
+function performCurlRequest(string $payload, string $url, int $attempt): bool {
+    dbg("🚀 NEXUS attempt {$attempt}: " . $url);
+    
+    try {
+        $ch = curl_init($url);
+        curl_setopt($ch, CURLOPT_POST, true);
+        curl_setopt($ch, CURLOPT_POSTFIELDS, $payload);
+        curl_setopt($ch, CURLOPT_HTTPHEADER, [
+            'Content-Type: application/json',
+            'User-Agent: GigantomodeWebhook/2.0',
+            'X-Forwarded-From: giganto-moda.sk',
+            'X-Attempt: ' . $attempt
+        ]);
+        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+        curl_setopt($ch, CURLOPT_TIMEOUT, 10);
+        curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 5);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+        curl_setopt($ch, CURLOPT_FOLLOWLOCATION, true);
+        
+        $response = curl_exec($ch);
+        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $error = curl_error($ch);
+        curl_close($ch);
+        
+        if ($error) {
+            dbg("❌ CURL Error: " . $error);
+            return false;
+        }
+        
+        if ($httpCode >= 200 && $httpCode < 300) {
+            dbg("✅ NEXUS Success: HTTP {$httpCode} - " . substr($response ?: '', 0, 100));
+            return true;
+        } else {
+            dbg("❌ NEXUS Error: HTTP {$httpCode} - " . substr($response ?: '', 0, 100));
+            return false;
+        }
+        
+    } catch (Exception $e) {
+        dbg("❌ NEXUS Exception: " . $e->getMessage());
+        return false;
+    }
+}
+
+// Save to CSV backup
+function saveToCSVBackup(string $eventData): void {
+    global $outputDir;
+    
+    try {
+        $csvFile = $outputDir . '/facebook_events_backup.csv';
+        $isNew = !file_exists($csvFile);
+        
+        $fp = fopen($csvFile, 'a');
+        if (!$fp) return;
+        
+        if (flock($fp, LOCK_EX)) {
+            if ($isNew) {
+                fputcsv($fp, ['timestamp', 'event_type', 'page_id', 'payload_size', 'raw_data']);
+            }
+            
+            $data = json_decode($eventData, true);
+            $eventType = 'unknown';
+            $pageId = 'unknown';
+            
+            if (isset($data['entry'][0])) {
+                $entry = $data['entry'][0];
+                $pageId = $entry['id'] ?? 'unknown';
+                
+                if (isset($entry['messaging'])) {
+                    $eventType = 'messaging';
+                } elseif (isset($entry['changes'])) {
+                    $eventType = 'feed_change';
+                }
+            }
+            
+            fputcsv($fp, [
+                date('Y-m-d H:i:s'),
+                $eventType,
+                $pageId,
+                strlen($eventData),
+                $eventData
+            ]);
+            
+            flock($fp, LOCK_UN);
+        }
+        
+        fclose($fp);
+        dbg("💾 Saved to CSV backup");
+        
+    } catch (Exception $e) {
+        dbg("CSV backup error: " . $e->getMessage());
+    }
+}
+
+//////////////////////////////////////////
+// MAIN WEBHOOK LOGIC
+//////////////////////////////////////////
+
+// GET: Facebook verification
+if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+    $mode = $_GET['hub_mode'] ?? $_GET['hub.mode'] ?? '';
+    $token = $_GET['hub_verify_token'] ?? $_GET['hub.verify_token'] ?? '';
+    $challenge = $_GET['hub_challenge'] ?? $_GET['hub.challenge'] ?? '';
+    
+    dbg("📋 GET Verification: mode={$mode}, token=" . substr($token, 0, 10) . "...");
+    
+    if ($mode === 'subscribe' && hash_equals($token, $verifyToken)) {
+        dbg("✅ Verification SUCCESS");
+        echo $challenge;
+        exit;
+    }
+    
+    dbg("❌ Verification FAILED");
+    http_response_code(403);
+    exit("Invalid verify token or mode.");
+}
+
+// Only POST allowed beyond this point
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    http_response_code(405);
+    dbg("❌ Method not allowed: " . $_SERVER['REQUEST_METHOD']);
+    exit("Method Not Allowed");
+}
+
+// Get raw Facebook payload
+$raw = file_get_contents('php://input');
+$payloadSize = strlen($raw);
+
+dbg("=====================================");
+dbg("🔥 NEW FACEBOOK WEBHOOK EVENT");
+dbg("📦 Payload size: {$payloadSize} bytes");
+
+// Quick payload preview
+if ($payloadSize > 0) {
+    $preview = substr($raw, 0, 300);
+    dbg("📄 Payload preview: " . $preview . ($payloadSize > 300 ? '...' : ''));
+}
+
+// Validate signature
+if (!valid_signature($raw, $appSecret)) {
+    dbg("🔐 SIGNATURE validation skipped (test mode)");
+}
+
+// Basic JSON validation
+$payload = json_decode($raw, true);
+if (!is_array($payload)) {
+    dbg("❌ JSON decode failed");
+    http_response_code(400);
+    exit("Bad Request");
+}
+
+// Check if it's our page
+$hasOurPage = false;
+$entries = $payload['entry'] ?? [];
+
+foreach ($entries as $entry) {
+    $pageId = (string)($entry['id'] ?? '');
+    if ($pageId === $allowedPageId) {
+        $hasOurPage = true;
+        dbg("✅ Found our page: {$pageId}");
+        
+        // Log event types
+        if (isset($entry['messaging'])) {
+            $msgCount = count($entry['messaging']);
+            dbg("📱 MESSAGING events: {$msgCount}");
+            
+            // Log message preview
+            foreach ($entry['messaging'] as $msg) {
+                $from = $msg['sender']['id'] ?? 'unknown';
+                $text = $msg['message']['text'] ?? '[no text]';
+                dbg("💬 From {$from}: " . substr($text, 0, 50));
+            }
+        }
+        
+        if (isset($entry['changes'])) {
+            $changeCount = count($entry['changes']);
+            dbg("📝 FEED changes: {$changeCount}");
+        }
+        
+        break;
+    }
+}
+
+if (!$hasOurPage) {
+    dbg("⚠️ No events for our page ({$allowedPageId}) - ignoring");
+    http_response_code(200);
+    echo 'EVENT_IGNORED';
+    exit;
+}
+
+// Forward to NEXUS s retry mechanism
+$nexusSuccess = forwardToNEXUS($raw);
+
+if ($nexusSuccess) {
+    dbg("🎉 SUCCESS - Event forwarded to NEXUS");
+    http_response_code(200);
+    echo 'EVENT_PROCESSED';
+} else {
+    dbg("⚠️ NEXUS failed - saving to backup");
+    saveToCSVBackup($raw);
+    
+    // Still return success to Facebook (we have backup)
+    http_response_code(200);
+    echo 'EVENT_PROCESSED_BACKUP';
+}
+
+dbg("✅ Webhook processing complete");
+dbg("=====================================");
+?>
