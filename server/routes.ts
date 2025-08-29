@@ -1431,8 +1431,9 @@ async function processMessengerEvent(messageEvent: any, tenantId: string, pageId
   const recipientId = messageEvent.recipient?.id || 'unknown';
   const messageText = messageEvent.message?.text || '';
   const messageId = messageEvent.message?.mid || null;
+  const eventType = messageEvent.event_type || 'unknown';
   
-  console.log(`Processing messenger event from ${senderId}`);
+  console.log(`Processing messenger event type: ${eventType} from ${senderId}`);
   
   // Auto-create customer from PSID if doesn't exist, or update existing with real profile
   let customer = await storage.getCustomerByPsid(senderId, tenantId);
@@ -1444,6 +1445,8 @@ async function processMessengerEvent(messageEvent: any, tenantId: string, pageId
     
     // First: Check if PHP webhook already provided enhanced user data
     const senderData = messageEvent.sender;
+    console.log(`Sender data for ${senderId}:`, JSON.stringify(senderData, null, 2));
+    
     if (senderData?.name || (senderData?.first_name && senderData?.last_name)) {
       // Use enhanced data from PHP webhook
       if (senderData.name) {
@@ -1458,7 +1461,7 @@ async function processMessengerEvent(messageEvent: any, tenantId: string, pageId
         profilePicUrl = senderData.profile_pic;
       }
       
-      console.log(`Using enhanced profile data from PHP webhook for ${senderId}: ${realName}`);
+      console.log(`✅ Using enhanced profile data from PHP webhook for ${senderId}: ${realName}`);
     } else {
       // Fallback: Fetch from Facebook Graph API (old method)
       try {
