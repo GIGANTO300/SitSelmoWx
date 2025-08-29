@@ -11,7 +11,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { Building, Plus, Euro, Users, Calendar } from "lucide-react";
+import { Building, Plus, Euro, Users, Calendar, Eye } from "lucide-react";
 import { createInsertSchema } from "drizzle-zod";
 import { tenants, type Tenant, type Subscription } from "@shared/schema";
 import { z } from "zod";
@@ -119,6 +119,24 @@ export default function TenantManagement() {
       case "trial": return "bg-blue-500";
       default: return "bg-gray-500";
     }
+  };
+
+  const handleSwitchToTenant = (tenantId: string, companyName: string) => {
+    // Store current context info in localStorage
+    localStorage.setItem('superAdminContext', JSON.stringify({
+      originalRole: 'super_admin',
+      switchedToTenant: tenantId,
+      tenantName: companyName,
+      timestamp: new Date().toISOString()
+    }));
+    
+    toast({
+      title: "Prepínanie kontextu",
+      description: `Vstupujete do dashboardu: ${companyName}`,
+    });
+    
+    // Redirect to home dashboard with tenant context
+    window.location.href = `/?tenantId=${tenantId}`;
   };
 
   if (tenantsLoading) {
@@ -502,6 +520,16 @@ export default function TenantManagement() {
                       </td>
                       <td className="p-3">
                         <div className="flex space-x-2">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => handleSwitchToTenant(tenant.id, tenant.companyName)}
+                            data-testid={`button-switch-${tenant.id}`}
+                            className="flex items-center gap-1"
+                          >
+                            <Eye className="w-3 h-3" />
+                            Vstúpiť
+                          </Button>
                           <Select
                             value={tenant.status}
                             onValueChange={(status) => 

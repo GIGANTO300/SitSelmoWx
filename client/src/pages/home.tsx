@@ -28,7 +28,8 @@ import {
   LogOut,
   Building,
   Crown,
-  Facebook
+  Facebook,
+  ArrowLeft
 } from "lucide-react";
 import Dashboard from "@/pages/dashboard";
 import Products from "@/pages/products";
@@ -60,6 +61,11 @@ export default function Home() {
   const [location] = useLocation();
   const [currentContext, setCurrentContext] = useState<'platform' | 'business'>('platform');
   
+  // Check if super admin is in tenant context
+  const superAdminContext = localStorage.getItem('superAdminContext');
+  const tenantContext = superAdminContext ? JSON.parse(superAdminContext) : null;
+  const isInTenantMode = isSuperAdmin && tenantContext && tenantContext.switchedToTenant;
+  
   // Find current component
   const currentNav = navigation.find(nav => nav.path === location);
   const currentSuperAdminNav = superAdminNavigation.find(nav => nav.path === location);
@@ -67,6 +73,11 @@ export default function Home() {
 
   const handleLogout = () => {
     window.location.href = "/api/logout";
+  };
+
+  const handleBackToPlatform = () => {
+    localStorage.removeItem('superAdminContext');
+    window.location.href = '/admin/tenants';
   };
 
   return (
@@ -81,7 +92,23 @@ export default function Home() {
                 </div>
                 <div>
                   <h2 className="font-semibold text-lg">NEXUS</h2>
-                  {isSuperAdmin && (
+                  {isInTenantMode ? (
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-1 text-xs text-blue-600">
+                        <Building className="w-3 h-3" />
+                        <span>{tenantContext.tenantName}</span>
+                      </div>
+                      <Button 
+                        size="sm" 
+                        variant="ghost" 
+                        onClick={handleBackToPlatform}
+                        className="h-5 px-1 text-xs"
+                      >
+                        <ArrowLeft className="w-3 h-3 mr-1" />
+                        Späť na Platform
+                      </Button>
+                    </div>
+                  ) : isSuperAdmin && !isInTenantMode ? (
                     <Select value={currentContext} onValueChange={(value: 'platform' | 'business') => setCurrentContext(value)}>
                       <SelectTrigger className="w-full h-6 text-xs mt-1">
                         <SelectValue />
@@ -101,8 +128,7 @@ export default function Home() {
                         </SelectItem>
                       </SelectContent>
                     </Select>
-                  )}
-                  {!isSuperAdmin && (
+                  ) : (
                     <div className="flex items-center gap-1 text-xs text-muted-foreground">
                       <Building className="w-3 h-3" />
                       <span>Tenant Admin</span>
@@ -112,7 +138,7 @@ export default function Home() {
               </div>
             </div>
 
-            {isSuperAdmin && currentContext === 'platform' && (
+            {isSuperAdmin && currentContext === 'platform' && !isInTenantMode && (
               <SidebarGroup>
                 <SidebarGroupLabel>Platform Administration</SidebarGroupLabel>
                 <SidebarGroupContent>
@@ -135,10 +161,10 @@ export default function Home() {
               </SidebarGroup>
             )}
 
-            {(!isSuperAdmin || currentContext === 'business') && (
+            {(!isSuperAdmin || currentContext === 'business' || isInTenantMode) && (
               <SidebarGroup>
                 <SidebarGroupLabel>
-                  {isSuperAdmin ? 'Moje Predaje' : 'Main'}
+                  {isInTenantMode ? tenantContext.tenantName : isSuperAdmin ? 'Moje Predaje' : 'Main'}
                 </SidebarGroupLabel>
                 <SidebarGroupContent>
                   <SidebarMenu>
