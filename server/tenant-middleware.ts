@@ -1,0 +1,103 @@
+import type { RequestHandler } from "express";
+import { storage } from "./storage";
+
+// Extend Express Request to include tenant context
+declare global {
+  namespace Express {
+    interface Request {
+      tenantId?: string | null;
+      userRole?: 'super_admin' | 'tenant_admin';
+    }
+  }
+}
+
+/**
+ * Middleware to add tenant context to requests
+ * Sets req.tenantId and req.userRole based on authenticated user
+ */
+export const tenantContext: RequestHandler = async (req, res, next) => {
+  try {
+    if (!req.isAuthenticated() || !req.user) {
+      return res.status(401).json({ message: "Unauthorized" });
+    }
+
+    const userId = (req.user as any)?.claims?.sub;
+    if (!userId) {
+      return res.status(401).json({ message: "Invalid user session" });
+    }
+
+    // Get user from database to check role and tenant
+    const user = await storage.getUser(userId);
+    if (!user) {
+      return res.status(401).json({ message: "User not found" });
+    }
+
+    // Set tenant context based on user role
+    req.userRole = user.role as 'super_admin' | 'tenant_admin';
+    
+    if (user.role === 'super_admin') {
+      // Super admin can access all tenants - tenantId will be null or from query/body
+      req.tenantId = null;
+    } else if (user.role === 'tenant_admin') {
+      // Tenant admin can only access their own tenant
+      req.tenantId = user.tenantId;
+      
+      if (!req.tenantId) {
+        return res.status(403).json({ message: "Tenant admin without assigned tenant" });
+      }
+    } else {
+      return res.status(403).json({ message: "Invalid user role" });
+    }
+
+    next();
+  } catch (error) {
+    console.error('Error in tenant context middleware:', error);
+    res.status(500).json({ message: "Internal server error" });
+  }
+};
+
+/**
+ * Middleware for super admin only routes
+ */
+export const requireSuperAdmin: RequestHandler = async (req, res, next) => {
+  if (req.userRole !== 'super_admin') {
+    return res.status(403).json({ message: "Super admin access required" });
+  }
+  next();
+};
+
+/**
+ * Helper function to get tenantId for database operations
+ * For super admin, can use query param or throw error if required
+ * For tenant admin, always returns their assigned tenantId
+ */
+export function getTenantId(req: any): string {
+  if (req.userRole === 'super_admin') {
+    // Super admin must specify tenant via query param for tenant-specific operations
+    const tenantId = req.query.tenantId as string;
+    if (!tenantId) {
+      throw new Error("Super admin must specify tenantId query parameter");
+    }
+    return tenantId;
+  } else {
+    // Tenant admin always uses their assigned tenant
+    if (!req.tenantId) {
+      throw new Error("Tenant admin without assigned tenant");
+    }
+    return req.tenantId;
+  }
+}
+
+/**
+ * Helper function for operations that can access all tenants (super admin only)
+ * Returns null for super admin (all tenants), tenantId for tenant admin
+ */
+export function getTenantIdOrNull(req: any): string | null {
+  if (req.userRole === 'super_admin') {
+    // Super admin can access all tenants or specify one
+    return (req.query.tenantId as string) || null;
+  } else {
+    // Tenant admin always uses their assigned tenant
+    return req.tenantId || null;
+  }
+}

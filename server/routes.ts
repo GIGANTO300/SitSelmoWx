@@ -13,22 +13,40 @@ import {
 } from "@shared/schema";
 import { facebookAPI } from "./facebook-api";
 import { z } from "zod";
+import { setupAuth, isAuthenticated } from "./replitAuth";
+import { tenantContext, requireSuperAdmin, getTenantId } from "./tenant-middleware";
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  
-  // Products
-  app.get("/api/products", async (req, res) => {
+  // Auth middleware setup
+  await setupAuth(app);
+
+  // Auth routes
+  app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
     try {
-      const products = await storage.getProducts();
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      res.json(user);
+    } catch (error) {
+      console.error("Error fetching user:", error);
+      res.status(500).json({ message: "Failed to fetch user" });
+    }
+  });
+
+  // Products (Protected routes with tenant isolation)
+  app.get("/api/products", isAuthenticated, tenantContext, async (req, res) => {
+    try {
+      const tenantId = getTenantId(req);
+      const products = await storage.getProducts(tenantId);
       res.json(products);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch products" });
     }
   });
 
-  app.get("/api/products/:id", async (req, res) => {
+  app.get("/api/products/:id", isAuthenticated, tenantContext, async (req, res) => {
     try {
-      const product = await storage.getProduct(req.params.id);
+      const tenantId = getTenantId(req);
+      const product = await storage.getProduct(req.params.id, tenantId);
       if (!product) {
         return res.status(404).json({ message: "Product not found" });
       }
@@ -38,9 +56,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/products", async (req, res) => {
+  app.post("/api/products", isAuthenticated, tenantContext, async (req, res) => {
     try {
-      const productData = insertProductSchema.parse(req.body);
+      const tenantId = getTenantId(req);
+      const productData = { ...insertProductSchema.parse(req.body), tenantId };
       const product = await storage.createProduct(productData);
       res.status(201).json(product);
     } catch (error) {
@@ -51,10 +70,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/products/:id", async (req, res) => {
+  app.put("/api/products/:id", isAuthenticated, tenantContext, async (req, res) => {
     try {
+      const tenantId = getTenantId(req);
       const updateData = req.body;
-      const product = await storage.updateProduct(req.params.id, updateData);
+      const product = await storage.updateProduct(req.params.id, updateData, tenantId);
       if (!product) {
         return res.status(404).json({ message: "Product not found" });
       }
@@ -64,9 +84,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/products/:id", async (req, res) => {
+  app.delete("/api/products/:id", isAuthenticated, tenantContext, async (req, res) => {
     try {
-      const deleted = await storage.deleteProduct(req.params.id);
+      const tenantId = getTenantId(req);
+      const deleted = await storage.deleteProduct(req.params.id, tenantId);
       if (!deleted) {
         return res.status(404).json({ message: "Product not found" });
       }
@@ -77,18 +98,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Customers
-  app.get("/api/customers", async (req, res) => {
+  app.get("/api/customers", isAuthenticated, tenantContext, async (req, res) => {
     try {
-      const customers = await storage.getCustomers();
+      const tenantId = getTenantId(req);
+      const customers = await storage.getCustomers(tenantId);
       res.json(customers);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch customers" });
     }
   });
 
-  app.get("/api/customers/:id", async (req, res) => {
+  app.get("/api/customers/:id", isAuthenticated, tenantContext, async (req, res) => {
     try {
-      const customer = await storage.getCustomer(req.params.id);
+      const tenantId = getTenantId(req);
+      const customer = await storage.getCustomer(req.params.id, tenantId);
       if (!customer) {
         return res.status(404).json({ message: "Customer not found" });
       }
@@ -98,9 +121,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/customers", async (req, res) => {
+  app.post("/api/customers", isAuthenticated, tenantContext, async (req, res) => {
     try {
-      const customerData = insertCustomerSchema.parse(req.body);
+      const tenantId = getTenantId(req);
+      const customerData = { ...insertCustomerSchema.parse(req.body), tenantId };
       const customer = await storage.createCustomer(customerData);
       res.status(201).json(customer);
     } catch (error) {
@@ -111,10 +135,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/customers/:id", async (req, res) => {
+  app.put("/api/customers/:id", isAuthenticated, tenantContext, async (req, res) => {
     try {
+      const tenantId = getTenantId(req);
       const updateData = req.body;
-      const customer = await storage.updateCustomer(req.params.id, updateData);
+      const customer = await storage.updateCustomer(req.params.id, updateData, tenantId);
       if (!customer) {
         return res.status(404).json({ message: "Customer not found" });
       }
@@ -125,15 +150,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Individual customer messaging
-  app.post("/api/customers/:id/message", async (req, res) => {
+  app.post("/api/customers/:id/message", isAuthenticated, tenantContext, async (req, res) => {
     try {
+      const tenantId = getTenantId(req);
       const { message, platform } = req.body;
       
       if (!message || !platform) {
         return res.status(400).json({ message: "Message and platform are required" });
       }
 
-      const result = await storage.sendMessageToCustomer(req.params.id, message, platform);
+      const result = await storage.sendMessageToCustomer(req.params.id, message, platform, tenantId);
       
       if (!result.success) {
         return res.status(400).json({ message: result.error });
@@ -146,15 +172,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Bulk messaging
-  app.post("/api/customers/bulk-message", async (req, res) => {
+  app.post("/api/customers/bulk-message", isAuthenticated, tenantContext, async (req, res) => {
     try {
+      const tenantId = getTenantId(req);
       const { message, platforms, targetTags } = req.body;
       
       if (!message || !platforms || platforms.length === 0) {
         return res.status(400).json({ message: "Message and at least one platform are required" });
       }
 
-      const result = await storage.sendBulkMessage(message, platforms, targetTags);
+      const result = await storage.sendBulkMessage(tenantId, message, platforms, targetTags);
       
       res.json({
         message: result.success ? "Bulk message sent successfully" : "Bulk message completed with some errors",
@@ -168,18 +195,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Orders
-  app.get("/api/orders", async (req, res) => {
+  app.get("/api/orders", isAuthenticated, tenantContext, async (req, res) => {
     try {
-      const orders = await storage.getOrders();
+      const tenantId = getTenantId(req);
+      const orders = await storage.getOrders(tenantId);
       res.json(orders);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch orders" });
     }
   });
 
-  app.get("/api/orders/:id", async (req, res) => {
+  app.get("/api/orders/:id", isAuthenticated, tenantContext, async (req, res) => {
     try {
-      const order = await storage.getOrder(req.params.id);
+      const tenantId = getTenantId(req);
+      const order = await storage.getOrder(req.params.id, tenantId);
       if (!order) {
         return res.status(404).json({ message: "Order not found" });
       }
@@ -189,9 +218,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/orders", async (req, res) => {
+  app.post("/api/orders", isAuthenticated, tenantContext, async (req, res) => {
     try {
-      const orderData = insertOrderSchema.parse(req.body);
+      const tenantId = getTenantId(req);
+      const orderData = { ...insertOrderSchema.parse(req.body), tenantId };
       const order = await storage.createOrder(orderData);
       res.status(201).json(order);
     } catch (error) {
@@ -202,10 +232,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/orders/:id", async (req, res) => {
+  app.put("/api/orders/:id", isAuthenticated, tenantContext, async (req, res) => {
     try {
+      const tenantId = getTenantId(req);
       const updateData = req.body;
-      const order = await storage.updateOrder(req.params.id, updateData);
+      const order = await storage.updateOrder(req.params.id, updateData, tenantId);
       if (!order) {
         return res.status(404).json({ message: "Order not found" });
       }
@@ -216,27 +247,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Live Streams
-  app.get("/api/live-streams", async (req, res) => {
+  app.get("/api/live-streams", isAuthenticated, tenantContext, async (req, res) => {
     try {
-      const streams = await storage.getLiveStreams();
+      const tenantId = getTenantId(req);
+      const streams = await storage.getLiveStreams(tenantId);
       res.json(streams);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch live streams" });
     }
   });
 
-  app.get("/api/live-streams/active", async (req, res) => {
+  app.get("/api/live-streams/active", isAuthenticated, tenantContext, async (req, res) => {
     try {
-      const streams = await storage.getActiveLiveStreams();
+      const tenantId = getTenantId(req);
+      const streams = await storage.getActiveLiveStreams(tenantId);
       res.json(streams);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch active live streams" });
     }
   });
 
-  app.post("/api/live-streams", async (req, res) => {
+  app.post("/api/live-streams", isAuthenticated, tenantContext, async (req, res) => {
     try {
-      const streamData = insertLiveStreamSchema.parse(req.body);
+      const tenantId = getTenantId(req);
+      const streamData = { ...insertLiveStreamSchema.parse(req.body), tenantId };
       const stream = await storage.createLiveStream(streamData);
       res.status(201).json(stream);
     } catch (error) {
@@ -247,10 +281,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/live-streams/:id", async (req, res) => {
+  app.put("/api/live-streams/:id", isAuthenticated, tenantContext, async (req, res) => {
     try {
+      const tenantId = getTenantId(req);
       const updateData = req.body;
-      const stream = await storage.updateLiveStream(req.params.id, updateData);
+      const stream = await storage.updateLiveStream(req.params.id, updateData, tenantId);
       if (!stream) {
         return res.status(404).json({ message: "Live stream not found" });
       }
@@ -261,27 +296,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Social Comments
-  app.get("/api/social-comments", async (req, res) => {
+  app.get("/api/social-comments", isAuthenticated, tenantContext, async (req, res) => {
     try {
-      const comments = await storage.getSocialComments();
+      const tenantId = getTenantId(req);
+      const comments = await storage.getSocialComments(tenantId);
       res.json(comments);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch social comments" });
     }
   });
 
-  app.get("/api/social-comments/unconverted", async (req, res) => {
+  app.get("/api/social-comments/unconverted", isAuthenticated, tenantContext, async (req, res) => {
     try {
-      const comments = await storage.getUnconvertedComments();
+      const tenantId = getTenantId(req);
+      const comments = await storage.getUnconvertedComments(tenantId);
       res.json(comments);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch unconverted comments" });
     }
   });
 
-  app.post("/api/social-comments", async (req, res) => {
+  app.post("/api/social-comments", isAuthenticated, tenantContext, async (req, res) => {
     try {
-      const commentData = insertSocialCommentSchema.parse(req.body);
+      const tenantId = getTenantId(req);
+      const commentData = { ...insertSocialCommentSchema.parse(req.body), tenantId };
       const comment = await storage.createSocialComment(commentData);
       res.status(201).json(comment);
     } catch (error) {
@@ -292,10 +330,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/social-comments/:id", async (req, res) => {
+  app.put("/api/social-comments/:id", isAuthenticated, tenantContext, async (req, res) => {
     try {
+      const tenantId = getTenantId(req);
       const updateData = req.body;
-      const comment = await storage.updateSocialComment(req.params.id, updateData);
+      const comment = await storage.updateSocialComment(req.params.id, updateData, tenantId);
       if (!comment) {
         return res.status(404).json({ message: "Comment not found" });
       }
@@ -306,27 +345,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Messages
-  app.get("/api/messages", async (req, res) => {
+  app.get("/api/messages", isAuthenticated, tenantContext, async (req, res) => {
     try {
-      const messages = await storage.getMessages();
+      const tenantId = getTenantId(req);
+      const messages = await storage.getMessages(tenantId);
       res.json(messages);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch messages" });
     }
   });
 
-  app.get("/api/messages/unread", async (req, res) => {
+  app.get("/api/messages/unread", isAuthenticated, tenantContext, async (req, res) => {
     try {
-      const messages = await storage.getUnreadMessages();
+      const tenantId = getTenantId(req);
+      const messages = await storage.getUnreadMessages(tenantId);
       res.json(messages);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch unread messages" });
     }
   });
 
-  app.post("/api/messages", async (req, res) => {
+  app.post("/api/messages", isAuthenticated, tenantContext, async (req, res) => {
     try {
-      const messageData = insertMessageSchema.parse(req.body);
+      const tenantId = getTenantId(req);
+      const messageData = { ...insertMessageSchema.parse(req.body), tenantId };
       const message = await storage.createMessage(messageData);
       res.status(201).json(message);
     } catch (error) {
@@ -337,9 +379,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/messages/:id/read", async (req, res) => {
+  app.put("/api/messages/:id/read", isAuthenticated, tenantContext, async (req, res) => {
     try {
-      const message = await storage.markMessageAsRead(req.params.id);
+      const tenantId = getTenantId(req);
+      const message = await storage.markMessageAsRead(req.params.id, tenantId);
       if (!message) {
         return res.status(404).json({ message: "Message not found" });
       }
@@ -350,12 +393,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Analytics endpoints
-  app.get("/api/analytics/dashboard", async (req, res) => {
+  app.get("/api/analytics/dashboard", isAuthenticated, tenantContext, async (req, res) => {
     try {
-      const orders = await storage.getOrders();
-      const products = await storage.getProducts();
-      const customers = await storage.getCustomers();
-      const activeStreams = await storage.getActiveLiveStreams();
+      const tenantId = getTenantId(req);
+      const orders = await storage.getOrders(tenantId);
+      const products = await storage.getProducts(tenantId);
+      const customers = await storage.getCustomers(tenantId);
+      const activeStreams = await storage.getActiveLiveStreams(tenantId);
 
       const today = new Date();
       today.setHours(0, 0, 0, 0);
@@ -391,9 +435,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Facebook Pages API endpoints
-  app.get('/api/facebook/pages', async (req, res) => {
+  app.get('/api/facebook/pages', isAuthenticated, tenantContext, async (req, res) => {
     try {
-      const pages = await storage.getFacebookPages();
+      const tenantId = getTenantId(req);
+      const pages = await storage.getFacebookPages(tenantId);
       res.json(pages);
     } catch (error) {
       console.error('Error fetching Facebook pages:', error);
@@ -401,20 +446,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/facebook/pages', async (req, res) => {
+  app.post('/api/facebook/pages', isAuthenticated, tenantContext, async (req, res) => {
     try {
+      const tenantId = getTenantId(req);
       const result = insertFacebookPageSettingsSchema.safeParse(req.body);
       if (!result.success) {
         return res.status(400).json({ message: 'Invalid data', errors: result.error.errors });
       }
       
-      // Check if page already exists
-      const existingPage = await storage.getFacebookPageByPageId(result.data.pageId);
+      // Check if page already exists for this tenant
+      const existingPage = await storage.getFacebookPageByPageId(result.data.pageId, tenantId);
       if (existingPage) {
         return res.status(409).json({ message: 'Facebook page already exists' });
       }
       
-      const page = await storage.createFacebookPage(result.data);
+      const pageData = { ...result.data, tenantId };
+      const page = await storage.createFacebookPage(pageData);
       res.status(201).json(page);
     } catch (error) {
       console.error('Error creating Facebook page:', error);
@@ -422,10 +469,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put('/api/facebook/pages/:id', async (req, res) => {
+  app.put('/api/facebook/pages/:id', isAuthenticated, tenantContext, async (req, res) => {
     try {
+      const tenantId = getTenantId(req);
       const { id } = req.params;
-      const updatedPage = await storage.updateFacebookPage(id, req.body);
+      const updatedPage = await storage.updateFacebookPage(id, req.body, tenantId);
       if (!updatedPage) {
         return res.status(404).json({ message: 'Facebook page not found' });
       }
@@ -436,10 +484,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete('/api/facebook/pages/:id', async (req, res) => {
+  app.delete('/api/facebook/pages/:id', isAuthenticated, tenantContext, async (req, res) => {
     try {
+      const tenantId = getTenantId(req);
       const { id } = req.params;
-      const success = await storage.deleteFacebookPage(id);
+      const success = await storage.deleteFacebookPage(id, tenantId);
       if (!success) {
         return res.status(404).json({ message: 'Facebook page not found' });
       }
@@ -451,9 +500,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Facebook Posts API endpoints
-  app.get('/api/facebook/posts', async (req, res) => {
+  app.get('/api/facebook/posts', isAuthenticated, tenantContext, async (req, res) => {
     try {
-      const posts = await storage.getFacebookPosts();
+      const tenantId = getTenantId(req);
+      const posts = await storage.getFacebookPosts(tenantId);
       res.json(posts);
     } catch (error) {
       console.error('Error fetching Facebook posts:', error);
@@ -461,7 +511,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/facebook/posts', async (req, res) => {
+  app.post('/api/facebook/posts', isAuthenticated, tenantContext, async (req, res) => {
     try {
       const { pageId, message, link, picture, scheduledFor } = req.body;
       
@@ -474,7 +524,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
       
       // Save to database
+      const tenantId = getTenantId(req);
       const post = await storage.createFacebookPost({
+        tenantId,
         postId: fbPost.id,
         message,
         imageUrl: picture,
@@ -490,8 +542,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/facebook/posts/:pageId/sync', async (req, res) => {
+  app.get('/api/facebook/posts/:pageId/sync', isAuthenticated, tenantContext, async (req, res) => {
     try {
+      const tenantId = getTenantId(req);
       const { pageId } = req.params;
       
       // Fetch posts from Facebook
@@ -500,11 +553,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Sync with database
       const syncedPosts = [];
       for (const fbPost of fbPosts) {
-        let post = await storage.getFacebookPostByPostId(fbPost.id);
+        let post = await storage.getFacebookPostByPostId(fbPost.id, tenantId);
         
         if (!post) {
           // Create new post record
           post = await storage.createFacebookPost({
+            tenantId,
             postId: fbPost.id,
             message: fbPost.message,
             imageUrl: fbPost.picture || fbPost.full_picture,
@@ -519,7 +573,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             likes: fbPost.likes?.summary?.total_count || 0,
             comments: fbPost.comments?.summary?.total_count || 0,
             shares: fbPost.shares?.count || 0,
-          });
+          }, tenantId);
         }
         
         if (post) syncedPosts.push(post);
@@ -533,10 +587,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Facebook Comments API endpoints
-  app.get('/api/facebook/comments/:postId', async (req, res) => {
+  app.get('/api/facebook/comments/:postId', isAuthenticated, tenantContext, async (req, res) => {
     try {
+      const tenantId = getTenantId(req);
       const { postId } = req.params;
-      const comments = await storage.getCommentsByPost(postId);
+      const comments = await storage.getCommentsByPost(postId, tenantId);
       res.json(comments);
     } catch (error) {
       console.error('Error fetching comments:', error);
@@ -544,7 +599,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/facebook/comments/:commentId/reply', async (req, res) => {
+  app.post('/api/facebook/comments/:commentId/reply', isAuthenticated, tenantContext, async (req, res) => {
     try {
       const { commentId } = req.params;
       const { message } = req.body;
@@ -559,7 +614,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Facebook Webhook endpoints
-  app.get('/api/facebook/webhook', async (req, res) => {
+  app.get('/api/facebook/webhook', isAuthenticated, tenantContext, async (req, res) => {
     try {
       const { 'hub.mode': mode, 'hub.challenge': challenge, 'hub.verify_token': token } = req.query;
       
@@ -579,7 +634,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/facebook/webhook', async (req, res) => {
+  app.post('/api/facebook/webhook', isAuthenticated, tenantContext, async (req, res) => {
     try {
       const signature = req.headers['x-hub-signature-256'] as string;
       await facebookAPI.processWebhook(req.body, signature);
@@ -587,6 +642,127 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error('Error processing webhook:', error);
       res.status(500).json({ message: 'Webhook processing failed' });
+    }
+  });
+
+  // Super Admin only routes
+  app.get('/api/admin/tenants', isAuthenticated, tenantContext, requireSuperAdmin, async (req, res) => {
+    try {
+      const tenants = await storage.getTenants();
+      res.json(tenants);
+    } catch (error) {
+      console.error('Error fetching tenants:', error);
+      res.status(500).json({ message: 'Failed to fetch tenants' });
+    }
+  });
+
+  app.get('/api/admin/tenants/:id', isAuthenticated, tenantContext, requireSuperAdmin, async (req, res) => {
+    try {
+      const tenant = await storage.getTenant(req.params.id);
+      if (!tenant) {
+        return res.status(404).json({ message: 'Tenant not found' });
+      }
+      res.json(tenant);
+    } catch (error) {
+      console.error('Error fetching tenant:', error);
+      res.status(500).json({ message: 'Failed to fetch tenant' });
+    }
+  });
+
+  app.post('/api/admin/tenants', isAuthenticated, tenantContext, requireSuperAdmin, async (req, res) => {
+    try {
+      const tenantData = req.body;
+      const tenant = await storage.createTenant(tenantData);
+      res.status(201).json(tenant);
+    } catch (error) {
+      console.error('Error creating tenant:', error);
+      res.status(500).json({ message: 'Failed to create tenant' });
+    }
+  });
+
+  app.put('/api/admin/tenants/:id', isAuthenticated, tenantContext, requireSuperAdmin, async (req, res) => {
+    try {
+      const updateData = req.body;
+      const tenant = await storage.updateTenant(req.params.id, updateData);
+      if (!tenant) {
+        return res.status(404).json({ message: 'Tenant not found' });
+      }
+      res.json(tenant);
+    } catch (error) {
+      console.error('Error updating tenant:', error);
+      res.status(500).json({ message: 'Failed to update tenant' });
+    }
+  });
+
+  app.delete('/api/admin/tenants/:id', isAuthenticated, tenantContext, requireSuperAdmin, async (req, res) => {
+    try {
+      const success = await storage.deleteTenant(req.params.id);
+      if (!success) {
+        return res.status(404).json({ message: 'Tenant not found' });
+      }
+      res.status(204).send();
+    } catch (error) {
+      console.error('Error deleting tenant:', error);
+      res.status(500).json({ message: 'Failed to delete tenant' });
+    }
+  });
+
+  // Super Admin - Subscriptions management
+  app.get('/api/admin/subscriptions', isAuthenticated, tenantContext, requireSuperAdmin, async (req, res) => {
+    try {
+      const subscriptions = await storage.getSubscriptions();
+      res.json(subscriptions);
+    } catch (error) {
+      console.error('Error fetching subscriptions:', error);
+      res.status(500).json({ message: 'Failed to fetch subscriptions' });
+    }
+  });
+
+  app.get('/api/admin/subscriptions/tenant/:tenantId', isAuthenticated, tenantContext, requireSuperAdmin, async (req, res) => {
+    try {
+      const subscriptions = await storage.getSubscriptionsByTenant(req.params.tenantId);
+      const subscription = subscriptions[0] || null;
+      if (!subscription) {
+        return res.status(404).json({ message: 'Subscription not found' });
+      }
+      res.json(subscription);
+    } catch (error) {
+      console.error('Error fetching subscription:', error);
+      res.status(500).json({ message: 'Failed to fetch subscription' });
+    }
+  });
+
+  // Super Admin - Platform analytics
+  app.get('/api/admin/analytics', isAuthenticated, tenantContext, requireSuperAdmin, async (req, res) => {
+    try {
+      const tenants = await storage.getTenants();
+      const subscriptions = await storage.getSubscriptions();
+      
+      const totalTenants = tenants.length;
+      const activeTenants = tenants.filter(t => t.status === 'active').length;
+      const totalRevenue = subscriptions
+        .filter(s => s.status === 'active')
+        .reduce((sum, s) => sum + parseFloat(s.amount), 0);
+      
+      const monthlyRevenue = subscriptions
+        .filter(s => {
+          if (s.status !== 'active') return false;
+          const now = new Date();
+          const subDate = s.createdAt ? new Date(s.createdAt) : new Date();
+          return subDate.getMonth() === now.getMonth() && subDate.getFullYear() === now.getFullYear();
+        })
+        .reduce((sum, s) => sum + parseFloat(s.amount), 0);
+
+      res.json({
+        totalTenants,
+        activeTenants,
+        totalRevenue: totalRevenue.toFixed(2),
+        monthlyRevenue: monthlyRevenue.toFixed(2),
+        subscriptions: subscriptions.length
+      });
+    } catch (error) {
+      console.error('Error fetching admin analytics:', error);
+      res.status(500).json({ message: 'Failed to fetch admin analytics' });
     }
   });
 

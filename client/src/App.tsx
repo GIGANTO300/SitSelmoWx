@@ -3,25 +3,30 @@ import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { useAuth } from "@/hooks/useAuth";
 import NotFound from "@/pages/not-found";
-import Dashboard from "@/pages/dashboard";
-import Products from "@/pages/products";
-import Orders from "@/pages/orders";
-import Customers from "@/pages/customers";
-import LiveStreams from "@/pages/live-streams";
-import Messages from "@/pages/messages";
-import Settings from "@/pages/settings";
+import Landing from "@/pages/landing";
+import Home from "@/pages/home";
 
 function Router() {
+  const { isAuthenticated, isLoading } = useAuth();
+
   return (
     <Switch>
-      <Route path="/" component={Dashboard} />
-      <Route path="/products" component={Products} />
-      <Route path="/orders" component={Orders} />
-      <Route path="/customers" component={Customers} />
-      <Route path="/live-streams" component={LiveStreams} />
-      <Route path="/messages" component={Messages} />
-      <Route path="/settings" component={Settings} />
+      {isLoading || !isAuthenticated ? (
+        <Route path="/" component={Landing} />
+      ) : (
+        <>
+          <Route path="/" component={Home} />
+          <Route path="/products" component={Home} />
+          <Route path="/orders" component={Home} />
+          <Route path="/customers" component={Home} />
+          <Route path="/live-streams" component={Home} />
+          <Route path="/messages" component={Home} />
+          <Route path="/settings" component={Home} />
+          <Route path="/admin/tenants" component={Home} />
+        </>
+      )}
       <Route component={NotFound} />
     </Switch>
   );
