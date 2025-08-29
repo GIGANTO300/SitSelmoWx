@@ -1385,4 +1385,18 @@ async function processMessengerEvent(messageEvent: any, tenantId: string, pageId
     senderName: customer?.name || 'Unknown',
     eventTime
   });
+
+  // Also store in messages table for UI display (if incoming message)
+  if (senderId !== pageId && customer && messageText) {
+    await storage.createMessage({
+      tenantId,
+      customerId: customer.id,
+      messageId,
+      conversationId: `messenger_${senderId}`,
+      platform: 'messenger',
+      content: messageText,
+      isFromCustomer: true,
+      isRead: false
+    });
+  }
 }
