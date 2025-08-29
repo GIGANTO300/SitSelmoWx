@@ -26,7 +26,8 @@ import {
   Settings,
   LogOut,
   Building,
-  Crown
+  Crown,
+  Facebook
 } from "lucide-react";
 import Dashboard from "@/pages/dashboard";
 import Products from "@/pages/products";
@@ -36,6 +37,7 @@ import LiveStreams from "@/pages/live-streams";
 import Messages from "@/pages/messages";
 import SettingsPage from "@/pages/settings";
 import TenantManagement from "@/components/tenant-management";
+import FacebookApiSettings from "@/pages/facebook-api-settings";
 
 const navigation = [
   { name: "Dashboard", path: "/", icon: BarChart3, component: Dashboard },
@@ -49,6 +51,7 @@ const navigation = [
 
 const superAdminNavigation = [
   { name: "Tenants", path: "/admin/tenants", icon: Building, component: TenantManagement },
+  { name: "Facebook API", path: "/admin/facebook", icon: Facebook, component: FacebookApiSettings },
 ];
 
 export default function Home() {

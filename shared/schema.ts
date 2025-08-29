@@ -236,7 +236,7 @@ export const facebookPosts = pgTable("facebook_posts", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
-// Facebook Page Settings table
+// Facebook Page Settings table (tenant-specific pages)
 export const facebookPageSettings = pgTable("facebook_page_settings", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
@@ -245,6 +245,28 @@ export const facebookPageSettings = pgTable("facebook_page_settings", {
   accessToken: text("access_token").notNull(),
   webhookSecret: text("webhook_secret"),
   isActive: boolean("is_active").notNull().default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Facebook API Global Settings table (super admin central configuration)
+export const facebookApiSettings = pgTable("facebook_api_settings", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  // Global Facebook App configuration
+  appId: text("app_id").notNull(),
+  appSecret: text("app_secret").notNull(),
+  webhookVerifyToken: text("webhook_verify_token").notNull(),
+  
+  // Platform settings
+  isActive: boolean("is_active").notNull().default(true),
+  webhookUrl: text("webhook_url"),
+  
+  // API limits and monitoring
+  dailyApiLimit: integer("daily_api_limit").default(10000),
+  currentApiUsage: integer("current_api_usage").default(0),
+  lastUsageReset: timestamp("last_usage_reset").defaultNow(),
+  
+  // Metadata
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -294,6 +316,7 @@ export const insertSocialCommentSchema = createInsertSchema(socialComments).omit
 export const insertMessageSchema = createInsertSchema(messages).omit({ id: true, createdAt: true });
 export const insertFacebookPostSchema = createInsertSchema(facebookPosts).omit({ id: true, createdAt: true });
 export const insertFacebookPageSettingsSchema = createInsertSchema(facebookPageSettings).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertFacebookApiSettingsSchema = createInsertSchema(facebookApiSettings).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertMessagingCampaignSchema = createInsertSchema(messagingCampaigns).omit({ id: true, createdAt: true, completedAt: true });
 export const insertCampaignRecipientSchema = createInsertSchema(campaignRecipients).omit({ id: true, createdAt: true });
 
@@ -331,6 +354,9 @@ export type InsertFacebookPost = z.infer<typeof insertFacebookPostSchema>;
 
 export type FacebookPageSettings = typeof facebookPageSettings.$inferSelect;
 export type InsertFacebookPageSettings = z.infer<typeof insertFacebookPageSettingsSchema>;
+
+export type FacebookApiSettings = typeof facebookApiSettings.$inferSelect;
+export type InsertFacebookApiSettings = z.infer<typeof insertFacebookApiSettingsSchema>;
 
 // Extended types for API responses
 export type OrderWithDetails = Order & {

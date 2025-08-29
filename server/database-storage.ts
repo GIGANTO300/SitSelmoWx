@@ -10,7 +10,8 @@ import {
   type Message, type InsertMessage,
   type FacebookPost, type InsertFacebookPost,
   type FacebookPageSettings, type InsertFacebookPageSettings,
-  users, tenants, subscriptions, products, customers, orders, liveStreams, socialComments, messages, facebookPosts, facebookPageSettings
+  type FacebookApiSettings, type InsertFacebookApiSettings,
+  users, tenants, subscriptions, products, customers, orders, liveStreams, socialComments, messages, facebookPosts, facebookPageSettings, facebookApiSettings
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, desc, sql } from "drizzle-orm";
@@ -116,6 +117,16 @@ export interface IStorage {
   // Bulk Messaging & Campaigns (tenant-isolated)
   sendBulkMessage(tenantId: string, message: string, platforms: string[], targetTags?: string[]): Promise<{ success: boolean; sentCount: number; errors: string[] }>;
   sendMessageToCustomer(customerId: string, message: string, platform: string, tenantId: string): Promise<{ success: boolean; error?: string }>;
+
+  // Facebook API Global Settings (super admin only)
+  getFacebookApiSettings(): Promise<FacebookApiSettings | undefined>;
+  upsertFacebookApiSettings(settings: InsertFacebookApiSettings): Promise<FacebookApiSettings>;
+  getFacebookApiStats(): Promise<{
+    totalRequests: number;
+    dailyLimit: number;
+    activePages: number;
+    activeTenants: number;
+  }>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -751,6 +762,63 @@ export class DatabaseStorage implements IStorage {
     } catch (error) {
       return { success: false, error: `Failed to send message: ${error}` };
     }
+  }
+
+  // Facebook API Global Settings (super admin only)
+  async getFacebookApiSettings(): Promise<FacebookApiSettings | undefined> {
+    const [settings] = await db.select().from(facebookApiSettings);
+    return settings;
+  }
+
+  async upsertFacebookApiSettings(settingsData: InsertFacebookApiSettings): Promise<FacebookApiSettings> {
+    const existingSettings = await this.getFacebookApiSettings();
+    
+    if (existingSettings) {
+      const [settings] = await db
+        .update(facebookApiSettings)
+        .set({ ...settingsData, updatedAt: new Date() })
+        .where(eq(facebookApiSettings.id, existingSettings.id))
+        .returning();
+      return settings;
+    } else {
+      const [settings] = await db
+        .insert(facebookApiSettings)
+        .values(settingsData)
+        .returning();
+      return settings;
+    }
+  }
+
+  async getFacebookApiStats(): Promise<{
+    totalRequests: number;
+    dailyLimit: number;
+    activePages: number;
+    activeTenants: number;
+  }> {
+    const settings = await this.getFacebookApiSettings();
+    
+    // Count active Facebook pages across all tenants
+    const activePagesResult = await db
+      .select({ count: sql<number>`cast(count(*) as int)` })
+      .from(facebookPageSettings)
+      .where(eq(facebookPageSettings.isActive, true));
+    
+    // Count tenants that have active Facebook pages
+    const activeTenantsResult = await db
+      .select({ 
+        tenantId: facebookPageSettings.tenantId,
+        count: sql<number>`cast(count(*) as int)`
+      })
+      .from(facebookPageSettings)
+      .where(eq(facebookPageSettings.isActive, true))
+      .groupBy(facebookPageSettings.tenantId);
+
+    return {
+      totalRequests: settings?.currentApiUsage || 0,
+      dailyLimit: settings?.dailyApiLimit || 10000,
+      activePages: activePagesResult[0]?.count || 0,
+      activeTenants: activeTenantsResult.length || 0,
+    };
   }
 }
 

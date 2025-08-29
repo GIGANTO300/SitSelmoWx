@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertFacebookPageSettingsSchema } from "@shared/schema";
+import { insertFacebookPageSettingsSchema, insertFacebookApiSettingsSchema } from "@shared/schema";
 import { 
   insertProductSchema, 
   insertCustomerSchema, 
@@ -920,6 +920,102 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error('Error fetching admin analytics:', error);
       res.status(500).json({ message: 'Failed to fetch admin analytics' });
+    }
+  });
+
+  // Super Admin - Facebook API Settings Management
+  app.get('/api/admin/facebook/settings', isAuthenticated, tenantContext, requireSuperAdmin, async (req, res) => {
+    try {
+      const settings = await storage.getFacebookApiSettings();
+      
+      if (!settings) {
+        return res.json({ 
+          appId: '', 
+          appSecret: '', 
+          webhookVerifyToken: '', 
+          isConfigured: false, 
+          status: 'not_configured' 
+        });
+      }
+      
+      res.json({
+        ...settings,
+        isConfigured: true,
+        status: settings.isActive ? 'active' : 'inactive',
+        // Never send the actual secret values to frontend
+        appSecret: settings.appSecret ? '••••••••••••••••' : '',
+        webhookVerifyToken: settings.webhookVerifyToken ? '••••••••••••••••' : ''
+      });
+    } catch (error) {
+      console.error('Error fetching Facebook API settings:', error);
+      res.status(500).json({ message: 'Failed to fetch Facebook API settings' });
+    }
+  });
+
+  app.put('/api/admin/facebook/settings', isAuthenticated, tenantContext, requireSuperAdmin, async (req, res) => {
+    try {
+      const validationResult = insertFacebookApiSettingsSchema.safeParse(req.body);
+      if (!validationResult.success) {
+        return res.status(400).json({ message: 'Invalid data', errors: validationResult.error.errors });
+      }
+
+      const settings = await storage.upsertFacebookApiSettings(validationResult.data);
+      res.json({
+        ...settings,
+        isConfigured: true,
+        status: settings.isActive ? 'active' : 'inactive',
+        // Never send the actual secret values back
+        appSecret: '••••••••••••••••',
+        webhookVerifyToken: '••••••••••••••••'
+      });
+    } catch (error) {
+      console.error('Error updating Facebook API settings:', error);
+      res.status(500).json({ message: 'Failed to update Facebook API settings' });
+    }
+  });
+
+  app.get('/api/admin/facebook/stats', isAuthenticated, tenantContext, requireSuperAdmin, async (req, res) => {
+    try {
+      const stats = await storage.getFacebookApiStats();
+      res.json(stats);
+    } catch (error) {
+      console.error('Error fetching Facebook API stats:', error);
+      res.status(500).json({ message: 'Failed to fetch Facebook API stats' });
+    }
+  });
+
+  app.post('/api/admin/facebook/test-connection', isAuthenticated, tenantContext, requireSuperAdmin, async (req, res) => {
+    try {
+      const settings = await storage.getFacebookApiSettings();
+      
+      if (!settings || !settings.appId || !settings.appSecret) {
+        return res.status(400).json({ message: 'Facebook API nie je nakonfigurované' });
+      }
+
+      // Test Facebook App access using Graph API
+      const testUrl = `https://graph.facebook.com/v18.0/${settings.appId}?access_token=${settings.appId}|${settings.appSecret}`;
+      const response = await fetch(testUrl);
+      
+      if (response.ok) {
+        const appInfo = await response.json();
+        res.json({ 
+          success: true, 
+          appName: appInfo.name || 'Facebook App',
+          message: 'Facebook API pripojenie je funkčné'
+        });
+      } else {
+        const error = await response.json();
+        res.status(400).json({ 
+          success: false,
+          message: `Facebook API chyba: ${error.error?.message || 'Neplatné API údaje'}` 
+        });
+      }
+    } catch (error) {
+      console.error('Error testing Facebook connection:', error);
+      res.status(500).json({ 
+        success: false,
+        message: 'Chyba pri testovaní Facebook API pripojenia' 
+      });
     }
   });
 
