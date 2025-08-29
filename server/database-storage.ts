@@ -96,6 +96,23 @@ export interface IStorage {
   updateFacebookPage(id: string, page: Partial<FacebookPageSettings>, tenantId: string): Promise<FacebookPageSettings | undefined>;
   deleteFacebookPage(id: string, tenantId: string): Promise<boolean>;
 
+  // Super Admin Analytics (cross-tenant aggregated data)
+  getAggregatedAnalytics(): Promise<{
+    totalTenants: number;
+    totalRevenue: number;
+    totalOrders: number;
+    totalCustomers: number;
+    totalProducts: number;
+    activeLiveStreams: number;
+  }>;
+
+  getAllTenantsProducts(): Promise<Product[]>;
+  getAllTenantsCustomers(): Promise<Customer[]>;
+  getAllTenantsOrders(): Promise<OrderWithDetails[]>;
+  getAllTenantsLiveStreams(): Promise<LiveStream[]>;
+  getAllTenantsMessages(): Promise<Message[]>;
+  getAllTenantsSocialComments(): Promise<CommentWithDetails[]>;
+
   // Bulk Messaging & Campaigns (tenant-isolated)
   sendBulkMessage(tenantId: string, message: string, platforms: string[], targetTags?: string[]): Promise<{ success: boolean; sentCount: number; errors: string[] }>;
   sendMessageToCustomer(customerId: string, message: string, platform: string, tenantId: string): Promise<{ success: boolean; error?: string }>;
@@ -553,6 +570,95 @@ export class DatabaseStorage implements IStorage {
   async deleteFacebookPage(id: string, tenantId: string): Promise<boolean> {
     const result = await db.delete(facebookPageSettings).where(and(eq(facebookPageSettings.id, id), eq(facebookPageSettings.tenantId, tenantId)));
     return (result.rowCount ?? 0) > 0;
+  }
+
+  // Super Admin Analytics (cross-tenant aggregated data)
+  async getAggregatedAnalytics(): Promise<{
+    totalTenants: number;
+    totalRevenue: number;
+    totalOrders: number;
+    totalCustomers: number;
+    totalProducts: number;
+    activeLiveStreams: number;
+  }> {
+    const analyticsResult = await db.execute(sql`
+      SELECT 
+        (SELECT COUNT(*)::int FROM ${tenants}) as total_tenants,
+        (SELECT COALESCE(SUM(total_amount::numeric), 0)::float FROM ${orders}) as total_revenue,
+        (SELECT COUNT(*)::int FROM ${orders}) as total_orders,
+        (SELECT COUNT(*)::int FROM ${customers}) as total_customers,
+        (SELECT COUNT(*)::int FROM ${products}) as total_products,
+        (SELECT COUNT(*)::int FROM ${liveStreams} WHERE is_active = true) as active_live_streams
+    `);
+    
+    const result = analyticsResult.rows[0] as any;
+    
+    return {
+      totalTenants: Number(result?.total_tenants) || 0,
+      totalRevenue: Number(result?.total_revenue) || 0,
+      totalOrders: Number(result?.total_orders) || 0,
+      totalCustomers: Number(result?.total_customers) || 0,
+      totalProducts: Number(result?.total_products) || 0,
+      activeLiveStreams: Number(result?.active_live_streams) || 0,
+    };
+  }
+
+  async getAllTenantsProducts(): Promise<Product[]> {
+    return await db.select().from(products).orderBy(desc(products.createdAt));
+  }
+
+  async getAllTenantsCustomers(): Promise<Customer[]> {
+    return await db.select().from(customers).orderBy(desc(customers.createdAt));
+  }
+
+  async getAllTenantsOrders(): Promise<OrderWithDetails[]> {
+    const result = await db
+      .select({
+        order: orders,
+        customer: customers,
+        product: products,
+      })
+      .from(orders)
+      .leftJoin(customers, eq(orders.customerId, customers.id))
+      .leftJoin(products, eq(orders.productId, products.id))
+      .orderBy(desc(orders.createdAt));
+
+    return result.map(({ order, customer, product }) => ({
+      ...order,
+      customer: customer || undefined,
+      product: product || undefined,
+    }));
+  }
+
+  async getAllTenantsLiveStreams(): Promise<LiveStream[]> {
+    return await db.select().from(liveStreams).orderBy(desc(liveStreams.createdAt));
+  }
+
+  async getAllTenantsMessages(): Promise<Message[]> {
+    return await db.select().from(messages).orderBy(desc(messages.createdAt));
+  }
+
+  async getAllTenantsSocialComments(): Promise<CommentWithDetails[]> {
+    const result = await db
+      .select({
+        comment: socialComments,
+        customer: customers,
+        liveStream: liveStreams,
+        post: facebookPosts,
+      })
+      .from(socialComments)
+      .leftJoin(customers, eq(socialComments.customerId, customers.id))
+      .leftJoin(liveStreams, eq(socialComments.liveStreamId, liveStreams.id))
+      .leftJoin(facebookPosts, eq(socialComments.postId, facebookPosts.postId))
+      .orderBy(desc(socialComments.createdAt));
+
+    return result.map(({ comment, customer, liveStream, post }) => ({
+      ...comment,
+      customer: customer || undefined,
+      liveStream: liveStream || undefined,
+      post: post || undefined,
+      replies: [],
+    }));
   }
 
   // Bulk Messaging & Campaigns (tenant-isolated)

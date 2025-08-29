@@ -57,6 +57,38 @@ export const tenantContext: RequestHandler = async (req, res, next) => {
 };
 
 /**
+ * Simple middleware to set user role without tenant restrictions
+ * Use this for endpoints that need to handle both super admin and tenant admin
+ */
+export const setUserRole: RequestHandler = async (req, res, next) => {
+  try {
+    if (!req.isAuthenticated() || !req.user) {
+      return res.status(401).json({ message: "Unauthorized" });
+    }
+
+    const userId = (req.user as any)?.claims?.sub;
+    if (!userId) {
+      return res.status(401).json({ message: "Invalid user session" });
+    }
+
+    // Get user from database to check role
+    const user = await storage.getUser(userId);
+    if (!user) {
+      return res.status(401).json({ message: "User not found" });
+    }
+
+    // Set user role and tenant context
+    req.userRole = user.role as 'super_admin' | 'tenant_admin';
+    req.tenantId = user.tenantId; // Will be null for super admin
+
+    next();
+  } catch (error) {
+    console.error('Error in setUserRole middleware:', error);
+    res.status(500).json({ message: "Internal server error" });
+  }
+};
+
+/**
  * Middleware for super admin only routes
  */
 export const requireSuperAdmin: RequestHandler = async (req, res, next) => {

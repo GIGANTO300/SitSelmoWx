@@ -14,7 +14,7 @@ import {
 import { facebookAPI } from "./facebook-api";
 import { z } from "zod";
 import { setupAuth, isAuthenticated } from "./replitAuth";
-import { tenantContext, requireSuperAdmin, getTenantId } from "./tenant-middleware";
+import { tenantContext, setUserRole, requireSuperAdmin, getTenantId } from "./tenant-middleware";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware setup
@@ -67,10 +67,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Products (Protected routes with tenant isolation)
-  app.get("/api/products", isAuthenticated, tenantContext, async (req, res) => {
+  app.get("/api/products", isAuthenticated, setUserRole, async (req: any, res) => {
     try {
-      const tenantId = getTenantId(req);
-      const products = await storage.getProducts(tenantId);
+      // Super admin gets all products across tenants
+      if (req.userRole === 'super_admin') {
+        const products = await storage.getAllTenantsProducts();
+        res.json(products);
+        return;
+      }
+      
+      // Tenant admin needs tenant context
+      if (!req.tenantId) {
+        return res.status(403).json({ message: "Tenant admin without assigned tenant" });
+      }
+      
+      const products = await storage.getProducts(req.tenantId);
       res.json(products);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch products" });
@@ -132,10 +143,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Customers
-  app.get("/api/customers", isAuthenticated, tenantContext, async (req, res) => {
+  app.get("/api/customers", isAuthenticated, setUserRole, async (req: any, res) => {
     try {
-      const tenantId = getTenantId(req);
-      const customers = await storage.getCustomers(tenantId);
+      // Super admin gets all customers across tenants
+      if (req.userRole === 'super_admin') {
+        const customers = await storage.getAllTenantsCustomers();
+        res.json(customers);
+        return;
+      }
+      
+      // Tenant admin needs tenant context
+      if (!req.tenantId) {
+        return res.status(403).json({ message: "Tenant admin without assigned tenant" });
+      }
+      
+      const customers = await storage.getCustomers(req.tenantId);
       res.json(customers);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch customers" });
@@ -229,10 +251,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Orders
-  app.get("/api/orders", isAuthenticated, tenantContext, async (req, res) => {
+  app.get("/api/orders", isAuthenticated, setUserRole, async (req: any, res) => {
     try {
-      const tenantId = getTenantId(req);
-      const orders = await storage.getOrders(tenantId);
+      // Super admin gets all orders across tenants
+      if (req.userRole === 'super_admin') {
+        const orders = await storage.getAllTenantsOrders();
+        res.json(orders);
+        return;
+      }
+      
+      // Tenant admin needs tenant context
+      if (!req.tenantId) {
+        return res.status(403).json({ message: "Tenant admin without assigned tenant" });
+      }
+      
+      const orders = await storage.getOrders(req.tenantId);
       res.json(orders);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch orders" });
@@ -281,20 +314,43 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Live Streams
-  app.get("/api/live-streams", isAuthenticated, tenantContext, async (req, res) => {
+  app.get("/api/live-streams", isAuthenticated, setUserRole, async (req: any, res) => {
     try {
-      const tenantId = getTenantId(req);
-      const streams = await storage.getLiveStreams(tenantId);
+      // Super admin gets all live streams across tenants
+      if (req.userRole === 'super_admin') {
+        const streams = await storage.getAllTenantsLiveStreams();
+        res.json(streams);
+        return;
+      }
+      
+      // Tenant admin needs tenant context
+      if (!req.tenantId) {
+        return res.status(403).json({ message: "Tenant admin without assigned tenant" });
+      }
+      
+      const streams = await storage.getLiveStreams(req.tenantId);
       res.json(streams);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch live streams" });
     }
   });
 
-  app.get("/api/live-streams/active", isAuthenticated, tenantContext, async (req, res) => {
+  app.get("/api/live-streams/active", isAuthenticated, setUserRole, async (req: any, res) => {
     try {
-      const tenantId = getTenantId(req);
-      const streams = await storage.getActiveLiveStreams(tenantId);
+      // Super admin gets all active streams across tenants
+      if (req.userRole === 'super_admin') {
+        const allStreams = await storage.getAllTenantsLiveStreams();
+        const activeStreams = allStreams.filter(stream => stream.isActive);
+        res.json(activeStreams);
+        return;
+      }
+      
+      // Tenant admin needs tenant context
+      if (!req.tenantId) {
+        return res.status(403).json({ message: "Tenant admin without assigned tenant" });
+      }
+      
+      const streams = await storage.getActiveLiveStreams(req.tenantId);
       res.json(streams);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch active live streams" });
@@ -330,20 +386,43 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Social Comments
-  app.get("/api/social-comments", isAuthenticated, tenantContext, async (req, res) => {
+  app.get("/api/social-comments", isAuthenticated, setUserRole, async (req: any, res) => {
     try {
-      const tenantId = getTenantId(req);
-      const comments = await storage.getSocialComments(tenantId);
+      // Super admin gets all comments across tenants
+      if (req.userRole === 'super_admin') {
+        const comments = await storage.getAllTenantsSocialComments();
+        res.json(comments);
+        return;
+      }
+      
+      // Tenant admin needs tenant context
+      if (!req.tenantId) {
+        return res.status(403).json({ message: "Tenant admin without assigned tenant" });
+      }
+      
+      const comments = await storage.getSocialComments(req.tenantId);
       res.json(comments);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch social comments" });
     }
   });
 
-  app.get("/api/social-comments/unconverted", isAuthenticated, tenantContext, async (req, res) => {
+  app.get("/api/social-comments/unconverted", isAuthenticated, setUserRole, async (req: any, res) => {
     try {
-      const tenantId = getTenantId(req);
-      const comments = await storage.getUnconvertedComments(tenantId);
+      // Super admin gets all unconverted comments across tenants
+      if (req.userRole === 'super_admin') {
+        const comments = await storage.getAllTenantsSocialComments();
+        const unconverted = comments.filter(c => !c.isConverted);
+        res.json(unconverted);
+        return;
+      }
+      
+      // Tenant admin needs tenant context
+      if (!req.tenantId) {
+        return res.status(403).json({ message: "Tenant admin without assigned tenant" });
+      }
+      
+      const comments = await storage.getUnconvertedComments(req.tenantId);
       res.json(comments);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch unconverted comments" });
@@ -379,20 +458,43 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Messages
-  app.get("/api/messages", isAuthenticated, tenantContext, async (req, res) => {
+  app.get("/api/messages", isAuthenticated, setUserRole, async (req: any, res) => {
     try {
-      const tenantId = getTenantId(req);
-      const messages = await storage.getMessages(tenantId);
+      // Super admin gets all messages across tenants
+      if (req.userRole === 'super_admin') {
+        const messages = await storage.getAllTenantsMessages();
+        res.json(messages);
+        return;
+      }
+      
+      // Tenant admin needs tenant context
+      if (!req.tenantId) {
+        return res.status(403).json({ message: "Tenant admin without assigned tenant" });
+      }
+      
+      const messages = await storage.getMessages(req.tenantId);
       res.json(messages);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch messages" });
     }
   });
 
-  app.get("/api/messages/unread", isAuthenticated, tenantContext, async (req, res) => {
+  app.get("/api/messages/unread", isAuthenticated, setUserRole, async (req: any, res) => {
     try {
-      const tenantId = getTenantId(req);
-      const messages = await storage.getUnreadMessages(tenantId);
+      // Super admin gets all unread messages across tenants
+      if (req.userRole === 'super_admin') {
+        const allMessages = await storage.getAllTenantsMessages();
+        const unread = allMessages.filter(m => !m.isRead);
+        res.json(unread);
+        return;
+      }
+      
+      // Tenant admin needs tenant context
+      if (!req.tenantId) {
+        return res.status(403).json({ message: "Tenant admin without assigned tenant" });
+      }
+      
+      const messages = await storage.getUnreadMessages(req.tenantId);
       res.json(messages);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch unread messages" });
@@ -427,9 +529,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Analytics endpoints
-  app.get("/api/analytics/dashboard", isAuthenticated, tenantContext, async (req, res) => {
+  app.get("/api/analytics/dashboard", isAuthenticated, setUserRole, async (req: any, res) => {
     try {
-      const tenantId = getTenantId(req);
+      // Super admin gets aggregated analytics across all tenants
+      if (req.userRole === 'super_admin') {
+        const analytics = await storage.getAggregatedAnalytics();
+        
+        res.json({
+          revenue: analytics.totalRevenue.toFixed(2),
+          activeOrders: analytics.totalOrders,
+          liveViewers: analytics.activeLiveStreams,
+          conversionRate: "0.0", // Will calculate properly later
+          totalTenants: analytics.totalTenants,
+          totalCustomers: analytics.totalCustomers,
+          totalProducts: analytics.totalProducts
+        });
+        return;
+      }
+      
+      // Tenant admin needs tenant context
+      if (!req.tenantId) {
+        return res.status(403).json({ message: "Tenant admin without assigned tenant" });
+      }
+
+      const tenantId = req.tenantId;
       const orders = await storage.getOrders(tenantId);
       const products = await storage.getProducts(tenantId);
       const customers = await storage.getCustomers(tenantId);
