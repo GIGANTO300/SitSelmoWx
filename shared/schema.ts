@@ -9,8 +9,75 @@ export const users = pgTable("users", {
   password: text("password").notNull(),
 });
 
+// Tenants table - companies that rent our system
+export const tenants = pgTable("tenants", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  // Company info
+  companyName: text("company_name").notNull(),
+  contactName: text("contact_name").notNull(),
+  email: text("email").notNull().unique(),
+  phone: text("phone"),
+  
+  // Business details
+  businessType: text("business_type"), // retail, ecommerce, services, etc.
+  website: text("website"),
+  description: text("description"),
+  
+  // Status
+  status: text("status").notNull().default("active"), // active, suspended, cancelled
+  plan: text("plan").notNull().default("standard"), // standard (30€/month)
+  
+  // Settings
+  allowsMessaging: boolean("allows_messaging").default(true),
+  maxCustomers: integer("max_customers").default(-1), // -1 = unlimited
+  maxMessages: integer("max_messages").default(-1), // -1 = unlimited
+  
+  // Billing
+  currency: text("currency").default("EUR"),
+  monthlyPrice: decimal("monthly_price", { precision: 10, scale: 2 }).default("30.00"),
+  nextBillingDate: timestamp("next_billing_date"),
+  
+  // Metadata
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Subscriptions/billing table
+export const subscriptions = pgTable("subscriptions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
+  
+  // Subscription details
+  plan: text("plan").notNull().default("standard"),
+  status: text("status").notNull().default("active"), // active, past_due, cancelled, suspended
+  
+  // Pricing
+  amount: decimal("amount", { precision: 10, scale: 2 }).notNull(),
+  currency: text("currency").notNull().default("EUR"),
+  
+  // Billing cycle
+  billingPeriod: text("billing_period").notNull().default("monthly"), // monthly, yearly
+  currentPeriodStart: timestamp("current_period_start").notNull(),
+  currentPeriodEnd: timestamp("current_period_end").notNull(),
+  
+  // Payment details
+  paymentStatus: text("payment_status").notNull().default("pending"), // pending, paid, failed, overdue
+  paymentMethod: text("payment_method"), // comgate, sum_up, manual
+  lastPaymentDate: timestamp("last_payment_date"),
+  nextPaymentDate: timestamp("next_payment_date"),
+  
+  // Trial
+  trialStart: timestamp("trial_start"),
+  trialEnd: timestamp("trial_end"),
+  
+  // Metadata
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 export const products = pgTable("products", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
   code: text("code").notNull().unique(),
   name: text("name").notNull(),
   description: text("description"),
@@ -22,6 +89,7 @@ export const products = pgTable("products", {
 
 export const customers = pgTable("customers", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
   // Basic info
   name: text("name").notNull(),
   email: text("email"),
@@ -61,6 +129,7 @@ export const customers = pgTable("customers", {
 
 export const orders = pgTable("orders", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
   orderNumber: text("order_number").notNull().unique(),
   customerId: varchar("customer_id").references(() => customers.id),
   productId: varchar("product_id").references(() => products.id),
@@ -78,6 +147,7 @@ export const orders = pgTable("orders", {
 
 export const liveStreams = pgTable("live_streams", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
   platform: text("platform").notNull(), // facebook, instagram, tiktok
   title: text("title").notNull(),
   isActive: boolean("is_active").notNull().default(false),
@@ -88,6 +158,7 @@ export const liveStreams = pgTable("live_streams", {
 
 export const socialComments = pgTable("social_comments", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
   customerId: varchar("customer_id").references(() => customers.id),
   liveStreamId: varchar("live_stream_id").references(() => liveStreams.id),
   postId: varchar("post_id"), // Facebook Post ID
@@ -102,6 +173,7 @@ export const socialComments = pgTable("social_comments", {
 
 export const messages = pgTable("messages", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
   customerId: varchar("customer_id").references(() => customers.id),
   messageId: text("message_id").unique(), // Facebook Message ID
   conversationId: text("conversation_id"), // Facebook Conversation ID
@@ -116,6 +188,7 @@ export const messages = pgTable("messages", {
 // Facebook Posts table for timeline management
 export const facebookPosts = pgTable("facebook_posts", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
   postId: text("post_id").unique().notNull(), // Facebook Post ID
   message: text("message"),
   imageUrl: text("image_url"),
@@ -135,6 +208,7 @@ export const facebookPosts = pgTable("facebook_posts", {
 // Facebook Page Settings table
 export const facebookPageSettings = pgTable("facebook_page_settings", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
   pageId: text("page_id").unique().notNull(),
   pageName: text("page_name").notNull(),
   accessToken: text("access_token").notNull(),
@@ -147,6 +221,7 @@ export const facebookPageSettings = pgTable("facebook_page_settings", {
 // Bulk messaging campaigns
 export const messagingCampaigns = pgTable("messaging_campaigns", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
   name: text("name").notNull(),
   message: text("message").notNull(),
   platforms: text("platforms").array(), // ['facebook', 'instagram', 'whatsapp']
@@ -164,6 +239,7 @@ export const messagingCampaigns = pgTable("messaging_campaigns", {
 // Campaign recipients tracking
 export const campaignRecipients = pgTable("campaign_recipients", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
   campaignId: varchar("campaign_id").references(() => messagingCampaigns.id),
   customerId: varchar("customer_id").references(() => customers.id),
   platform: text("platform").notNull(), // facebook, instagram, whatsapp
@@ -177,6 +253,8 @@ export const campaignRecipients = pgTable("campaign_recipients", {
 
 // Insert schemas
 export const insertUserSchema = createInsertSchema(users).omit({ id: true });
+export const insertTenantSchema = createInsertSchema(tenants).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertSubscriptionSchema = createInsertSchema(subscriptions).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertProductSchema = createInsertSchema(products).omit({ id: true, createdAt: true });
 export const insertCustomerSchema = createInsertSchema(customers).omit({ id: true, createdAt: true });
 export const insertOrderSchema = createInsertSchema(orders).omit({ id: true, createdAt: true });
@@ -191,6 +269,12 @@ export const insertCampaignRecipientSchema = createInsertSchema(campaignRecipien
 // Types first
 export type User = typeof users.$inferSelect;
 export type InsertUser = z.infer<typeof insertUserSchema>;
+
+export type Tenant = typeof tenants.$inferSelect;
+export type InsertTenant = z.infer<typeof insertTenantSchema>;
+
+export type Subscription = typeof subscriptions.$inferSelect;
+export type InsertSubscription = z.infer<typeof insertSubscriptionSchema>;
 
 export type Product = typeof products.$inferSelect;
 export type InsertProduct = z.infer<typeof insertProductSchema>;

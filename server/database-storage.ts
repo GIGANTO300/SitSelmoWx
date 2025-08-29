@@ -1,5 +1,7 @@
 import { 
   type User, type InsertUser,
+  type Tenant, type InsertTenant,
+  type Subscription, type InsertSubscription,
   type Product, type InsertProduct,
   type Customer, type InsertCustomer, 
   type Order, type InsertOrder, type OrderWithDetails,
@@ -8,81 +10,95 @@ import {
   type Message, type InsertMessage,
   type FacebookPost, type InsertFacebookPost,
   type FacebookPageSettings, type InsertFacebookPageSettings,
-  users, products, customers, orders, liveStreams, socialComments, messages, facebookPosts, facebookPageSettings
+  users, tenants, subscriptions, products, customers, orders, liveStreams, socialComments, messages, facebookPosts, facebookPageSettings
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, desc, sql } from "drizzle-orm";
 
 export interface IStorage {
-  // Users
+  // Users (no tenant isolation - these are admin users)
   getUser(id: string): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
 
-  // Products
-  getProducts(): Promise<Product[]>;
-  getProduct(id: string): Promise<Product | undefined>;
-  getProductByCode(code: string): Promise<Product | undefined>;
+  // Tenants
+  getTenants(): Promise<Tenant[]>;
+  getTenant(id: string): Promise<Tenant | undefined>;
+  getTenantByEmail(email: string): Promise<Tenant | undefined>;
+  createTenant(tenant: InsertTenant): Promise<Tenant>;
+  updateTenant(id: string, tenant: Partial<Tenant>): Promise<Tenant | undefined>;
+  deleteTenant(id: string): Promise<boolean>;
+
+  // Subscriptions
+  getSubscriptions(): Promise<Subscription[]>;
+  getSubscriptionsByTenant(tenantId: string): Promise<Subscription[]>;
+  createSubscription(subscription: InsertSubscription): Promise<Subscription>;
+  updateSubscription(id: string, subscription: Partial<Subscription>): Promise<Subscription | undefined>;
+
+  // Products (tenant-isolated)
+  getProducts(tenantId: string): Promise<Product[]>;
+  getProduct(id: string, tenantId: string): Promise<Product | undefined>;
+  getProductByCode(code: string, tenantId: string): Promise<Product | undefined>;
   createProduct(product: InsertProduct): Promise<Product>;
-  updateProduct(id: string, product: Partial<Product>): Promise<Product | undefined>;
-  deleteProduct(id: string): Promise<boolean>;
+  updateProduct(id: string, product: Partial<Product>, tenantId: string): Promise<Product | undefined>;
+  deleteProduct(id: string, tenantId: string): Promise<boolean>;
 
-  // Customers
-  getCustomers(): Promise<Customer[]>;
-  getCustomer(id: string): Promise<Customer | undefined>;
-  getCustomerBySocialHandle(handle: string, platform: string): Promise<Customer | undefined>;
-  getCustomerByPsid(psid: string): Promise<Customer | undefined>;
+  // Customers (tenant-isolated)
+  getCustomers(tenantId: string): Promise<Customer[]>;
+  getCustomer(id: string, tenantId: string): Promise<Customer | undefined>;
+  getCustomerBySocialHandle(handle: string, platform: string, tenantId: string): Promise<Customer | undefined>;
+  getCustomerByPsid(psid: string, tenantId: string): Promise<Customer | undefined>;
   createCustomer(customer: InsertCustomer): Promise<Customer>;
-  updateCustomer(id: string, customer: Partial<Customer>): Promise<Customer | undefined>;
+  updateCustomer(id: string, customer: Partial<Customer>, tenantId: string): Promise<Customer | undefined>;
 
-  // Orders
-  getOrders(): Promise<OrderWithDetails[]>;
-  getOrder(id: string): Promise<OrderWithDetails | undefined>;
-  getOrdersByCustomer(customerId: string): Promise<OrderWithDetails[]>;
+  // Orders (tenant-isolated)
+  getOrders(tenantId: string): Promise<OrderWithDetails[]>;
+  getOrder(id: string, tenantId: string): Promise<OrderWithDetails | undefined>;
+  getOrdersByCustomer(customerId: string, tenantId: string): Promise<OrderWithDetails[]>;
   createOrder(order: InsertOrder): Promise<Order>;
-  updateOrder(id: string, order: Partial<Order>): Promise<Order | undefined>;
+  updateOrder(id: string, order: Partial<Order>, tenantId: string): Promise<Order | undefined>;
 
-  // Live Streams
-  getLiveStreams(): Promise<LiveStream[]>;
-  getActiveLiveStreams(): Promise<LiveStream[]>;
-  getLiveStream(id: string): Promise<LiveStream | undefined>;
+  // Live Streams (tenant-isolated)
+  getLiveStreams(tenantId: string): Promise<LiveStream[]>;
+  getActiveLiveStreams(tenantId: string): Promise<LiveStream[]>;
+  getLiveStream(id: string, tenantId: string): Promise<LiveStream | undefined>;
   createLiveStream(stream: InsertLiveStream): Promise<LiveStream>;
-  updateLiveStream(id: string, stream: Partial<LiveStream>): Promise<LiveStream | undefined>;
+  updateLiveStream(id: string, stream: Partial<LiveStream>, tenantId: string): Promise<LiveStream | undefined>;
 
-  // Social Comments
-  getSocialComments(): Promise<CommentWithDetails[]>;
-  getUnconvertedComments(): Promise<CommentWithDetails[]>;
-  getCommentsByPost(postId: string): Promise<CommentWithDetails[]>;
+  // Social Comments (tenant-isolated)
+  getSocialComments(tenantId: string): Promise<CommentWithDetails[]>;
+  getUnconvertedComments(tenantId: string): Promise<CommentWithDetails[]>;
+  getCommentsByPost(postId: string, tenantId: string): Promise<CommentWithDetails[]>;
   createSocialComment(comment: InsertSocialComment): Promise<SocialComment>;
-  updateSocialComment(id: string, comment: Partial<SocialComment>): Promise<SocialComment | undefined>;
+  updateSocialComment(id: string, comment: Partial<SocialComment>, tenantId: string): Promise<SocialComment | undefined>;
 
-  // Messages
-  getMessages(): Promise<Message[]>;
-  getMessagesByCustomer(customerId: string): Promise<Message[]>;
-  getUnreadMessages(): Promise<Message[]>;
+  // Messages (tenant-isolated)
+  getMessages(tenantId: string): Promise<Message[]>;
+  getMessagesByCustomer(customerId: string, tenantId: string): Promise<Message[]>;
+  getUnreadMessages(tenantId: string): Promise<Message[]>;
   createMessage(message: InsertMessage): Promise<Message>;
-  markMessageAsRead(id: string): Promise<Message | undefined>;
+  markMessageAsRead(id: string, tenantId: string): Promise<Message | undefined>;
 
-  // Facebook Posts
-  getFacebookPosts(): Promise<FacebookPost[]>;
-  getFacebookPost(id: string): Promise<FacebookPost | undefined>;
-  getFacebookPostByPostId(postId: string): Promise<FacebookPost | undefined>;
+  // Facebook Posts (tenant-isolated)
+  getFacebookPosts(tenantId: string): Promise<FacebookPost[]>;
+  getFacebookPost(id: string, tenantId: string): Promise<FacebookPost | undefined>;
+  getFacebookPostByPostId(postId: string, tenantId: string): Promise<FacebookPost | undefined>;
   createFacebookPost(post: InsertFacebookPost): Promise<FacebookPost>;
-  updateFacebookPost(id: string, post: Partial<FacebookPost>): Promise<FacebookPost | undefined>;
-  deleteFacebookPost(id: string): Promise<boolean>;
+  updateFacebookPost(id: string, post: Partial<FacebookPost>, tenantId: string): Promise<FacebookPost | undefined>;
+  deleteFacebookPost(id: string, tenantId: string): Promise<boolean>;
 
-  // Facebook Page Settings
-  getFacebookPages(): Promise<FacebookPageSettings[]>;
-  getFacebookPage(id: string): Promise<FacebookPageSettings | undefined>;
-  getFacebookPageByPageId(pageId: string): Promise<FacebookPageSettings | undefined>;
-  getActiveFacebookPages(): Promise<FacebookPageSettings[]>;
+  // Facebook Page Settings (tenant-isolated)
+  getFacebookPages(tenantId: string): Promise<FacebookPageSettings[]>;
+  getFacebookPage(id: string, tenantId: string): Promise<FacebookPageSettings | undefined>;
+  getFacebookPageByPageId(pageId: string, tenantId: string): Promise<FacebookPageSettings | undefined>;
+  getActiveFacebookPages(tenantId: string): Promise<FacebookPageSettings[]>;
   createFacebookPage(page: InsertFacebookPageSettings): Promise<FacebookPageSettings>;
-  updateFacebookPage(id: string, page: Partial<FacebookPageSettings>): Promise<FacebookPageSettings | undefined>;
-  deleteFacebookPage(id: string): Promise<boolean>;
+  updateFacebookPage(id: string, page: Partial<FacebookPageSettings>, tenantId: string): Promise<FacebookPageSettings | undefined>;
+  deleteFacebookPage(id: string, tenantId: string): Promise<boolean>;
 
-  // Bulk Messaging & Campaigns
-  sendBulkMessage(message: string, platforms: string[], targetTags?: string[]): Promise<{ success: boolean; sentCount: number; errors: string[] }>;
-  sendMessageToCustomer(customerId: string, message: string, platform: string): Promise<{ success: boolean; error?: string }>;
+  // Bulk Messaging & Campaigns (tenant-isolated)
+  sendBulkMessage(tenantId: string, message: string, platforms: string[], targetTags?: string[]): Promise<{ success: boolean; sentCount: number; errors: string[] }>;
+  sendMessageToCustomer(customerId: string, message: string, platform: string, tenantId: string): Promise<{ success: boolean; error?: string }>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -102,18 +118,75 @@ export class DatabaseStorage implements IStorage {
     return user;
   }
 
-  // Products
-  async getProducts(): Promise<Product[]> {
-    return await db.select().from(products).orderBy(desc(products.createdAt));
+  // Tenants
+  async getTenants(): Promise<Tenant[]> {
+    return await db.select().from(tenants).orderBy(desc(tenants.createdAt));
   }
 
-  async getProduct(id: string): Promise<Product | undefined> {
-    const [product] = await db.select().from(products).where(eq(products.id, id));
+  async getTenant(id: string): Promise<Tenant | undefined> {
+    const [tenant] = await db.select().from(tenants).where(eq(tenants.id, id));
+    return tenant;
+  }
+
+  async getTenantByEmail(email: string): Promise<Tenant | undefined> {
+    const [tenant] = await db.select().from(tenants).where(eq(tenants.email, email));
+    return tenant;
+  }
+
+  async createTenant(insertTenant: InsertTenant): Promise<Tenant> {
+    const [tenant] = await db.insert(tenants).values(insertTenant).returning();
+    return tenant;
+  }
+
+  async updateTenant(id: string, tenantUpdate: Partial<Tenant>): Promise<Tenant | undefined> {
+    const [tenant] = await db
+      .update(tenants)
+      .set({ ...tenantUpdate, updatedAt: new Date() })
+      .where(eq(tenants.id, id))
+      .returning();
+    return tenant;
+  }
+
+  async deleteTenant(id: string): Promise<boolean> {
+    const result = await db.delete(tenants).where(eq(tenants.id, id));
+    return (result.rowCount ?? 0) > 0;
+  }
+
+  // Subscriptions
+  async getSubscriptions(): Promise<Subscription[]> {
+    return await db.select().from(subscriptions).orderBy(desc(subscriptions.createdAt));
+  }
+
+  async getSubscriptionsByTenant(tenantId: string): Promise<Subscription[]> {
+    return await db.select().from(subscriptions).where(eq(subscriptions.tenantId, tenantId)).orderBy(desc(subscriptions.createdAt));
+  }
+
+  async createSubscription(insertSubscription: InsertSubscription): Promise<Subscription> {
+    const [subscription] = await db.insert(subscriptions).values(insertSubscription).returning();
+    return subscription;
+  }
+
+  async updateSubscription(id: string, subscriptionUpdate: Partial<Subscription>): Promise<Subscription | undefined> {
+    const [subscription] = await db
+      .update(subscriptions)
+      .set({ ...subscriptionUpdate, updatedAt: new Date() })
+      .where(eq(subscriptions.id, id))
+      .returning();
+    return subscription;
+  }
+
+  // Products (tenant-isolated)
+  async getProducts(tenantId: string): Promise<Product[]> {
+    return await db.select().from(products).where(eq(products.tenantId, tenantId)).orderBy(desc(products.createdAt));
+  }
+
+  async getProduct(id: string, tenantId: string): Promise<Product | undefined> {
+    const [product] = await db.select().from(products).where(and(eq(products.id, id), eq(products.tenantId, tenantId)));
     return product;
   }
 
-  async getProductByCode(code: string): Promise<Product | undefined> {
-    const [product] = await db.select().from(products).where(eq(products.code, code));
+  async getProductByCode(code: string, tenantId: string): Promise<Product | undefined> {
+    const [product] = await db.select().from(products).where(and(eq(products.code, code), eq(products.tenantId, tenantId)));
     return product;
   }
 
@@ -122,40 +195,40 @@ export class DatabaseStorage implements IStorage {
     return product;
   }
 
-  async updateProduct(id: string, productUpdate: Partial<Product>): Promise<Product | undefined> {
+  async updateProduct(id: string, productUpdate: Partial<Product>, tenantId: string): Promise<Product | undefined> {
     const [product] = await db
       .update(products)
       .set(productUpdate)
-      .where(eq(products.id, id))
+      .where(and(eq(products.id, id), eq(products.tenantId, tenantId)))
       .returning();
     return product;
   }
 
-  async deleteProduct(id: string): Promise<boolean> {
-    const result = await db.delete(products).where(eq(products.id, id));
+  async deleteProduct(id: string, tenantId: string): Promise<boolean> {
+    const result = await db.delete(products).where(and(eq(products.id, id), eq(products.tenantId, tenantId)));
     return (result.rowCount ?? 0) > 0;
   }
 
-  // Customers
-  async getCustomers(): Promise<Customer[]> {
-    return await db.select().from(customers).orderBy(desc(customers.createdAt));
+  // Customers (tenant-isolated)
+  async getCustomers(tenantId: string): Promise<Customer[]> {
+    return await db.select().from(customers).where(eq(customers.tenantId, tenantId)).orderBy(desc(customers.createdAt));
   }
 
-  async getCustomer(id: string): Promise<Customer | undefined> {
-    const [customer] = await db.select().from(customers).where(eq(customers.id, id));
+  async getCustomer(id: string, tenantId: string): Promise<Customer | undefined> {
+    const [customer] = await db.select().from(customers).where(and(eq(customers.id, id), eq(customers.tenantId, tenantId)));
     return customer;
   }
 
-  async getCustomerBySocialHandle(handle: string, platform: string): Promise<Customer | undefined> {
+  async getCustomerBySocialHandle(handle: string, platform: string, tenantId: string): Promise<Customer | undefined> {
     const [customer] = await db
       .select()
       .from(customers)
-      .where(and(eq(customers.socialHandle, handle), eq(customers.platform, platform)));
+      .where(and(eq(customers.socialHandle, handle), eq(customers.platform, platform), eq(customers.tenantId, tenantId)));
     return customer;
   }
 
-  async getCustomerByPsid(psid: string): Promise<Customer | undefined> {
-    const [customer] = await db.select().from(customers).where(eq(customers.psid, psid));
+  async getCustomerByPsid(psid: string, tenantId: string): Promise<Customer | undefined> {
+    const [customer] = await db.select().from(customers).where(and(eq(customers.psid, psid), eq(customers.tenantId, tenantId)));
     return customer;
   }
 
@@ -164,17 +237,17 @@ export class DatabaseStorage implements IStorage {
     return customer;
   }
 
-  async updateCustomer(id: string, customerUpdate: Partial<Customer>): Promise<Customer | undefined> {
+  async updateCustomer(id: string, customerUpdate: Partial<Customer>, tenantId: string): Promise<Customer | undefined> {
     const [customer] = await db
       .update(customers)
       .set(customerUpdate)
-      .where(eq(customers.id, id))
+      .where(and(eq(customers.id, id), eq(customers.tenantId, tenantId)))
       .returning();
     return customer;
   }
 
-  // Orders
-  async getOrders(): Promise<OrderWithDetails[]> {
+  // Orders (tenant-isolated)
+  async getOrders(tenantId: string): Promise<OrderWithDetails[]> {
     const result = await db
       .select({
         order: orders,
@@ -184,6 +257,7 @@ export class DatabaseStorage implements IStorage {
       .from(orders)
       .leftJoin(customers, eq(orders.customerId, customers.id))
       .leftJoin(products, eq(orders.productId, products.id))
+      .where(eq(orders.tenantId, tenantId))
       .orderBy(desc(orders.createdAt));
 
     return result.map(({ order, customer, product }) => ({
@@ -193,7 +267,7 @@ export class DatabaseStorage implements IStorage {
     }));
   }
 
-  async getOrder(id: string): Promise<OrderWithDetails | undefined> {
+  async getOrder(id: string, tenantId: string): Promise<OrderWithDetails | undefined> {
     const result = await db
       .select({
         order: orders,
@@ -203,7 +277,7 @@ export class DatabaseStorage implements IStorage {
       .from(orders)
       .leftJoin(customers, eq(orders.customerId, customers.id))
       .leftJoin(products, eq(orders.productId, products.id))
-      .where(eq(orders.id, id));
+      .where(and(eq(orders.id, id), eq(orders.tenantId, tenantId)));
 
     if (result.length === 0) return undefined;
 
@@ -215,7 +289,7 @@ export class DatabaseStorage implements IStorage {
     };
   }
 
-  async getOrdersByCustomer(customerId: string): Promise<OrderWithDetails[]> {
+  async getOrdersByCustomer(customerId: string, tenantId: string): Promise<OrderWithDetails[]> {
     const result = await db
       .select({
         order: orders,
@@ -225,7 +299,7 @@ export class DatabaseStorage implements IStorage {
       .from(orders)
       .leftJoin(customers, eq(orders.customerId, customers.id))
       .leftJoin(products, eq(orders.productId, products.id))
-      .where(eq(orders.customerId, customerId))
+      .where(and(eq(orders.customerId, customerId), eq(orders.tenantId, tenantId)))
       .orderBy(desc(orders.createdAt));
 
     return result.map(({ order, customer, product }) => ({
@@ -244,26 +318,26 @@ export class DatabaseStorage implements IStorage {
     return order;
   }
 
-  async updateOrder(id: string, orderUpdate: Partial<Order>): Promise<Order | undefined> {
+  async updateOrder(id: string, orderUpdate: Partial<Order>, tenantId: string): Promise<Order | undefined> {
     const [order] = await db
       .update(orders)
       .set(orderUpdate)
-      .where(eq(orders.id, id))
+      .where(and(eq(orders.id, id), eq(orders.tenantId, tenantId)))
       .returning();
     return order;
   }
 
-  // Live Streams
-  async getLiveStreams(): Promise<LiveStream[]> {
-    return await db.select().from(liveStreams).orderBy(desc(liveStreams.createdAt));
+  // Live Streams (tenant-isolated)
+  async getLiveStreams(tenantId: string): Promise<LiveStream[]> {
+    return await db.select().from(liveStreams).where(eq(liveStreams.tenantId, tenantId)).orderBy(desc(liveStreams.createdAt));
   }
 
-  async getActiveLiveStreams(): Promise<LiveStream[]> {
-    return await db.select().from(liveStreams).where(eq(liveStreams.isActive, true));
+  async getActiveLiveStreams(tenantId: string): Promise<LiveStream[]> {
+    return await db.select().from(liveStreams).where(and(eq(liveStreams.isActive, true), eq(liveStreams.tenantId, tenantId)));
   }
 
-  async getLiveStream(id: string): Promise<LiveStream | undefined> {
-    const [stream] = await db.select().from(liveStreams).where(eq(liveStreams.id, id));
+  async getLiveStream(id: string, tenantId: string): Promise<LiveStream | undefined> {
+    const [stream] = await db.select().from(liveStreams).where(and(eq(liveStreams.id, id), eq(liveStreams.tenantId, tenantId)));
     return stream;
   }
 
@@ -272,17 +346,17 @@ export class DatabaseStorage implements IStorage {
     return stream;
   }
 
-  async updateLiveStream(id: string, streamUpdate: Partial<LiveStream>): Promise<LiveStream | undefined> {
+  async updateLiveStream(id: string, streamUpdate: Partial<LiveStream>, tenantId: string): Promise<LiveStream | undefined> {
     const [stream] = await db
       .update(liveStreams)
       .set(streamUpdate)
-      .where(eq(liveStreams.id, id))
+      .where(and(eq(liveStreams.id, id), eq(liveStreams.tenantId, tenantId)))
       .returning();
     return stream;
   }
 
-  // Social Comments
-  async getSocialComments(): Promise<CommentWithDetails[]> {
+  // Social Comments (tenant-isolated)
+  async getSocialComments(tenantId: string): Promise<CommentWithDetails[]> {
     const result = await db
       .select({
         comment: socialComments,
@@ -294,6 +368,7 @@ export class DatabaseStorage implements IStorage {
       .leftJoin(customers, eq(socialComments.customerId, customers.id))
       .leftJoin(liveStreams, eq(socialComments.liveStreamId, liveStreams.id))
       .leftJoin(facebookPosts, eq(socialComments.postId, facebookPosts.postId))
+      .where(eq(socialComments.tenantId, tenantId))
       .orderBy(desc(socialComments.createdAt));
 
     return result.map(({ comment, customer, liveStream, post }) => ({
@@ -305,7 +380,7 @@ export class DatabaseStorage implements IStorage {
     }));
   }
 
-  async getUnconvertedComments(): Promise<CommentWithDetails[]> {
+  async getUnconvertedComments(tenantId: string): Promise<CommentWithDetails[]> {
     const result = await db
       .select({
         comment: socialComments,
@@ -317,7 +392,7 @@ export class DatabaseStorage implements IStorage {
       .leftJoin(customers, eq(socialComments.customerId, customers.id))
       .leftJoin(liveStreams, eq(socialComments.liveStreamId, liveStreams.id))
       .leftJoin(facebookPosts, eq(socialComments.postId, facebookPosts.postId))
-      .where(eq(socialComments.isConverted, false))
+      .where(and(eq(socialComments.isConverted, false), eq(socialComments.tenantId, tenantId)))
       .orderBy(desc(socialComments.createdAt));
 
     return result.map(({ comment, customer, liveStream, post }) => ({
@@ -329,7 +404,7 @@ export class DatabaseStorage implements IStorage {
     }));
   }
 
-  async getCommentsByPost(postId: string): Promise<CommentWithDetails[]> {
+  async getCommentsByPost(postId: string, tenantId: string): Promise<CommentWithDetails[]> {
     const result = await db
       .select({
         comment: socialComments,
@@ -358,30 +433,30 @@ export class DatabaseStorage implements IStorage {
     return comment;
   }
 
-  async updateSocialComment(id: string, commentUpdate: Partial<SocialComment>): Promise<SocialComment | undefined> {
+  async updateSocialComment(id: string, commentUpdate: Partial<SocialComment>, tenantId: string): Promise<SocialComment | undefined> {
     const [comment] = await db
       .update(socialComments)
       .set(commentUpdate)
-      .where(eq(socialComments.id, id))
+      .where(and(eq(socialComments.id, id), eq(socialComments.tenantId, tenantId)))
       .returning();
     return comment;
   }
 
-  // Messages
-  async getMessages(): Promise<Message[]> {
-    return await db.select().from(messages).orderBy(desc(messages.createdAt));
+  // Messages (tenant-isolated)
+  async getMessages(tenantId: string): Promise<Message[]> {
+    return await db.select().from(messages).where(eq(messages.tenantId, tenantId)).orderBy(desc(messages.createdAt));
   }
 
-  async getMessagesByCustomer(customerId: string): Promise<Message[]> {
+  async getMessagesByCustomer(customerId: string, tenantId: string): Promise<Message[]> {
     return await db
       .select()
       .from(messages)
-      .where(eq(messages.customerId, customerId))
+      .where(and(eq(messages.customerId, customerId), eq(messages.tenantId, tenantId)))
       .orderBy(messages.createdAt);
   }
 
-  async getUnreadMessages(): Promise<Message[]> {
-    return await db.select().from(messages).where(eq(messages.isRead, false));
+  async getUnreadMessages(tenantId: string): Promise<Message[]> {
+    return await db.select().from(messages).where(and(eq(messages.isRead, false), eq(messages.tenantId, tenantId)));
   }
 
   async createMessage(insertMessage: InsertMessage): Promise<Message> {
@@ -389,27 +464,27 @@ export class DatabaseStorage implements IStorage {
     return message;
   }
 
-  async markMessageAsRead(id: string): Promise<Message | undefined> {
+  async markMessageAsRead(id: string, tenantId: string): Promise<Message | undefined> {
     const [message] = await db
       .update(messages)
       .set({ isRead: true })
-      .where(eq(messages.id, id))
+      .where(and(eq(messages.id, id), eq(messages.tenantId, tenantId)))
       .returning();
     return message;
   }
 
-  // Facebook Posts
-  async getFacebookPosts(): Promise<FacebookPost[]> {
-    return await db.select().from(facebookPosts).orderBy(desc(facebookPosts.createdAt));
+  // Facebook Posts (tenant-isolated)
+  async getFacebookPosts(tenantId: string): Promise<FacebookPost[]> {
+    return await db.select().from(facebookPosts).where(eq(facebookPosts.tenantId, tenantId)).orderBy(desc(facebookPosts.createdAt));
   }
 
-  async getFacebookPost(id: string): Promise<FacebookPost | undefined> {
-    const [post] = await db.select().from(facebookPosts).where(eq(facebookPosts.id, id));
+  async getFacebookPost(id: string, tenantId: string): Promise<FacebookPost | undefined> {
+    const [post] = await db.select().from(facebookPosts).where(and(eq(facebookPosts.id, id), eq(facebookPosts.tenantId, tenantId)));
     return post;
   }
 
-  async getFacebookPostByPostId(postId: string): Promise<FacebookPost | undefined> {
-    const [post] = await db.select().from(facebookPosts).where(eq(facebookPosts.postId, postId));
+  async getFacebookPostByPostId(postId: string, tenantId: string): Promise<FacebookPost | undefined> {
+    const [post] = await db.select().from(facebookPosts).where(and(eq(facebookPosts.postId, postId), eq(facebookPosts.tenantId, tenantId)));
     return post;
   }
 
@@ -418,37 +493,37 @@ export class DatabaseStorage implements IStorage {
     return post;
   }
 
-  async updateFacebookPost(id: string, postUpdate: Partial<FacebookPost>): Promise<FacebookPost | undefined> {
+  async updateFacebookPost(id: string, postUpdate: Partial<FacebookPost>, tenantId: string): Promise<FacebookPost | undefined> {
     const [post] = await db
       .update(facebookPosts)
       .set(postUpdate)
-      .where(eq(facebookPosts.id, id))
+      .where(and(eq(facebookPosts.id, id), eq(facebookPosts.tenantId, tenantId)))
       .returning();
     return post;
   }
 
-  async deleteFacebookPost(id: string): Promise<boolean> {
-    const result = await db.delete(facebookPosts).where(eq(facebookPosts.id, id));
+  async deleteFacebookPost(id: string, tenantId: string): Promise<boolean> {
+    const result = await db.delete(facebookPosts).where(and(eq(facebookPosts.id, id), eq(facebookPosts.tenantId, tenantId)));
     return (result.rowCount ?? 0) > 0;
   }
 
-  // Facebook Page Settings
-  async getFacebookPages(): Promise<FacebookPageSettings[]> {
-    return await db.select().from(facebookPageSettings).orderBy(desc(facebookPageSettings.createdAt));
+  // Facebook Page Settings (tenant-isolated)
+  async getFacebookPages(tenantId: string): Promise<FacebookPageSettings[]> {
+    return await db.select().from(facebookPageSettings).where(eq(facebookPageSettings.tenantId, tenantId)).orderBy(desc(facebookPageSettings.createdAt));
   }
 
-  async getFacebookPage(id: string): Promise<FacebookPageSettings | undefined> {
-    const [page] = await db.select().from(facebookPageSettings).where(eq(facebookPageSettings.id, id));
+  async getFacebookPage(id: string, tenantId: string): Promise<FacebookPageSettings | undefined> {
+    const [page] = await db.select().from(facebookPageSettings).where(and(eq(facebookPageSettings.id, id), eq(facebookPageSettings.tenantId, tenantId)));
     return page;
   }
 
-  async getFacebookPageByPageId(pageId: string): Promise<FacebookPageSettings | undefined> {
-    const [page] = await db.select().from(facebookPageSettings).where(eq(facebookPageSettings.pageId, pageId));
+  async getFacebookPageByPageId(pageId: string, tenantId: string): Promise<FacebookPageSettings | undefined> {
+    const [page] = await db.select().from(facebookPageSettings).where(and(eq(facebookPageSettings.pageId, pageId), eq(facebookPageSettings.tenantId, tenantId)));
     return page;
   }
 
-  async getActiveFacebookPages(): Promise<FacebookPageSettings[]> {
-    return await db.select().from(facebookPageSettings).where(eq(facebookPageSettings.isActive, true));
+  async getActiveFacebookPages(tenantId: string): Promise<FacebookPageSettings[]> {
+    return await db.select().from(facebookPageSettings).where(and(eq(facebookPageSettings.isActive, true), eq(facebookPageSettings.tenantId, tenantId)));
   }
 
   async createFacebookPage(insertPage: InsertFacebookPageSettings): Promise<FacebookPageSettings> {
@@ -456,22 +531,22 @@ export class DatabaseStorage implements IStorage {
     return page;
   }
 
-  async updateFacebookPage(id: string, pageUpdate: Partial<FacebookPageSettings>): Promise<FacebookPageSettings | undefined> {
+  async updateFacebookPage(id: string, pageUpdate: Partial<FacebookPageSettings>, tenantId: string): Promise<FacebookPageSettings | undefined> {
     const [page] = await db
       .update(facebookPageSettings)
       .set({ ...pageUpdate, updatedAt: new Date() })
-      .where(eq(facebookPageSettings.id, id))
+      .where(and(eq(facebookPageSettings.id, id), eq(facebookPageSettings.tenantId, tenantId)))
       .returning();
     return page;
   }
 
-  async deleteFacebookPage(id: string): Promise<boolean> {
-    const result = await db.delete(facebookPageSettings).where(eq(facebookPageSettings.id, id));
+  async deleteFacebookPage(id: string, tenantId: string): Promise<boolean> {
+    const result = await db.delete(facebookPageSettings).where(and(eq(facebookPageSettings.id, id), eq(facebookPageSettings.tenantId, tenantId)));
     return (result.rowCount ?? 0) > 0;
   }
 
-  // Bulk Messaging & Campaigns
-  async sendBulkMessage(message: string, platforms: string[], targetTags?: string[]): Promise<{ success: boolean; sentCount: number; errors: string[] }> {
+  // Bulk Messaging & Campaigns (tenant-isolated)
+  async sendBulkMessage(tenantId: string, message: string, platforms: string[], targetTags?: string[]): Promise<{ success: boolean; sentCount: number; errors: string[] }> {
     const errors: string[] = [];
     let sentCount = 0;
 
@@ -484,7 +559,8 @@ export class DatabaseStorage implements IStorage {
         targetCustomers = await db.select().from(customers).where(
           and(
             eq(customers.allowsMessaging, true),
-            eq(customers.isActive, true)
+            eq(customers.isActive, true),
+            eq(customers.tenantId, tenantId)
           )
         );
         // Simple tag filtering in code for now
@@ -496,7 +572,8 @@ export class DatabaseStorage implements IStorage {
         targetCustomers = await db.select().from(customers).where(
           and(
             eq(customers.allowsMessaging, true),
-            eq(customers.isActive, true)
+            eq(customers.isActive, true),
+            eq(customers.tenantId, tenantId)
           )
         );
       }
@@ -506,7 +583,7 @@ export class DatabaseStorage implements IStorage {
         for (const platform of platforms) {
           if (customer.platform === platform || platform === 'all') {
             try {
-              const result = await this.sendMessageToCustomer(customer.id, message, platform);
+              const result = await this.sendMessageToCustomer(customer.id, message, platform, tenantId);
               if (result.success) {
                 sentCount++;
               } else {
@@ -525,9 +602,9 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
-  async sendMessageToCustomer(customerId: string, message: string, platform: string): Promise<{ success: boolean; error?: string }> {
+  async sendMessageToCustomer(customerId: string, message: string, platform: string, tenantId: string): Promise<{ success: boolean; error?: string }> {
     try {
-      const customer = await this.getCustomer(customerId);
+      const customer = await this.getCustomer(customerId, tenantId);
       if (!customer) {
         return { success: false, error: "Customer not found" };
       }
@@ -538,6 +615,7 @@ export class DatabaseStorage implements IStorage {
 
       // Create a message record
       await this.createMessage({
+        tenantId: tenantId,
         customerId: customerId,
         content: message,
         platform: platform,
@@ -551,7 +629,7 @@ export class DatabaseStorage implements IStorage {
       // Update customer's last contact date
       await this.updateCustomer(customerId, {
         lastContactDate: new Date()
-      });
+      }, tenantId);
 
       return { success: true };
     } catch (error) {
