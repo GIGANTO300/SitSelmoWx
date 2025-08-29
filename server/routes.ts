@@ -20,6 +20,37 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware setup
   await setupAuth(app);
 
+  // Development-only login bypass
+  if (process.env.NODE_ENV === 'development') {
+    app.post('/api/dev-login', async (req, res) => {
+      try {
+        const { email } = req.body;
+        const user = await storage.getUserByEmail(email);
+        
+        if (!user) {
+          return res.status(404).json({ message: "User not found" });
+        }
+        
+        // Create fake session for development
+        (req.session as any).passport = {
+          user: {
+            claims: {
+              sub: user.id,
+              email: user.email,
+              first_name: user.firstName,
+              last_name: user.lastName,
+              exp: Math.floor(Date.now() / 1000) + 3600 // 1 hour from now
+            }
+          }
+        };
+        
+        res.json({ success: true, user });
+      } catch (error) {
+        res.status(500).json({ message: "Failed to login" });
+      }
+    });
+  }
+
   // Auth routes
   app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
     try {
