@@ -31,20 +31,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
           return res.status(404).json({ message: "User not found" });
         }
         
-        // Create fake session for development
-        (req.session as any).passport = {
-          user: {
-            claims: {
-              sub: user.id,
-              email: user.email,
-              first_name: user.firstName,
-              last_name: user.lastName,
-              exp: Math.floor(Date.now() / 1000) + 3600 // 1 hour from now
-            }
+        // Create proper authenticated session for development
+        const expires_at = Math.floor(Date.now() / 1000) + 3600; // 1 hour from now
+        req.login({
+          claims: {
+            sub: user.id,
+            email: user.email,
+            first_name: user.firstName,
+            last_name: user.lastName,
+            exp: expires_at
+          },
+          expires_at: expires_at
+        }, (err) => {
+          if (err) {
+            return res.status(500).json({ message: "Failed to create session" });
           }
-        };
-        
-        res.json({ success: true, user });
+          res.json({ success: true, user });
+        });
       } catch (error) {
         res.status(500).json({ message: "Failed to login" });
       }
