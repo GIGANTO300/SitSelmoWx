@@ -771,7 +771,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Facebook Webhook endpoints
-  app.get('/api/facebook/webhook', isAuthenticated, tenantContext, async (req, res) => {
+  app.get('/api/facebook/webhook', async (req, res) => {
     try {
       const { 'hub.mode': mode, 'hub.challenge': challenge, 'hub.verify_token': token } = req.query;
       
@@ -791,7 +791,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/facebook/webhook', isAuthenticated, tenantContext, async (req, res) => {
+  app.post('/api/facebook/webhook', async (req, res) => {
     try {
       const signature = req.headers['x-hub-signature-256'] as string;
       await facebookAPI.processWebhook(req.body, signature);
