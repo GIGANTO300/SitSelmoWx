@@ -1439,50 +1439,34 @@ async function processMessengerEvent(messageEvent: any, tenantId: string, pageId
   let customer = await storage.getCustomerByPsid(senderId, tenantId);
   
   if (senderId !== pageId) {
-    // Extract profile info from enhanced PHP webhook data (preferred) or fallback to Graph API
+    // ALWAYS fetch real profile from Graph API for accurate data
     let realName = 'Facebook User';
     let profilePicUrl = `https://graph.facebook.com/${senderId}/picture`;
     
-    // First: Check if PHP webhook already provided enhanced user data
-    const senderData = messageEvent.sender;
-    console.log(`Sender data for ${senderId}:`, JSON.stringify(senderData, null, 2));
+    console.log(`🔍 Fetching profile details from Graph API for ${senderId}`);
     
-    if (senderData?.name || (senderData?.first_name && senderData?.last_name)) {
-      // Use enhanced data from PHP webhook
-      if (senderData.name) {
-        realName = senderData.name;
-      } else if (senderData.first_name) {
-        realName = senderData.last_name 
-          ? `${senderData.first_name} ${senderData.last_name}`
-          : senderData.first_name;
-      }
+    try {
+      const profileResponse = await fetch(`https://graph.facebook.com/v23.0/${senderId}?fields=first_name,last_name,profile_pic&access_token=EAAS5NB7sNgUBOZCY5TdtvZBY6uDsZAXoskHVO8twbrWvd0LFGZBrnw47b6noqBTfYFXcRsz4crn8V1RZCfZART34PLqdwvAPZAOaw7StAiM6mWhl7AmaY99nkn2WwjXdEUNvZA5ncR3CEw63eQ3JphowuITNrhl2h3yRZA3kdw1ZAa5eR1b9IW8sbXT6do2XoQZBs0ZD&appsecret_proof=52c788560d32a0449e15eb2ce1770c4df22f5f2eb91b9991590cf15993665ce3`);
       
-      if (senderData.profile_pic) {
-        profilePicUrl = senderData.profile_pic;
-      }
-      
-      console.log(`✅ Using enhanced profile data from PHP webhook for ${senderId}: ${realName}`);
-    } else {
-      // Fallback: Fetch from Facebook Graph API (old method)
-      try {
-        console.log(`No enhanced data found, fetching from Graph API for ${senderId}`);
-        const profileResponse = await fetch(`https://graph.facebook.com/v19.0/${senderId}?fields=first_name,last_name,profile_pic&access_token=EAAS5NB7sNgUBOZCY5TdtvZBY6uDsZAXoskHVO8twbrWvd0LFGZBrnw47b6noqBTfYFXcRsz4crn8V1RZCfZART34PLqdwvAPZAOaw7StAiM6mWhl7AmaY99nkn2WwjXdEUNvZA5ncR3CEw63eQ3JphowuITNrhl2h3yRZA3kdw1ZAa5eR1b9IW8sbXT6do2XoQZBs0ZD&appsecret_proof=52c788560d32a0449e15eb2ce1770c4df22f5f2eb91b9991590cf15993665ce3`);
+      if (profileResponse.ok) {
+        const profileData = await profileResponse.json();
+        console.log(`📊 Graph API response for ${senderId}:`, JSON.stringify(profileData, null, 2));
         
-        if (profileResponse.ok) {
-          const profileData = await profileResponse.json();
-          if (profileData.first_name) {
-            realName = profileData.last_name 
-              ? `${profileData.first_name} ${profileData.last_name}`
-              : profileData.first_name;
-          }
-          if (profileData.profile_pic) {
-            profilePicUrl = profileData.profile_pic;
-          }
-          console.log(`Fetched real profile from Graph API for ${senderId}: ${realName}`);
+        if (profileData.first_name) {
+          realName = profileData.last_name 
+            ? `${profileData.first_name} ${profileData.last_name}`
+            : profileData.first_name;
         }
-      } catch (error) {
-        console.log(`Could not fetch profile for ${senderId}, using default name`);
+        if (profileData.profile_pic) {
+          profilePicUrl = profileData.profile_pic;
+        }
+        console.log(`✅ Successfully fetched profile from Graph API: ${realName}`);
+      } else {
+        const errorText = await profileResponse.text();
+        console.log(`❌ Graph API failed with status ${profileResponse.status}: ${errorText}`);
       }
+    } catch (error) {
+      console.log(`❌ Graph API error for ${senderId}:`, error);
     }
     
     if (!customer) {
