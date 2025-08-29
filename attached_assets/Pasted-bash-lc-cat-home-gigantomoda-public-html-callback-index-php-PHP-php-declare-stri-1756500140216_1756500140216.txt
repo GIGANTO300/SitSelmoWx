@@ -1,0 +1,231 @@
+bash -lc 'cat > /home/gigantomoda/public_html/callback/index.php <<'\''PHP'\'' 
+<?php
+declare(strict_types=1);
+
+/**
+ * Facebook Webhook (feed + messaging) – bezpečná verzia
+ * - GET: verifikácia (hub.mode, hub.verify_token, hub.challenge)
+ * - POST: validácia HMAC podpisu (X-Hub-Signature-256 / sha1 fallback), spracovanie a zápis do logov/CSV
+ * - forward na externý NEXUS webhook
+ */
+
+///////////////////// KONFIG /////////////////////
+$verifyToken   = "Misko300mib@";                  // tvoj verify token (ponechaný)
+$appSecret     = "2eeb77748671f9acfb83cb589467ea8b"; // App Secret (ideálne presunúť mimo public_html)
+$allowedPageId = "103642906029873";
+
+$outputDir = __DIR__ . "/webhook_output";
+$logFile   = $outputDir . "/webhook_debug.log";
+$csvMsg    = $outputDir . "/messenger_events.csv";
+$csvFeed   = $outputDir . "/feed_events.csv";
+
+$nexusWebhookUrl = "https://4369e372-ac7e-49d1-8ce0-0263d6e6d54f-00-3udi2kggt6lrv.kirk.replit.dev/api/facebook/webhook";
+//////////////////////////////////////////////////
+
+// --- util: bezpečný log ---
+function dbg(string $msg) {
+    global $logFile;
+    @file_put_contents($logFile, "[".date("Y-m-d H:i:s")."] ".$msg.PHP_EOL, FILE_APPEND);
+}
+
+// --- util: CSV zápis s hlavičkou a flock ---
+function write_csv_row(string $file, array $row): void {
+    $isNew = !file_exists($file);
+    $fh = @fopen($file, "ab");
+    if (!$fh) { dbg("CSV open fail: $file"); return; }
+    if (flock($fh, LOCK_EX)) {
+        if ($isNew) {
+            // ak je asociatívne pole → zapíš hlavičky
+            $keys = array_keys($row);
+            $isAssoc = $keys !== range(0, count($row)-1);
+            if ($isAssoc) fputcsv($fh, $keys);
+        }
+        // dáta
+        fputcsv($fh, array_values($row));
+        fflush($fh);
+        flock($fh, LOCK_UN);
+    }
+    fclose($fh);
+}
+
+// --- util: bezpečné čítanie tela ---
+function get_raw_body(): string {
+    $raw = file_get_contents("php://input");
+    return $raw === false ? "" : $raw;
+}
+
+// --- util: kontrola HMAC podpisu ---
+function valid_signature(string $raw, string $appSecret): bool {
+    // Preferuj sha256
+    $sig256 = $_SERVER["HTTP_X_HUB_SIGNATURE_256"] ?? "";
+    if ($sig256 && stripos($sig256, "sha256=") === 0) {
+        $hash = substr($sig256, 7);
+        $calc = hash_hmac("sha256", $raw, $appSecret);
+        return hash_equals($hash, $calc);
+    }
+    // Fallback sha1
+    $sig1 = $_SERVER["HTTP_X_HUB_SIGNATURE"] ?? "";
+    if ($sig1 && stripos($sig1, "sha1=") === 0) {
+        $hash = substr($sig1, 4);
+        $calc = hash_hmac("sha1", $raw, $appSecret);
+        return hash_equals($hash, $calc);
+    }
+    return false;
+}
+
+// --- helpery na URL profilu ---
+function profile_url(?string $id): ?string {
+    return $id ? "https://facebook.com/{$id}" : null;
+}
+function photo_url(?string $id): ?string {
+    return $id ? "https://graph.facebook.com/{$id}/picture?type=large" : null;
+}
+
+// Výstupný priečinok
+if (!is_dir($outputDir)) {
+    @mkdir($outputDir, 0775, true);
+}
+
+// ---------- GET: verify ----------
+if ($_SERVER["REQUEST_METHOD"] === "GET") {
+    $mode         = $_GET["hub_mode"] ?? $_GET["hub.mode"] ?? "";
+    $token        = $_GET["hub_verify_token"] ?? $_GET["hub.verify_token"] ?? "";
+    $challenge    = $_GET["hub_challenge"] ?? $_GET["hub.challenge"] ?? "";
+
+    if ($mode === "subscribe" && hash_equals($token, $verifyToken)) {
+        echo $challenge;
+        exit;
+    }
+    http_response_code(403);
+    exit("Neplatný verify token alebo mode.");
+}
+
+// ---------- POST: events ----------
+if ($_SERVER["REQUEST_METHOD"] !== "POST") {
+    http_response_code(405);
+    dbg("Method not allowed: ".$_SERVER["REQUEST_METHOD"]);
+    exit("Method Not Allowed");
+}
+
+$raw = get_raw_body();
+dbg("=== NEW EVENT ===");
+dbg("Raw len=".strlen($raw));
+
+// Validácia podpisu
+if (!valid_signature($raw, $appSecret)) {
+    dbg("INVALID SIGNATURE");
+    http_response_code(403);
+    exit("Forbidden");
+}
+
+// JSON decode
+$payload = json_decode($raw, true);
+if (!is_array($payload)) {
+    dbg("JSON decode fail");
+    http_response_code(400);
+    exit("Bad Request");
+}
+
+$entries = $payload["entry"] ?? [];
+if (!is_array($entries)) $entries = [];
+
+foreach ($entries as $entry) {
+    $entryPageId = (string)($entry["id"] ?? "");
+    if ($allowedPageId && $entryPageId !== $allowedPageId) {
+        dbg("Skipped page {$entryPageId} (not allowed)");
+        continue;
+    }
+
+    // --- messaging ---
+    if (isset($entry["messaging"]) && is_array($entry["messaging"])) {
+        foreach ($entry["messaging"] as $msg) {
+            $senderId    = $msg["sender"]["id"]    ?? "unknown";
+            $recipientId = $msg["recipient"]["id"] ?? "unknown";
+            $timestamp   = $msg["timestamp"]       ?? time();
+
+            $text = "";
+            if (isset($msg["message"]["text"])) {
+                $text = (string)$msg["message"]["text"];
+            } elseif (isset($msg["postback"]["title"])) {
+                $text = "[POSTBACK] ".(string)$msg["postback"]["title"];
+            }
+
+            dbg("MSG $senderId -> $recipientId : ".substr($text,0,200));
+
+            write_csv_row($csvMsg, [
+                "event_time"   => date("Y-m-d H:i:s"),
+                "sender_id"    => (string)$senderId,
+                "recipient_id" => (string)$recipientId,
+                "message"      => (string)$text,
+                "message_id"   => (string)($msg["message"]["mid"] ?? ""),
+                "timestamp"    => (string)$timestamp,
+            ]);
+        }
+    }
+
+    // --- feed changes ---
+    if (isset($entry["changes"]) && is_array($entry["changes"])) {
+        foreach ($entry["changes"] as $change) {
+            $val = $change["value"] ?? [];
+            if (!is_array($val)) $val = [];
+
+            $postType    = (string)($val["item"] ?? "unknown");
+            $postId      = (string)($val["post_id"] ?? ($val["comment_id"] ?? ($val["parent_id"] ?? "unknown")));
+            $createdTime = isset($val["created_time"]) && is_numeric($val["created_time"])
+                ? date("Y-m-d H:i:s", (int)$val["created_time"]) : "unknown";
+            $message     = (string)($val["message"] ?? ($val["post"] ?? ""));
+            $fromName    = (string)($val["from"]["name"] ?? "Unknown");
+            $fromId      = (string)($val["from"]["id"]   ?? "Unknown");
+
+            dbg("FEED $postType from {$fromName} (id:$fromId) : ".substr($message,0,200));
+
+            write_csv_row($csvFeed, [
+                "event_time"          => date("Y-m-d H:i:s"),
+                "page_id"             => $entryPageId,
+                "post_type"           => $postType,
+                "post_id"             => $postId,
+                "created_time"        => $createdTime,
+                "message"             => $message,
+                "from_name"           => $fromName,
+                "from_id"             => $fromId,
+                "profile_url"         => (string)profile_url($fromId),
+                "profile_picture_url" => (string)photo_url($fromId),
+            ]);
+        }
+    }
+}
+
+// ---------- forward na NEXUS ----------
+try {
+    $ch = curl_init($nexusWebhookUrl);
+    curl_setopt($ch, CURLOPT_POST, true);
+    curl_setopt($ch, CURLOPT_POSTFIELDS, $raw);
+    curl_setopt($ch, CURLOPT_HTTPHEADER, [
+        "Content-Type: application/json",
+        "User-Agent: FacebookWebhook/1.0"
+    ]);
+    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+    curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 5);
+    curl_setopt($ch, CURLOPT_TIMEOUT, 10);
+    // Bezpečnejšie ponechať verifikáciu zapnutú:
+    curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
+    curl_setopt($ch, CURLOPT_FOLLOWLOCATION, true);
+
+    $nexusResponse = curl_exec($ch);
+    $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+
+    if ($nexusResponse === false) {
+        dbg("NEXUS CURL error: ".curl_error($ch));
+    } else {
+        dbg("NEXUS HTTP $httpCode - ".substr((string)$nexusResponse,0,500));
+    }
+    curl_close($ch);
+} catch (Throwable $e) {
+    dbg("NEXUS exception: ".$e->getMessage());
+}
+
+// Hotovo
+dbg("OK EVENT_PROCESSED");
+http_response_code(200);
+echo "EVENT_PROCESSED";
+PHP'
