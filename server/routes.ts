@@ -808,6 +808,100 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Facebook Pages API endpoints
+  // Messenger/Conversations API endpoints
+  app.get('/api/conversations', isAuthenticated, tenantContext, async (req, res) => {
+    try {
+      const tenantId = req.tenantId || 'test-super-admin';
+      const conversations = await storage.getConversations(tenantId);
+      res.json(conversations);
+    } catch (error) {
+      console.error('Error fetching conversations:', error);
+      res.status(500).json({ message: 'Failed to fetch conversations' });
+    }
+  });
+
+  app.get('/api/conversations/:customerId/messages', isAuthenticated, tenantContext, async (req, res) => {
+    try {
+      const { customerId } = req.params;
+      const tenantId = req.tenantId || 'test-super-admin';
+      const limit = parseInt(req.query.limit as string) || 50;
+      
+      const messages = await storage.getConversationHistory(customerId, tenantId, limit);
+      res.json(messages.reverse()); // Reverse to show oldest first
+    } catch (error) {
+      console.error('Error fetching conversation history:', error);
+      res.status(500).json({ message: 'Failed to fetch messages' });
+    }
+  });
+
+  app.post('/api/conversations/:customerId/messages', isAuthenticated, tenantContext, async (req, res) => {
+    try {
+      const { customerId } = req.params;
+      const { content } = req.body;
+      const tenantId = req.tenantId || 'test-super-admin';
+      
+      if (!content) {
+        return res.status(400).json({ message: 'Message content is required' });
+      }
+
+      // Get customer info
+      const customer = await storage.getCustomer(customerId, tenantId);
+      if (!customer || !customer.psid) {
+        return res.status(404).json({ message: 'Customer not found or no PSID' });
+      }
+
+      // Get Facebook API settings and page settings
+      const apiSettings = await storage.getFacebookApiSettings();
+      const pageSettings = await storage.getFacebookPages(tenantId);
+      const pageToken = pageSettings.find(p => p.pageId === '103642906029873')?.accessToken;
+      
+      if (!apiSettings || !pageToken) {
+        return res.status(500).json({ message: 'Facebook API not configured' });
+      }
+
+      // Send message via Facebook API
+      const messageResponse = await fetch('https://graph.facebook.com/v19.0/me/messages', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          recipient: { id: customer.psid },
+          message: { text: content },
+          access_token: pageToken,
+          appsecret_proof: apiSettings.appsecretProof
+        })
+      });
+
+      if (!messageResponse.ok) {
+        const error = await messageResponse.json();
+        console.error('Facebook API error:', error);
+        return res.status(500).json({ message: 'Failed to send message via Facebook' });
+      }
+
+      // Store message in database
+      const message = await storage.sendMessageToCustomer(customerId, content, tenantId);
+      
+      res.json({ message: 'Message sent successfully', data: message });
+    } catch (error) {
+      console.error('Error sending message:', error);
+      res.status(500).json({ message: 'Failed to send message' });
+    }
+  });
+
+  app.put('/api/conversations/:customerId/read', isAuthenticated, tenantContext, async (req, res) => {
+    try {
+      const { customerId } = req.params;
+      const tenantId = req.tenantId || 'test-super-admin';
+      
+      await storage.markConversationAsRead(customerId, tenantId);
+      res.json({ message: 'Conversation marked as read' });
+    } catch (error) {
+      console.error('Error marking conversation as read:', error);
+      res.status(500).json({ message: 'Failed to mark conversation as read' });
+    }
+  });
+
   app.get('/api/facebook/pages', isAuthenticated, tenantContext, async (req, res) => {
     try {
       // Super admin can specify tenantId via query param or get all pages

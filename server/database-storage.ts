@@ -538,6 +538,74 @@ export class DatabaseStorage implements IStorage {
     return message;
   }
 
+  // Conversation methods for messenger interface
+  async getConversations(tenantId: string): Promise<any[]> {
+    const conversationsQuery = await db
+      .select({
+        customerId: messages.customerId,
+        customerName: customers.name,
+        customerPsid: customers.psid,
+        profilePicUrl: customers.profilePicUrl,
+        platform: messages.platform,
+        lastMessage: messages.content,
+        lastMessageTime: messages.createdAt,
+        unreadCount: sql<number>`cast(count(case when messages.is_read = false and messages.is_from_customer = true then 1 end) as int)`,
+        totalMessages: sql<number>`cast(count(*) as int)`
+      })
+      .from(messages)
+      .innerJoin(customers, eq(messages.customerId, customers.id))
+      .where(eq(messages.tenantId, tenantId))
+      .groupBy(messages.customerId, customers.name, customers.psid, customers.profilePicUrl, messages.platform)
+      .orderBy(desc(sql`max(messages.created_at)`));
+    
+    return conversationsQuery;
+  }
+
+  async getConversationHistory(customerId: string, tenantId: string, limit: number = 50): Promise<Message[]> {
+    return await db
+      .select()
+      .from(messages)
+      .where(and(
+        eq(messages.customerId, customerId), 
+        eq(messages.tenantId, tenantId)
+      ))
+      .orderBy(desc(messages.createdAt))
+      .limit(limit);
+  }
+
+  async markConversationAsRead(customerId: string, tenantId: string): Promise<void> {
+    await db
+      .update(messages)
+      .set({ isRead: true })
+      .where(and(
+        eq(messages.customerId, customerId),
+        eq(messages.tenantId, tenantId),
+        eq(messages.isFromCustomer, true),
+        eq(messages.isRead, false)
+      ));
+  }
+
+  async sendMessageToCustomer(customerId: string, content: string, tenantId: string): Promise<Message> {
+    const customer = await this.getCustomer(customerId, tenantId);
+    if (!customer?.psid) {
+      throw new Error('Customer PSID not found');
+    }
+
+    // Create message record first
+    const messageData = {
+      tenantId,
+      customerId,
+      content,
+      platform: 'messenger' as const,
+      isFromCustomer: false,
+      isRead: true,
+      conversationId: `messenger_${customer.psid}`
+    };
+
+    const [message] = await db.insert(messages).values(messageData).returning();
+    return message;
+  }
+
   // Facebook Posts (tenant-isolated)
   async getFacebookPosts(tenantId: string): Promise<FacebookPost[]> {
     return await db.select().from(facebookPosts).where(eq(facebookPosts.tenantId, tenantId)).orderBy(desc(facebookPosts.createdAt));
@@ -908,6 +976,13 @@ export class DatabaseStorage implements IStorage {
       .values(event)
       .returning();
     return liveEvent;
+  }
+
+  // Facebook Conversations API integration
+  async syncConversationsFromFacebook(tenantId: string, pageId: string): Promise<void> {
+    // This will be called to sync conversations from Facebook API
+    // Implementation will fetch conversations using Facebook API and store them
+    console.log(`Syncing conversations for tenant ${tenantId}, page ${pageId}`);
   }
 }
 

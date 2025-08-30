@@ -18,79 +18,71 @@ export default function Messages() {
   const [newMessage, setNewMessage] = useState("");
   const { toast } = useToast();
 
-  const { data: messages = [], isLoading } = useQuery<Message[]>({
-    queryKey: ["/api/messages"],
+  // Get conversations (grouped by customer)
+  const { data: conversations = [], isLoading } = useQuery<any[]>({
+    queryKey: ["/api/conversations"],
   });
 
-  const { data: customers = [] } = useQuery<Customer[]>({
-    queryKey: ["/api/customers"],
-  });
-
-  const { data: unreadMessages = [] } = useQuery<Message[]>({
-    queryKey: ["/api/messages/unread"],
+  // Get conversation history for selected customer
+  const { data: conversationMessages = [] } = useQuery<Message[]>({
+    queryKey: ["/api/conversations", selectedCustomerId, "messages"],
+    enabled: !!selectedCustomerId,
   });
 
   const sendMessageMutation = useMutation({
-    mutationFn: async (data: { customerId: string; content: string; platform: string }) => {
-      const response = await apiRequest("POST", "/api/messages", {
-        ...data,
-        isFromCustomer: false,
+    mutationFn: async (data: { customerId: string; content: string }) => {
+      const response = await apiRequest("POST", `/api/conversations/${data.customerId}/messages`, {
+        content: data.content,
       });
       return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/messages"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/conversations"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/conversations", selectedCustomerId, "messages"] });
       setNewMessage("");
       toast({
         title: "Success",
         description: "Message sent successfully",
       });
     },
-    onError: () => {
+    onError: (error: any) => {
       toast({
         title: "Error",
-        description: "Failed to send message",
+        description: error.message || "Failed to send message",
         variant: "destructive",
       });
     },
   });
 
-  const markAsReadMutation = useMutation({
-    mutationFn: async (messageId: string) => {
-      const response = await apiRequest("PUT", `/api/messages/${messageId}/read`);
+  const markConversationAsReadMutation = useMutation({
+    mutationFn: async (customerId: string) => {
+      const response = await apiRequest("PUT", `/api/conversations/${customerId}/read`);
       return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/messages"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/messages/unread"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/conversations"] });
     },
   });
 
-  const customersWithMessages = customers.filter(customer =>
-    messages.some(message => message.customerId === customer.id)
-  );
-
-  const selectedCustomer = selectedCustomerId 
-    ? customers.find(c => c.id === selectedCustomerId)
+  const selectedConversation = selectedCustomerId 
+    ? conversations.find(c => c.customerId === selectedCustomerId)
     : null;
 
-  const customerMessages = selectedCustomerId
-    ? messages.filter(message => message.customerId === selectedCustomerId)
-        .sort((a, b) => new Date(a.createdAt!).getTime() - new Date(b.createdAt!).getTime())
-    : [];
+  const customerMessages = conversationMessages || [];
 
   const handleSendMessage = () => {
-    if (!selectedCustomer || !newMessage.trim()) return;
+    if (!selectedCustomerId || !newMessage.trim()) return;
     
     sendMessageMutation.mutate({
-      customerId: selectedCustomer.id,
+      customerId: selectedCustomerId,
       content: newMessage.trim(),
-      platform: selectedCustomer.platform || "direct",
     });
   };
 
-  const getUnreadCount = (customerId: string) => {
-    return unreadMessages.filter(msg => msg.customerId === customerId && msg.isFromCustomer).length;
+  const handleSelectConversation = (customerId: string) => {
+    setSelectedCustomerId(customerId);
+    // Mark conversation as read when opened
+    markConversationAsReadMutation.mutate(customerId);
   };
 
   return (
@@ -106,9 +98,9 @@ export default function Messages() {
                 <CardTitle className="flex items-center space-x-2">
                   <MessageCircle className="h-5 w-5" />
                   <span>Conversations</span>
-                  {unreadMessages.length > 0 && (
+                  {conversations.some(c => c.unreadCount > 0) && (
                     <Badge variant="destructive" data-testid="badge-unread-count">
-                      {unreadMessages.length}
+                      {conversations.reduce((sum, c) => sum + (c.unreadCount || 0), 0)}
                     </Badge>
                   )}
                 </CardTitle>
@@ -116,50 +108,52 @@ export default function Messages() {
               <CardContent className="p-0">
                 {isLoading ? (
                   <div className="text-center py-8">Loading conversations...</div>
-                ) : customersWithMessages.length === 0 ? (
+                ) : conversations.length === 0 ? (
                   <div className="text-center py-8 text-muted-foreground">
                     No conversations found. Messages will appear here when customers contact you.
                   </div>
                 ) : (
                   <div className="space-y-1">
-                    {customersWithMessages.map((customer) => {
-                      const unreadCount = getUnreadCount(customer.id);
-                      const isSelected = selectedCustomerId === customer.id;
+                    {conversations.map((conversation) => {
+                      const isSelected = selectedCustomerId === conversation.customerId;
                       
                       return (
                         <div
-                          key={customer.id}
+                          key={conversation.customerId}
                           className={`p-4 cursor-pointer border-b hover:bg-muted transition-colors ${
                             isSelected ? "bg-accent" : ""
                           }`}
-                          onClick={() => setSelectedCustomerId(customer.id)}
-                          data-testid={`customer-conversation-${customer.id}`}
+                          onClick={() => handleSelectConversation(conversation.customerId)}
+                          data-testid={`customer-conversation-${conversation.customerId}`}
                         >
                           <div className="flex items-center space-x-3">
                             <Avatar className="h-10 w-10">
                               <AvatarFallback>
-                                {customer.name.split(' ').map(n => n[0]).join('').toUpperCase()}
+                                {conversation.customerName.split(' ').map(n => n[0]).join('').toUpperCase()}
                               </AvatarFallback>
                             </Avatar>
                             <div className="flex-1 min-w-0">
                               <div className="flex items-center justify-between">
-                                <p className="font-medium truncate" data-testid={`text-customer-name-${customer.id}`}>
-                                  {customer.name}
+                                <p className="font-medium truncate" data-testid={`text-customer-name-${conversation.customerId}`}>
+                                  {conversation.customerName}
                                 </p>
-                                {unreadCount > 0 && (
-                                  <Badge variant="destructive" className="text-xs" data-testid={`badge-unread-${customer.id}`}>
-                                    {unreadCount}
+                                {conversation.unreadCount > 0 && (
+                                  <Badge variant="destructive" className="text-xs" data-testid={`badge-unread-${conversation.customerId}`}>
+                                    {conversation.unreadCount}
                                   </Badge>
                                 )}
                               </div>
                               <div className="flex items-center space-x-2">
                                 <Badge variant="outline" className="text-xs">
-                                  {customer.platform}
+                                  {conversation.platform}
                                 </Badge>
                                 <p className="text-sm text-muted-foreground truncate">
-                                  {customer.socialHandle}
+                                  {conversation.lastMessage}
                                 </p>
                               </div>
+                              <p className="text-xs text-muted-foreground mt-1">
+                                {conversation.lastMessageTime ? new Date(conversation.lastMessageTime).toLocaleString() : ''}
+                              </p>
                             </div>
                           </div>
                         </div>
@@ -174,19 +168,19 @@ export default function Messages() {
             <Card className="lg:col-span-2">
               <CardHeader>
                 <CardTitle>
-                  {selectedCustomer ? (
+                  {selectedConversation ? (
                     <div className="flex items-center space-x-3">
                       <Avatar className="h-8 w-8">
                         <AvatarFallback>
-                          {selectedCustomer.name.split(' ').map(n => n[0]).join('').toUpperCase()}
+                          {selectedConversation.customerName.split(' ').map(n => n[0]).join('').toUpperCase()}
                         </AvatarFallback>
                       </Avatar>
                       <div>
                         <div className="font-medium" data-testid="text-selected-customer-name">
-                          {selectedCustomer.name}
+                          {selectedConversation.customerName}
                         </div>
                         <div className="text-sm text-muted-foreground" data-testid="text-selected-customer-platform">
-                          {selectedCustomer.platform} • {selectedCustomer.socialHandle}
+                          {selectedConversation.platform} • {selectedConversation.totalMessages} messages
                         </div>
                       </div>
                     </div>
@@ -196,7 +190,7 @@ export default function Messages() {
                 </CardTitle>
               </CardHeader>
               <CardContent className="p-0 flex flex-col h-full">
-                {selectedCustomer ? (
+                {selectedConversation ? (
                   <>
                     {/* Messages */}
                     <div className="flex-1 overflow-y-auto p-4 space-y-4" data-testid="messages-container">

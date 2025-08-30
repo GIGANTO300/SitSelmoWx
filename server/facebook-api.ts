@@ -295,8 +295,8 @@ export class FacebookGraphClient implements FacebookGraphAPI {
   }
 
   // Messages  
-  async sendMessage(recipientId: string, message: string, pageId: string): Promise<{ message_id: string }> {
-    const accessToken = await this.getPageAccessToken(pageId);
+  async sendMessage(recipientId: string, message: string, pageId: string, tenantId: string = 'test-super-admin'): Promise<{ message_id: string }> {
+    const accessToken = await this.getPageAccessToken(pageId, tenantId);
     
     const data = {
       recipient: { id: recipientId },
@@ -311,13 +311,28 @@ export class FacebookGraphClient implements FacebookGraphAPI {
     });
   }
 
-  async getConversations(pageId: string): Promise<FacebookConversation[]> {
-    const accessToken = await this.getPageAccessToken(pageId);
+  async getConversations(pageId: string, tenantId: string = 'test-super-admin'): Promise<FacebookConversation[]> {
+    const accessToken = await this.getPageAccessToken(pageId, tenantId);
     
     const response = await this.makeRequest(`/${pageId}/conversations`, {
       accessToken,
       params: {
         fields: 'participants,updated_time,message_count',
+        limit: '50'
+      },
+    });
+
+    return response.data || [];
+  }
+
+  async getConversationHistory(conversationId: string, pageId: string, tenantId: string = 'test-super-admin'): Promise<FacebookMessage[]> {
+    const accessToken = await this.getPageAccessToken(pageId, tenantId);
+    
+    const response = await this.makeRequest(`/${conversationId}/messages`, {
+      accessToken,
+      params: {
+        fields: 'id,message,created_time,from,to,attachments',
+        limit: '50'
       },
     });
 

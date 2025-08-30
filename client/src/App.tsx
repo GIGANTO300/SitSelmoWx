@@ -7,6 +7,13 @@ import { useAuth } from "@/hooks/useAuth";
 import NotFound from "@/pages/not-found";
 import Landing from "@/pages/landing";
 import Home from "@/pages/home";
+import Products from "@/pages/products";
+import Orders from "@/pages/orders";
+import Customers from "@/pages/customers";
+import LiveStreams from "@/pages/live-streams";
+import Messages from "@/pages/messages";
+import Settings from "@/pages/settings";
+import FacebookApiSettings from "@/pages/facebook-api-settings";
 
 function Router() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -18,14 +25,13 @@ function Router() {
       ) : (
         <>
           <Route path="/" component={Home} />
-          <Route path="/products" component={Home} />
-          <Route path="/orders" component={Home} />
-          <Route path="/customers" component={Home} />
-          <Route path="/live-streams" component={Home} />
-          <Route path="/messages" component={Home} />
-          <Route path="/settings" component={Home} />
-          <Route path="/admin/tenants" component={Home} />
-          <Route path="/admin/facebook" component={Home} />
+          <Route path="/products" component={Products} />
+          <Route path="/orders" component={Orders} />
+          <Route path="/customers" component={Customers} />
+          <Route path="/live-streams" component={LiveStreams} />
+          <Route path="/messages" component={Messages} />
+          <Route path="/settings" component={Settings} />
+          <Route path="/admin/facebook" component={FacebookApiSettings} />
         </>
       )}
       <Route component={NotFound} />
