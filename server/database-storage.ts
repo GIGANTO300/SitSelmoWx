@@ -552,7 +552,7 @@ export class DatabaseStorage implements IStorage {
         lastMessage: sql<string>`(
           SELECT content FROM messages m2 
           WHERE m2.customer_id = messages.customer_id 
-          AND m2.tenant_id = messages.tenant_id
+          AND m2.tenant_id = '${tenantId}'
           ORDER BY m2.created_at DESC 
           LIMIT 1
         )`,
