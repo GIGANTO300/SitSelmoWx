@@ -459,7 +459,7 @@ export default function FacebookApiSettings() {
                 </div>
               </div>
               <div>
-                <Label>Access Token</Label>
+                <Label>Page Access Token</Label>
                 <div className="p-3 bg-gray-50 rounded border" data-testid="text-access-token">
                   {settings?.accessToken ? "••••••••••••••••" : "Nie je nastavené"}
                 </div>
@@ -537,18 +537,17 @@ export default function FacebookApiSettings() {
                   name="accessToken"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Access Token (voliteľné)</FormLabel>
+                      <FormLabel>Page Access Token (voliteľné)</FormLabel>
                       <FormControl>
                         <Input 
                           {...field} 
                           type="password"
-                          placeholder="Zadajte Page Access Token alebo User Access Token"
+                          placeholder="Zadajte Facebook Page Access Token"
                           data-testid="input-access-token"
                         />
                       </FormControl>
                       <p className="text-xs text-muted-foreground mt-1">
-                        💡 <strong>Page Access Token:</strong> Pre správu konkrétnej Facebook stránky<br/>
-                        💡 <strong>User Access Token:</strong> Pre prístup k používateľským údajom<br/>
+                        💡 <strong>Page Access Token:</strong> Pre správu konkrétnej Facebook stránky a Messenger<br/>
                         ⚠️ Ak nie je zadané, použije sa App Access Token ({form.getValues('appId')}|***)
                       </p>
                       <FormMessage />
