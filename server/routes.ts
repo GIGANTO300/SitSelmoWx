@@ -850,33 +850,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: 'Customer not found or no PSID' });
       }
 
-      // Get Facebook API settings and page settings
-      const apiSettings = await storage.getFacebookApiSettings();
-      const pageSettings = await storage.getFacebookPages(tenantId);
-      const pageToken = pageSettings.find(p => p.pageId === '103642906029873')?.accessToken;
-      
-      if (!apiSettings || !pageToken) {
-        return res.status(500).json({ message: 'Facebook API not configured' });
-      }
-
-      // Send message via Facebook API
-      const messageResponse = await fetch('https://graph.facebook.com/v19.0/me/messages', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          recipient: { id: customer.psid },
-          message: { text: content },
-          access_token: pageToken,
-          appsecret_proof: apiSettings.appsecretProof
-        })
-      });
-
-      if (!messageResponse.ok) {
-        const error = await messageResponse.json();
-        console.error('Facebook API error:', error);
-        return res.status(500).json({ message: 'Failed to send message via Facebook' });
+      // Send message via Facebook API using our official implementation
+      try {
+        const fbResponse = await facebookAPI.sendMessage(customer.psid, content, '103642906029873', tenantId);
+        console.log('Facebook message sent successfully:', fbResponse.message_id);
+      } catch (apiError) {
+        console.error('Facebook API error:', apiError);
+        return res.status(500).json({ message: 'Failed to send message via Facebook API' });
       }
 
       // Store message in database

@@ -298,17 +298,30 @@ export class FacebookGraphClient implements FacebookGraphAPI {
   async sendMessage(recipientId: string, message: string, pageId: string, tenantId: string = 'test-super-admin'): Promise<{ message_id: string }> {
     const accessToken = await this.getPageAccessToken(pageId, tenantId);
     
-    const data = {
-      recipient: { id: recipientId },
-      message: { text: message },
-      messaging_type: 'RESPONSE',
-    };
+    // Oficiálny Facebook API formát podľa dokumentácie
+    const requestUrl = `https://graph.facebook.com/v19.0/${pageId}/messages`;
+    
+    const formData = new URLSearchParams();
+    formData.append('recipient', JSON.stringify({ id: recipientId }));
+    formData.append('messaging_type', 'RESPONSE');
+    formData.append('message', JSON.stringify({ text: message }));
+    formData.append('access_token', accessToken);
 
-    return await this.makeRequest(`/${pageId}/messages`, {
+    const response = await fetch(requestUrl, {
       method: 'POST',
-      accessToken,
-      data,
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
+      body: formData,
     });
+
+    if (!response.ok) {
+      const error = await response.json();
+      console.error('Facebook Send API error:', error);
+      throw new Error(`Facebook API error: ${error.error?.message || 'Unknown error'}`);
+    }
+
+    return await response.json();
   }
 
   async getConversations(pageId: string, tenantId: string = 'test-super-admin'): Promise<FacebookConversation[]> {
