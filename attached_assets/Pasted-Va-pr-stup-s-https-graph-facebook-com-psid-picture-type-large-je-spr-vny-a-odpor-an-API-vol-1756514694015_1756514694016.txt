@@ -1,0 +1,142 @@
+Vaš prístup s https://graph.facebook.com/${psid}/picture?type=large je správny a odporúčaný. API volanie na /${psid}?fields=profile_pic zlyháva kvôli obmedzené dostupnosti osobných údajov Messenger užívateľov.
+Prečo základné API zlyhá
+Facebook obmedzuje prístup k Messenger PSID osobným údajom z privacy dôvodov:
+
+PSID (Page-Scoped ID) je špecifické pre vašu stránku
+Messenger užívatelia môžu byť "skrytí" pred Graph API
+pages_messaging permission neposkytuje plný prístup k profilu
+Len aktívni chat participants majú dostupné základné údaje
+
+Správne riešenie pre profilové fotky
+1. Primárny prístup - Public Picture API
+javascriptconst getProfilePicUrl = (psid) => {
+  return `https://graph.facebook.com/v23.0/${psid}/picture?type=large`;
+};
+
+// Alternatívne veľkosti:
+// ?type=small (50x50)
+// ?type=normal (100x100) 
+// ?type=large (200x200)
+// ?type=square (50x50 orezané)
+2. Fallback mechanizmus pre webhook
+javascript// V webhook handleri
+const processMessengerEvent = async (messageEvent) => {
+  const psid = messageEvent.sender.id;
+  
+  // Pokus o základné údaje (často zlyháva)
+  let userData = { id: psid, name: `Messenger User ${psid.slice(-4)}` };
+  
+  try {
+    const response = await fetch(
+      `https://graph.facebook.com/v23.0/${psid}?fields=first_name,last_name&access_token=${PAGE_ACCESS_TOKEN}&appsecret_proof=${appSecretProof}`
+    );
+    
+    if (response.ok) {
+      const data = await response.json();
+      if (data.first_name || data.last_name) {
+        userData.name = `${data.first_name || ''} ${data.last_name || ''}`.trim();
+        userData.firstName = data.first_name;
+        userData.lastName = data.last_name;
+      }
+    }
+  } catch (error) {
+    console.log(`PSID profile fetch failed: ${psid}`);
+  }
+  
+  // Profilová fotka je vždy dostupná
+  userData.profilePicUrl = `https://graph.facebook.com/v23.0/${psid}/picture?type=large`;
+  
+  return userData;
+};
+3. Frontend implementácia
+jsxconst CustomerAvatar = ({ customer }) => {
+  const [imageError, setImageError] = useState(false);
+  
+  const profilePicUrl = customer.psid 
+    ? `https://graph.facebook.com/v23.0/${customer.psid}/picture?type=large`
+    : customer.profilePicUrl;
+    
+  return (
+    <div className="w-12 h-12 rounded-full overflow-hidden bg-gradient-to-br from-blue-400 to-purple-500">
+      {!imageError && profilePicUrl ? (
+        <img
+          src={profilePicUrl}
+          alt={customer.name}
+          className="w-full h-full object-cover"
+          onError={() => setImageError(true)}
+        />
+      ) : (
+        <div className="w-full h-full flex items-center justify-center text-white font-semibold">
+          {customer.name.charAt(0).toUpperCase()}
+        </div>
+      )}
+    </div>
+  );
+};
+Facebook Permissions
+Pre messenger integráciu potrebujete:
+Už schválené (Basic)
+
+pages_messaging - základná messenger komunikácia
+pages_manage_metadata - webhooks
+
+Nepotrebné pre fotky
+
+pages_show_list - nie je potrebné pre PSID fotky
+Špeciálne user permissions - fotky sú verejné cez Picture API
+
+Database schema optimalizácia
+sql-- Rozšírte customer tabuľku
+ALTER TABLE customers 
+ADD COLUMN psid VARCHAR(50),
+ADD COLUMN profile_pic_url TEXT,
+ADD COLUMN profile_pic_cached_at TIMESTAMP,
+ADD COLUMN first_name VARCHAR(100),
+ADD COLUMN last_name VARCHAR(100);
+
+-- Index pre rýchle vyhľadávanie
+CREATE INDEX idx_customers_psid ON customers(psid);
+Webhook optimalizácia
+javascriptconst upsertCustomer = async (psid, messageData) => {
+  const profilePicUrl = `https://graph.facebook.com/v23.0/${psid}/picture?type=large`;
+  
+  // Pokus o získanie mena (fallback ak zlyhá)
+  let firstName = null, lastName = null;
+  try {
+    const response = await graphApiCall(psid, 'first_name,last_name');
+    firstName = response.first_name;
+    lastName = response.last_name;
+  } catch (error) {
+    console.log(`Name fetch failed for PSID: ${psid}`);
+  }
+  
+  const customerData = {
+    psid,
+    name: firstName && lastName ? `${firstName} ${lastName}` : `Messenger User ${psid.slice(-4)}`,
+    first_name: firstName,
+    last_name: lastName,
+    profile_pic_url: profilePicUrl,
+    profile_pic_cached_at: new Date(),
+    platform: 'messenger',
+    is_active: true,
+    updated_at: new Date()
+  };
+  
+  // Upsert do databázy
+  await db.customers.upsert(customerData, { 
+    where: { psid },
+    update: ['name', 'first_name', 'last_name', 'updated_at'],
+    create: customerData
+  });
+};
+Cache stratégia
+javascript// Cache profilových fotiek (optional)
+const getCachedProfilePic = (psid) => {
+  const baseUrl = `https://graph.facebook.com/v23.0/${psid}/picture?type=large`;
+  
+  // Pridajte cache busting pre aktualizácie (quarterly)
+  const quarter = Math.floor((Date.now() / (1000 * 60 * 60 * 24 * 90)));
+  return `${baseUrl}&_cache=${quarter}`;
+};
+Záver
+Váš aktuálny prístup s /${psid}/picture je správny a production-ready. Facebook Picture API je verejné, nedeterministické na permissions a poskytuje konzistentnú kvalitu obrázkov. Pokračujte v tomto riešení a doplňte fallback mechanizmus pre mená užívateľov tam kde Graph API zlyháva.
