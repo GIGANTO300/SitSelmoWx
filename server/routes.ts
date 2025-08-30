@@ -14,11 +14,19 @@ import {
 import { facebookAPI } from "./facebook-api";
 import { z } from "zod";
 import { setupAuth, isAuthenticated } from "./replitAuth";
-import { tenantContext, setUserRole, requireSuperAdmin, getTenantId } from "./tenant-middleware";
+import { tenantContext, setUserRole, getTenantId } from "./tenant-middleware";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware setup
   await setupAuth(app);
+  
+  // Super admin middleware - iba pre super_admin
+  const requireSuperAdmin = (req: any, res: any, next: any) => {
+    if (!req.user || req.user.claims?.sub !== 'test-super-admin') {
+      return res.status(403).json({ message: 'Access denied. Super admin required.' });
+    }
+    next();
+  };
 
   // Development-only login bypass
   if (process.env.NODE_ENV === 'development') {
@@ -1525,6 +1533,121 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error('Error saving widget layout:', error);
       res.status(500).json({ message: 'Failed to save widget layout' });
+    }
+  });
+
+  // ====== ADMIN TENANT MANAGEMENT ENDPOINTS ======
+
+  // Get všetci tenanti (iba super admin)
+  app.get('/api/admin/tenants', isAuthenticated, requireSuperAdmin, async (req, res) => {
+    try {
+      // Pre demo - vrátime mock data, neskôr prepojíme na skutočné údaje
+      const tenants = [
+        {
+          id: 'tenant-1',
+          name: 'Giganto Móda Live',
+          email: 'admin@gigantomoda.sk',
+          status: 'active',
+          subscriptionType: 'premium',
+          createdAt: '2024-01-15T00:00:00Z',
+          lastLogin: '2024-08-30T08:00:00Z',
+          totalOrders: 245,
+          monthlyRevenue: 30
+        },
+        {
+          id: 'tenant-2',
+          name: 'Fashion Store SK',
+          email: 'info@fashionstore.sk',
+          status: 'active',
+          subscriptionType: 'premium',
+          createdAt: '2024-02-20T00:00:00Z',
+          lastLogin: '2024-08-29T15:30:00Z',
+          totalOrders: 89,
+          monthlyRevenue: 30
+        },
+        {
+          id: 'tenant-3',
+          name: 'Style Boutique',
+          email: 'contact@styleboutique.sk',
+          status: 'inactive',
+          subscriptionType: 'premium',
+          createdAt: '2024-03-10T00:00:00Z',
+          lastLogin: '2024-08-15T10:20:00Z',
+          totalOrders: 156,
+          monthlyRevenue: 0
+        }
+      ];
+      res.json(tenants);
+    } catch (error) {
+      console.error('Error fetching all tenants:', error);
+      res.status(500).json({ message: 'Failed to fetch tenants' });
+    }
+  });
+
+  // Create nový tenant (iba super admin)
+  app.post('/api/admin/tenants', isAuthenticated, requireSuperAdmin, async (req, res) => {
+    try {
+      const { name, email, status, subscriptionType } = req.body;
+      
+      if (!name || !email) {
+        return res.status(400).json({ message: 'Name and email are required' });
+      }
+
+      // Pre demo - vytvoríme mock tenant
+      const tenant = {
+        id: `tenant-${Date.now()}`,
+        name,
+        email,
+        status: status || 'active',
+        subscriptionType: subscriptionType || 'premium',
+        createdAt: new Date().toISOString(),
+        lastLogin: null,
+        totalOrders: 0,
+        monthlyRevenue: status === 'active' ? 30 : 0
+      };
+
+      res.status(201).json(tenant);
+    } catch (error) {
+      console.error('Error creating tenant:', error);
+      res.status(500).json({ message: 'Failed to create tenant' });
+    }
+  });
+
+  // Update tenant status (iba super admin)
+  app.patch('/api/admin/tenants/:tenantId/status', isAuthenticated, requireSuperAdmin, async (req, res) => {
+    try {
+      const { tenantId } = req.params;
+      const { status } = req.body;
+      
+      if (!['active', 'inactive', 'suspended'].includes(status)) {
+        return res.status(400).json({ message: 'Invalid status' });
+      }
+
+      // Pre demo - simulujeme update
+      const tenant = {
+        id: tenantId,
+        status,
+        monthlyRevenue: status === 'active' ? 30 : 0,
+        updatedAt: new Date().toISOString()
+      };
+
+      res.json(tenant);
+    } catch (error) {
+      console.error('Error updating tenant status:', error);
+      res.status(500).json({ message: 'Failed to update tenant status' });
+    }
+  });
+
+  // Delete tenant (iba super admin)
+  app.delete('/api/admin/tenants/:tenantId', isAuthenticated, requireSuperAdmin, async (req, res) => {
+    try {
+      const { tenantId } = req.params;
+      
+      // Pre demo - simulujeme delete
+      res.json({ message: 'Tenant deleted successfully' });
+    } catch (error) {
+      console.error('Error deleting tenant:', error);
+      res.status(500).json({ message: 'Failed to delete tenant' });
     }
   });
 

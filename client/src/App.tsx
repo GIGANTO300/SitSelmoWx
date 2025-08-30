@@ -14,6 +14,7 @@ import LiveStreams from "@/pages/live-streams";
 import Messages from "@/pages/messages";
 import Settings from "@/pages/settings";
 import FacebookApiSettings from "@/pages/facebook-api-settings";
+import AdminTenants from "@/pages/admin-tenants";
 
 function Router() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -32,6 +33,7 @@ function Router() {
           <Route path="/messages" component={Messages} />
           <Route path="/settings" component={Settings} />
           <Route path="/admin/facebook" component={FacebookApiSettings} />
+          <Route path="/admin/tenants" component={AdminTenants} />
         </>
       )}
       <Route component={NotFound} />
