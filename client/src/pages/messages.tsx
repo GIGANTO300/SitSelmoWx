@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import Sidebar from "@/components/layout/sidebar";
@@ -11,66 +11,81 @@ import { Textarea } from "@/components/ui/textarea";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Separator } from "@/components/ui/separator";
 import type { Message, Customer } from "@shared/schema";
-import { MessageCircle, Send, Facebook, Instagram, Paperclip, Image, CheckCheck, Check, Clock } from "lucide-react";
+import { MessageCircle, Send, Facebook, Instagram, Paperclip, Image, CheckCheck, Check, Clock, Phone, VideoIcon, MoreVertical, Search, Smile } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
-export default function Messages() {
+export default function MessagesPage() {
+  const { toast } = useToast();
   const [selectedCustomerId, setSelectedCustomerId] = useState<string | null>(null);
   const [newMessage, setNewMessage] = useState("");
   const [selectedPage, setSelectedPage] = useState<string>("");
   const [messageType, setMessageType] = useState<'text' | 'image' | 'template'>('text');
   const [showAttachments, setShowAttachments] = useState(false);
-  const { toast } = useToast();
 
-  // Get conversations (grouped by customer)
-  const { data: conversations = [], isLoading } = useQuery<any[]>({
+  // Auto-scroll to bottom when new messages arrive
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, []);
+
+  // Fetch conversations with customer info
+  const { data: conversations = [], isLoading } = useQuery({
     queryKey: ["/api/conversations"],
+    refetchInterval: 5000, // Auto-refresh every 5 seconds
   });
 
-  // Get available Facebook pages and Instagram accounts
-  const { data: pages = [] } = useQuery<any[]>({
+  // Fetch messages for selected conversation
+  const { data: conversationMessages = [] } = useQuery({
+    queryKey: ["/api/conversations", selectedCustomerId, "messages"],
+    enabled: !!selectedCustomerId,
+    refetchInterval: 2000, // Auto-refresh every 2 seconds when conversation is open
+  });
+
+  // Fetch Facebook pages
+  const { data: pages = [] } = useQuery({
     queryKey: ["/api/facebook/pages"],
   });
 
-  const { data: instagramAccounts = [] } = useQuery<any[]>({
+  // Fetch Instagram accounts (if any)
+  const { data: instagramAccounts = [] } = useQuery({
     queryKey: ["/api/instagram/accounts"],
   });
 
-  // Get conversation history for selected customer
-  const { data: conversationMessages = [] } = useQuery<Message[]>({
-    queryKey: ["/api/conversations", selectedCustomerId, "messages"],
-    enabled: !!selectedCustomerId,
-  });
-
+  // Send message mutation
   const sendMessageMutation = useMutation({
-    mutationFn: async (data: { customerId: string; content: string; platform?: string; pageId?: string; messageType?: string }) => {
-      const response = await apiRequest("POST", `/api/conversations/${data.customerId}/messages`, {
-        content: data.content,
-        platform: data.platform || 'facebook',
-        pageId: data.pageId || selectedPage,
-        messageType: data.messageType || messageType,
-      });
+    mutationFn: async (data: {
+      customerId: string;
+      content: string;
+      platform: string;
+      pageId: string;
+      messageType: string;
+    }) => {
+      const response = await apiRequest("POST", "/api/messages/send", data);
       return response.json();
     },
     onSuccess: () => {
+      setNewMessage("");
       queryClient.invalidateQueries({ queryKey: ["/api/conversations"] });
       queryClient.invalidateQueries({ queryKey: ["/api/conversations", selectedCustomerId, "messages"] });
-      setNewMessage("");
       toast({
-        title: "Success",
-        description: "Message sent successfully",
+        title: "Správa odoslaná",
+        description: "Správa bola úspešne odoslaná zákazníkovi",
       });
     },
     onError: (error: any) => {
       toast({
-        title: "Error",
-        description: error.message || "Failed to send message",
+        title: "Chyba pri odosielaní",
+        description: error.message || "Nepodarilo sa odoslať správu",
         variant: "destructive",
       });
     },
   });
 
+  // Mark conversation as read
   const markConversationAsReadMutation = useMutation({
     mutationFn: async (customerId: string) => {
       const response = await apiRequest("PUT", `/api/conversations/${customerId}/read`);
@@ -82,7 +97,7 @@ export default function Messages() {
   });
 
   const selectedConversation = selectedCustomerId 
-    ? conversations.find(c => c.customerId === selectedCustomerId)
+    ? conversations.find((c: any) => c.customerId === selectedCustomerId)
     : null;
 
   const customerMessages = conversationMessages || [];
@@ -113,142 +128,134 @@ export default function Messages() {
     markConversationAsReadMutation.mutate(customerId);
   };
 
+  // Auto-scroll when messages change
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [conversationMessages]);
+
   return (
     <div className="min-h-screen flex">
       <Sidebar />
-      <main className="flex-1 overflow-auto">
+      <main className="flex-1 overflow-hidden">
         <Header />
-        <div className="p-6">
-          {/* Platform Selection Header */}
-          <div className="mb-6">
-            <Card>
-              <CardHeader className="pb-3">
-                <CardTitle className="text-lg">Facebook Messenger Platform</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium mb-2">Vyberte platformu:</label>
-                    <Select value={selectedPage} onValueChange={setSelectedPage}>
-                      <SelectTrigger data-testid="select-platform">
-                        <SelectValue placeholder="Vyberte Facebook stránku alebo Instagram účet" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {pages.map((page: any) => (
-                          <SelectItem key={`facebook-${page.id}`} value={`facebook-${page.id}`}>
-                            <div className="flex items-center space-x-2">
-                              <Facebook className="h-4 w-4 text-blue-600" />
-                              <span>{page.name}</span>
-                            </div>
-                          </SelectItem>
-                        ))}
-                        {instagramAccounts.map((account: any) => (
-                          <SelectItem key={`instagram-${account.id}`} value={`instagram-${account.id}`}>
-                            <div className="flex items-center space-x-2">
-                              <Instagram className="h-4 w-4 text-pink-600" />
-                              <span>{account.username}</span>
-                            </div>
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium mb-2">Typ správy:</label>
-                    <Select value={messageType} onValueChange={(value: 'text' | 'image' | 'template') => setMessageType(value)}>
-                      <SelectTrigger data-testid="select-message-type">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="text">Text</SelectItem>
-                        <SelectItem value="image">Obrázok</SelectItem>
-                        <SelectItem value="template">Štruktúrovaná správa</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="flex items-end">
-                    <Button
-                      variant="outline"
-                      onClick={() => setShowAttachments(!showAttachments)}
-                      data-testid="button-toggle-attachments"
-                    >
-                      <Paperclip className="h-4 w-4 mr-2" />
-                      Prílohy
+        <div className="h-[calc(100vh-4rem)] flex bg-gray-50 dark:bg-gray-900">
+          {/* Full-screen Messenger Interface */}
+          <div className="flex w-full bg-white dark:bg-gray-800 shadow-xl">
+            
+            {/* Conversations List */}
+            <div className="w-80 border-r border-gray-200 dark:border-gray-700 flex flex-col">
+              {/* Search Header */}
+              <div className="p-4 border-b border-gray-200 dark:border-gray-700">
+                <div className="flex items-center justify-between mb-3">
+                  <h2 className="text-xl font-bold text-gray-900 dark:text-white">Chaty</h2>
+                  <div className="flex items-center space-x-2">
+                    <Button size="sm" variant="ghost" className="h-8 w-8 p-0">
+                      <VideoIcon className="h-4 w-4" />
+                    </Button>
+                    <Button size="sm" variant="ghost" className="h-8 w-8 p-0">
+                      <MoreVertical className="h-4 w-4" />
                     </Button>
                   </div>
                 </div>
-              </CardContent>
-            </Card>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 h-[calc(100vh-300px)]">
-            {/* Customer List */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center space-x-2">
-                  <MessageCircle className="h-5 w-5" />
-                  <span>Conversations</span>
-                  {conversations.some(c => c.unreadCount > 0) && (
-                    <Badge variant="destructive" data-testid="badge-unread-count">
-                      {conversations.reduce((sum, c) => sum + (c.unreadCount || 0), 0)}
-                    </Badge>
-                  )}
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="p-0">
+                <div className="relative">
+                  <Search className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
+                  <Input 
+                    placeholder="Hľadať v Messenger" 
+                    className="pl-10 bg-gray-100 dark:bg-gray-700 border-0 focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+              </div>
+              
+              {/* Platform Selection */}
+              <div className="p-3 border-b border-gray-200 dark:border-gray-700">
+                <Select value={selectedPage} onValueChange={setSelectedPage}>
+                  <SelectTrigger className="h-8 text-xs">
+                    <SelectValue placeholder="Vyberte stránku" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {pages.map((page: any) => (
+                      <SelectItem key={`facebook-${page.id}`} value={`facebook-${page.id}`}>
+                        <div className="flex items-center space-x-2">
+                          <Facebook className="h-3 w-3 text-blue-600" />
+                          <span className="text-xs">{page.name}</span>
+                        </div>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              
+              {/* Conversations */}
+              <ScrollArea className="flex-1">
                 {isLoading ? (
-                  <div className="text-center py-8">Loading conversations...</div>
+                  <div className="flex items-center justify-center py-8">
+                    <div className="text-sm text-gray-500">Načítavam konverzácie...</div>
+                  </div>
                 ) : conversations.length === 0 ? (
-                  <div className="text-center py-8 text-muted-foreground">
-                    No conversations found. Messages will appear here when customers contact you.
+                  <div className="flex flex-col items-center justify-center py-12 px-4">
+                    <MessageCircle className="h-12 w-12 text-gray-300 mb-4" />
+                    <div className="text-sm text-gray-500 text-center">
+                      Žiadne konverzácie.
+                      <br />Správy sa zobrazia keď vám zákazníci napíšu.
+                    </div>
                   </div>
                 ) : (
-                  <div className="space-y-1">
-                    {conversations.map((conversation) => {
+                  <div className="space-y-0">
+                    {conversations.map((conversation: any) => {
                       const isSelected = selectedCustomerId === conversation.customerId;
+                      const timeAgo = conversation.lastMessageTime 
+                        ? new Date(conversation.lastMessageTime).toLocaleTimeString('sk', { hour: '2-digit', minute: '2-digit' })
+                        : '';
                       
                       return (
                         <div
                           key={conversation.customerId}
-                          className={`p-4 cursor-pointer border-b hover:bg-muted transition-colors ${
-                            isSelected ? "bg-accent" : ""
+                          className={`p-3 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors border-b border-gray-100 dark:border-gray-700 ${
+                            isSelected ? "bg-blue-50 dark:bg-blue-900/20 border-l-4 border-l-blue-500" : ""
                           }`}
                           onClick={() => handleSelectConversation(conversation.customerId)}
                           data-testid={`customer-conversation-${conversation.customerId}`}
                         >
                           <div className="flex items-center space-x-3">
-                            <Avatar className="h-10 w-10">
-                              <AvatarFallback>
-                                {conversation.customerName.split(' ').map((n: string) => n[0]).join('').toUpperCase()}
-                              </AvatarFallback>
-                            </Avatar>
+                            <div className="relative">
+                              <Avatar className="h-12 w-12">
+                                {conversation.profilePicUrl ? (
+                                  <AvatarImage src={conversation.profilePicUrl} alt={conversation.customerName} />
+                                ) : null}
+                                <AvatarFallback className="bg-blue-500 text-white font-semibold">
+                                  {conversation.customerName.split(' ').map((n: string) => n[0]).join('').toUpperCase().slice(0, 2)}
+                                </AvatarFallback>
+                              </Avatar>
+                              {/* Online indicator */}
+                              <div className="absolute bottom-0 right-0 h-4 w-4 bg-green-500 rounded-full border-2 border-white dark:border-gray-800"></div>
+                            </div>
                             <div className="flex-1 min-w-0">
                               <div className="flex items-center justify-between">
-                                <p className="font-medium truncate" data-testid={`text-customer-name-${conversation.customerId}`}>
+                                <p className="text-sm font-semibold text-gray-900 dark:text-white truncate">
                                   {conversation.customerName}
                                 </p>
+                                <span className="text-xs text-gray-500">{timeAgo}</span>
+                              </div>
+                              <div className="flex items-center justify-between">
+                                <p className="text-sm text-gray-600 dark:text-gray-300 truncate">
+                                  {conversation.lastMessage || 'Žiadne správy'}
+                                </p>
                                 {conversation.unreadCount > 0 && (
-                                  <Badge variant="destructive" className="text-xs" data-testid={`badge-unread-${conversation.customerId}`}>
+                                  <div className="bg-blue-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center ml-2">
                                     {conversation.unreadCount}
-                                  </Badge>
+                                  </div>
                                 )}
                               </div>
-                              <div className="flex items-center space-x-2">
-                                <Badge variant="outline" className="text-xs flex items-center space-x-1">
-                                  {conversation.platform === 'facebook' ? (
-                                    <Facebook className="h-3 w-3 text-blue-600" />
-                                  ) : (
-                                    <Instagram className="h-3 w-3 text-pink-600" />
-                                  )}
-                                  <span>{conversation.platform}</span>
-                                </Badge>
-                                <p className="text-sm text-muted-foreground truncate">
-                                  {conversation.lastMessage}
-                                </p>
+                              <div className="flex items-center mt-1">
+                                {conversation.platform === 'facebook' ? (
+                                  <Facebook className="h-3 w-3 text-blue-600 mr-1" />
+                                ) : (
+                                  <Instagram className="h-3 w-3 text-pink-600 mr-1" />
+                                )}
+                                <span className="text-xs text-gray-400">
+                                  {conversation.totalMessages} správ
+                                </span>
                               </div>
-                              <p className="text-xs text-muted-foreground mt-1">
-                                {conversation.lastMessageTime ? new Date(conversation.lastMessageTime).toLocaleString() : ''}
-                              </p>
                             </div>
                           </div>
                         </div>
@@ -256,185 +263,182 @@ export default function Messages() {
                     })}
                   </div>
                 )}
-              </CardContent>
-            </Card>
-
-            {/* Chat Interface */}
-            <Card className="lg:col-span-2">
-              <CardHeader>
-                <CardTitle>
-                  {selectedConversation ? (
-                    <div className="flex items-center space-x-3">
-                      <Avatar className="h-8 w-8">
-                        <AvatarFallback>
-                          {selectedConversation.customerName.split(' ').map((n: string) => n[0]).join('').toUpperCase()}
-                        </AvatarFallback>
-                      </Avatar>
-                      <div>
-                        <div className="font-medium" data-testid="text-selected-customer-name">
-                          {selectedConversation.customerName}
-                        </div>
-                        <div className="text-sm text-muted-foreground flex items-center space-x-2" data-testid="text-selected-customer-platform">
-                          <div className="flex items-center space-x-1">
-                            {selectedConversation.platform === 'facebook' ? (
-                              <Facebook className="h-3 w-3 text-blue-600" />
-                            ) : (
-                              <Instagram className="h-3 w-3 text-pink-600" />
-                            )}
-                            <span>{selectedConversation.platform}</span>
+              </ScrollArea>
+            </div>
+            
+            {/* Chat Area */}
+            <div className="flex-1 flex flex-col">
+              {selectedConversation ? (
+                <>
+                  {/* Chat Header */}
+                  <div className="p-4 border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center space-x-3">
+                        <Avatar className="h-10 w-10">
+                          {selectedConversation.profilePicUrl ? (
+                            <AvatarImage src={selectedConversation.profilePicUrl} alt={selectedConversation.customerName} />
+                          ) : null}
+                          <AvatarFallback className="bg-blue-500 text-white font-semibold">
+                            {selectedConversation.customerName.split(' ').map((n: string) => n[0]).join('').toUpperCase().slice(0, 2)}
+                          </AvatarFallback>
+                        </Avatar>
+                        <div>
+                          <h3 className="font-semibold text-gray-900 dark:text-white">
+                            {selectedConversation.customerName}
+                          </h3>
+                          <div className="flex items-center space-x-2">
+                            <div className="h-2 w-2 bg-green-500 rounded-full"></div>
+                            <span className="text-sm text-gray-500">Aktívny teraz</span>
                           </div>
-                          <span>•</span>
-                          <span>{selectedConversation.totalMessages} správ</span>
-                          {selectedPage && (
-                            <>
-                              <span>•</span>
-                              <span className="text-green-600">Aktívne</span>
-                            </>
-                          )}
                         </div>
                       </div>
+                      <div className="flex items-center space-x-2">
+                        <Button size="sm" variant="ghost" className="h-8 w-8 p-0">
+                          <Phone className="h-4 w-4" />
+                        </Button>
+                        <Button size="sm" variant="ghost" className="h-8 w-8 p-0">
+                          <VideoIcon className="h-4 w-4" />
+                        </Button>
+                        <Button size="sm" variant="ghost" className="h-8 w-8 p-0">
+                          <MoreVertical className="h-4 w-4" />
+                        </Button>
+                      </div>
                     </div>
-                  ) : (
-                    "Select a conversation"
-                  )}
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="p-0 flex flex-col h-full">
-                {selectedConversation ? (
-                  <>
-                    {/* Messages */}
-                    <div className="flex-1 overflow-y-auto p-4 space-y-4" data-testid="messages-container">
+                  </div>
+                  
+                  {/* Messages Area */}
+                  <ScrollArea className="flex-1 p-4 bg-gray-50 dark:bg-gray-900">
+                    <div className="space-y-4">
                       {customerMessages.length === 0 ? (
-                        <div className="text-center py-8 text-muted-foreground">
-                          No messages yet. Start the conversation!
+                        <div className="text-center py-8">
+                          <div className="text-sm text-gray-500">
+                            Začnite konverzáciu s {selectedConversation.customerName}
+                          </div>
                         </div>
                       ) : (
-                        customerMessages.map((message) => (
-                          <div
-                            key={message.id}
-                            className={`flex ${message.isFromCustomer ? "justify-start" : "justify-end"}`}
-                            data-testid={`message-${message.id}`}
-                          >
-                            {message.isFromCustomer && (
-                              <Avatar className="h-8 w-8 mr-2 mt-1">
-                                <AvatarImage src={selectedConversation?.customerProfilePic} />
-                                <AvatarFallback className="text-xs">
-                                  {selectedConversation?.customerName.split(' ').map((n: string) => n[0]).join('').toUpperCase()}
-                                </AvatarFallback>
-                              </Avatar>
-                            )}
+                        customerMessages.map((message: any, index: number) => {
+                          const isFromCustomer = message.isFromCustomer;
+                          const messageTime = new Date(message.createdAt).toLocaleTimeString('sk', { 
+                            hour: '2-digit', 
+                            minute: '2-digit' 
+                          });
+                          
+                          return (
                             <div
-                              className={`max-w-xs lg:max-w-md px-4 py-2 rounded-lg ${
-                                message.isFromCustomer
-                                  ? "bg-muted text-foreground"
-                                  : "bg-primary text-primary-foreground"
+                              key={message.id}
+                              className={`flex items-start space-x-2 ${
+                                isFromCustomer ? 'justify-start' : 'justify-end'
                               }`}
                             >
-                              <p className="text-sm" data-testid={`text-message-content-${message.id}`}>
-                                {message.content}
-                              </p>
-                              <div className="flex items-center justify-between mt-1">
-                                <p className="text-xs opacity-70" data-testid={`text-message-time-${message.id}`}>
-                                  {message.createdAt ? new Date(message.createdAt).toLocaleTimeString() : ""}
-                                </p>
-                                {!message.isFromCustomer && (
-                                  <div className="flex items-center space-x-1 ml-2">
-                                    {message.isRead ? (
-                                      <CheckCheck className="h-3 w-3 text-blue-500" title="Prečítané" />
-                                    ) : message.isDelivered ? (
-                                      <Check className="h-3 w-3 text-gray-500" title="Doručené" />
-                                    ) : (
-                                      <Clock className="h-3 w-3 text-gray-400" title="Odosielanie" />
-                                    )}
-                                  </div>
-                                )}
+                              {isFromCustomer && (
+                                <Avatar className="h-8 w-8 mt-1">
+                                  {selectedConversation.profilePicUrl ? (
+                                    <AvatarImage src={selectedConversation.profilePicUrl} alt={selectedConversation.customerName} />
+                                  ) : null}
+                                  <AvatarFallback className="bg-blue-500 text-white text-xs">
+                                    {selectedConversation.customerName.split(' ').map((n: string) => n[0]).join('').toUpperCase().slice(0, 2)}
+                                  </AvatarFallback>
+                                </Avatar>
+                              )}
+                              <div className={`max-w-xs lg:max-w-md ${
+                                isFromCustomer ? 'order-2' : 'order-1'
+                              }`}>
+                                <div className={`px-4 py-2 rounded-2xl ${
+                                  isFromCustomer 
+                                    ? 'bg-gray-200 dark:bg-gray-700 text-gray-900 dark:text-white' 
+                                    : 'bg-blue-500 text-white'
+                                }`}>
+                                  <p className="text-sm whitespace-pre-wrap">{message.content}</p>
+                                </div>
+                                <div className={`flex items-center mt-1 space-x-1 ${
+                                  isFromCustomer ? 'justify-start' : 'justify-end'
+                                }`}>
+                                  <span className="text-xs text-gray-500">{messageTime}</span>
+                                  {!isFromCustomer && (
+                                    <div className="flex">
+                                      {message.isRead ? (
+                                        <CheckCheck className="h-3 w-3 text-blue-500" />
+                                      ) : (
+                                        <Check className="h-3 w-3 text-gray-400" />
+                                      )}
+                                    </div>
+                                  )}
+                                </div>
                               </div>
                             </div>
-                          </div>
-                        ))
+                          );
+                        })
                       )}
+                      <div ref={messagesEndRef} />
                     </div>
-
-                    {/* Message Input */}
-                    <div className="border-t p-4">
-                      {selectedPage && (
-                        <div className="mb-3 p-2 bg-green-50 dark:bg-green-900/20 rounded border text-sm">
-                          <div className="flex items-center space-x-2">
-                            {selectedPage.includes('instagram') ? (
-                              <Instagram className="h-4 w-4 text-pink-600" />
-                            ) : (
-                              <Facebook className="h-4 w-4 text-blue-600" />
-                            )}
-                            <span>Odoslanie cez: {selectedPage.includes('instagram') ? 'Instagram' : 'Facebook'}</span>
-                          </div>
-                        </div>
-                      )}
-                      
-                      {showAttachments && (
-                        <div className="mb-3 p-3 border rounded bg-muted/50">
-                          <div className="grid grid-cols-2 gap-2">
-                            <Button variant="outline" size="sm" data-testid="button-attach-image">
-                              <Image className="h-4 w-4 mr-2" />
-                              Obrázok
-                            </Button>
-                            <Button variant="outline" size="sm" data-testid="button-attach-file">
-                              <Paperclip className="h-4 w-4 mr-2" />
-                              Súbor
-                            </Button>
-                          </div>
-                        </div>
-                      )}
-                      
+                  </ScrollArea>
+                  
+                  {/* Message Input */}
+                  <div className="p-4 border-t border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
+                    <div className="flex items-end space-x-3">
                       <div className="flex space-x-2">
-                        <Textarea
-                          placeholder={`Napíšte správu${selectedPage ? ` pre ${selectedPage.includes('instagram') ? 'Instagram' : 'Facebook'}` : '...'}` }
+                        <Button size="sm" variant="ghost" className="h-8 w-8 p-0">
+                          <Paperclip className="h-4 w-4" />
+                        </Button>
+                        <Button size="sm" variant="ghost" className="h-8 w-8 p-0">
+                          <Image className="h-4 w-4" />
+                        </Button>
+                      </div>
+                      <div className="flex-1 relative">
+                        <Input
                           value={newMessage}
                           onChange={(e) => setNewMessage(e.target.value)}
-                          className="flex-1 min-h-[80px] resize-none"
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter" && !e.shiftKey) {
+                          placeholder="Napíšte správu..."
+                          className="pr-12 bg-gray-100 dark:bg-gray-700 border-0 focus:ring-2 focus:ring-blue-500 rounded-full"
+                          onKeyPress={(e) => {
+                            if (e.key === 'Enter' && !e.shiftKey) {
                               e.preventDefault();
                               handleSendMessage();
                             }
                           }}
-                          disabled={!selectedPage}
-                          data-testid="textarea-new-message"
+                          data-testid="input-message"
                         />
-                        <div className="flex flex-col space-y-2">
-                          <Button
-                            variant="outline"
-                            size="icon"
-                            onClick={() => setShowAttachments(!showAttachments)}
-                            data-testid="button-toggle-attachments-inline"
-                          >
-                            <Paperclip className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            onClick={handleSendMessage}
-                            disabled={!newMessage.trim() || sendMessageMutation.isPending || !selectedPage}
-                            data-testid="button-send-message"
-                          >
-                            <Send className="h-4 w-4" />
-                          </Button>
-                        </div>
+                        <Button size="sm" variant="ghost" className="absolute right-1 top-1 h-8 w-8 p-0">
+                          <Smile className="h-4 w-4" />
+                        </Button>
                       </div>
-                      
-                      {messageType === 'template' && (
-                        <div className="mt-3 p-3 border rounded bg-blue-50 dark:bg-blue-900/20">
-                          <p className="text-sm text-blue-800 dark:text-blue-200">
-                            💡 Štruktúrované správy umožňujú posielať tlačidlá, karty a šablóny podľa Facebook Messenger Platform API
-                          </p>
-                        </div>
-                      )}
+                      <Button
+                        onClick={handleSendMessage}
+                        disabled={!newMessage.trim() || sendMessageMutation.isPending}
+                        className="h-10 w-10 rounded-full bg-blue-500 hover:bg-blue-600 text-white p-0"
+                        data-testid="button-send-message"
+                      >
+                        {sendMessageMutation.isPending ? (
+                          <Clock className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <Send className="h-4 w-4" />
+                        )}
+                      </Button>
                     </div>
-                  </>
-                ) : (
-                  <div className="flex-1 flex items-center justify-center text-muted-foreground">
-                    Select a customer to start messaging
                   </div>
-                )}
-              </CardContent>
-            </Card>
+                </>
+              ) : (
+                /* No conversation selected */
+                <div className="flex-1 flex flex-col items-center justify-center bg-gray-50 dark:bg-gray-900">
+                  <div className="text-center max-w-md">
+                    <MessageCircle className="h-20 w-20 text-gray-300 mx-auto mb-6" />
+                    <h3 className="text-xl font-semibold text-gray-700 dark:text-gray-300 mb-2">
+                      Vyberte konverzáciu
+                    </h3>
+                    <p className="text-gray-500 dark:text-gray-400">
+                      Zvoľte konverzáciu zo zoznamu vľavo alebo počkajte na nové správy od zákazníkov.
+                    </p>
+                    {!selectedPage && (
+                      <div className="mt-6 p-4 bg-yellow-50 dark:bg-yellow-900/20 rounded-lg">
+                        <p className="text-sm text-yellow-700 dark:text-yellow-300">
+                          ⚠️ Najprv vyberte Facebook stránku v hornej časti
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </main>

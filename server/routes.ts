@@ -1784,62 +1784,205 @@ async function handleLiveEvent(liveData: any, tenantId: string, pageId: string, 
 async function processMessengerEvent(messageEvent: any, tenantId: string, pageId: string, eventTime: Date) {
   const senderId = messageEvent.sender?.id || 'unknown';
   const recipientId = messageEvent.recipient?.id || 'unknown';
+  
+  // Handle different types of messenger events according to Facebook Messenger Platform docs
+  if (messageEvent.message) {
+    // TEXT MESSAGE EVENT - this is what we want for actual conversations!
+    await handleTextMessage(messageEvent, tenantId, pageId, eventTime);
+  } else if (messageEvent.delivery) {
+    // DELIVERY EVENT - message was delivered
+    await handleDeliveryEvent(messageEvent, tenantId, pageId, eventTime);
+  } else if (messageEvent.read) {
+    // READ EVENT - message was read
+    await handleReadEvent(messageEvent, tenantId, pageId, eventTime);
+  } else if (messageEvent.postback) {
+    // POSTBACK EVENT - user clicked a button
+    await handlePostbackEvent(messageEvent, tenantId, pageId, eventTime);
+  } else {
+    // UNKNOWN EVENT TYPE
+    const eventType = messageEvent.event_type || 'unknown';
+    console.log(`⚠️ Unknown messenger event type: ${eventType} from ${senderId}`);
+    
+    // Still create customer for unknown events to track engagement
+    await ensureCustomerExists(senderId, tenantId, pageId);
+  }
+}
+
+// Handle actual text messages from users
+async function handleTextMessage(messageEvent: any, tenantId: string, pageId: string, eventTime: Date) {
+  const senderId = messageEvent.sender?.id || 'unknown';
   const messageText = messageEvent.message?.text || '';
   const messageId = messageEvent.message?.mid || null;
-  const eventType = messageEvent.event_type || 'unknown';
+  const attachments = messageEvent.message?.attachments || [];
   
-  console.log(`Processing messenger event type: ${eventType} from ${senderId}`);
+  console.log(`💬 TEXT MESSAGE from ${senderId}: "${messageText}"`);
   
-  // Auto-create customer from PSID if doesn't exist, or update existing with real profile
-  let customer = await storage.getCustomerByPsid(senderId, tenantId);
+  // Ensure customer exists and get/update profile from Facebook API
+  const customer = await ensureCustomerWithProfile(senderId, tenantId, pageId);
   
-  if (senderId !== pageId) {
-    // Create fallback name using PSID - Facebook API nie je dostupné kvôli privacy obmedzenia
-    const fallbackName = `Facebook User ${senderId.slice(-4)}`;
-    
-    console.log(`📝 Creating customer with fallback name: ${fallbackName}`);
-    
-    if (!customer) {
-      // Create new customer with fallback name
-      customer = await storage.createCustomerFromPsid({
-        tenantId,
-        psid: senderId,
-        name: fallbackName,
-        profilePicUrl: null, // No profile pic - UI will show letter avatar
-        source: 'messenger',
-        platform: 'facebook'
-      });
-    } else {
-      // Keep existing customer unchanged (no updates needed)
-      console.log(`✅ Customer already exists: ${customer.name}`);
-    }
+  if (!customer) {
+    console.error(`❌ Failed to create customer for ${senderId}`);
+    return;
   }
   
-  // Store messenger event (replaces messengerpage.csv, messengeruser.csv)
+  // Store messenger event for analytics
   await storage.createFacebookMessengerEvent({
     tenantId,
     messageId,
     senderId,
-    recipientId,
+    recipientId: pageId,
     messageText,
-    messageType: messageEvent.message?.attachments ? 'attachment' : 'text',
-    attachments: messageEvent.message?.attachments || null,
-    isIncoming: senderId !== pageId, // Message is incoming if sender is not the page
-    senderName: customer?.name || 'Unknown',
+    messageType: attachments.length > 0 ? 'attachment' : 'text',
+    attachments: attachments.length > 0 ? attachments : null,
+    isIncoming: true,
+    senderName: customer.name,
     eventTime
   });
 
-  // Also store in messages table for UI display (if incoming message)
-  if (senderId !== pageId && customer && messageText) {
+  // Store in messages table for conversations UI
+  await storage.createMessage({
+    tenantId,
+    customerId: customer.id,
+    messageId,
+    conversationId: `messenger_${senderId}`,
+    platform: 'messenger',
+    content: messageText,
+    isFromCustomer: true,
+    isRead: false
+  });
+  
+  console.log(`✅ Stored text message from ${customer.name}: "${messageText}"`);
+}
+
+// Handle delivery confirmations
+async function handleDeliveryEvent(messageEvent: any, tenantId: string, pageId: string, eventTime: Date) {
+  const senderId = messageEvent.sender?.id || 'unknown';
+  const mids = messageEvent.delivery?.mids || [];
+  const watermark = messageEvent.delivery?.watermark;
+  
+  console.log(`📬 DELIVERY EVENT from ${senderId}, mids: ${mids.length}, watermark: ${watermark}`);
+  
+  // Just ensure customer exists for delivery tracking
+  await ensureCustomerExists(senderId, tenantId, pageId);
+  
+  // Mark messages as delivered if we have mids
+  if (mids.length > 0) {
+    // TODO: Mark specific messages as delivered based on mids
+    console.log(`📦 ${mids.length} messages delivered`);
+  }
+}
+
+// Handle read confirmations
+async function handleReadEvent(messageEvent: any, tenantId: string, pageId: string, eventTime: Date) {
+  const senderId = messageEvent.sender?.id || 'unknown';
+  const watermark = messageEvent.read?.watermark;
+  
+  console.log(`👁️ READ EVENT from ${senderId}, watermark: ${watermark}`);
+  
+  // Ensure customer exists
+  const customer = await ensureCustomerExists(senderId, tenantId, pageId);
+  
+  if (customer && watermark) {
+    // Mark messages as read up to watermark timestamp
+    // TODO: Implement watermark-based read status update
+    console.log(`📖 Messages read by ${customer.name} up to ${watermark}`);
+  }
+}
+
+// Handle postback events (button clicks)
+async function handlePostbackEvent(messageEvent: any, tenantId: string, pageId: string, eventTime: Date) {
+  const senderId = messageEvent.sender?.id || 'unknown';
+  const payload = messageEvent.postback?.payload;
+  const title = messageEvent.postback?.title;
+  
+  console.log(`🔘 POSTBACK from ${senderId}: ${title} (${payload})`);
+  
+  // Ensure customer exists
+  const customer = await ensureCustomerWithProfile(senderId, tenantId, pageId);
+  
+  if (customer) {
+    // Store postback as a special message type
     await storage.createMessage({
       tenantId,
       customerId: customer.id,
-      messageId,
+      messageId: `postback_${Date.now()}`,
       conversationId: `messenger_${senderId}`,
       platform: 'messenger',
-      content: messageText,
+      content: `[Clicked: ${title}]`,
       isFromCustomer: true,
       isRead: false
     });
   }
+}
+
+// Ensure customer exists with basic info
+async function ensureCustomerExists(senderId: string, tenantId: string, pageId: string) {
+  if (senderId === pageId) return null; // Don't create customer for page itself
+  
+  let customer = await storage.getCustomerByPsid(senderId, tenantId);
+  
+  if (!customer) {
+    const fallbackName = `Facebook User ${senderId.slice(-4)}`;
+    console.log(`📝 Creating customer with fallback name: ${fallbackName}`);
+    
+    customer = await storage.createCustomerFromPsid({
+      tenantId,
+      psid: senderId,
+      name: fallbackName,
+      profilePicUrl: null,
+      source: 'messenger',
+      platform: 'facebook'
+    });
+  } else {
+    console.log(`✅ Customer already exists: ${customer.name}`);
+  }
+  
+  return customer;
+}
+
+// Ensure customer exists and fetch/update profile from Facebook API
+async function ensureCustomerWithProfile(senderId: string, tenantId: string, pageId: string) {
+  if (senderId === pageId) return null;
+  
+  let customer = await ensureCustomerExists(senderId, tenantId, pageId);
+  
+  if (customer) {
+    // Try to get real profile data from Facebook API
+    try {
+      const apiSettings = await storage.getFacebookApiSettings();
+      const pageSettings = await storage.getFacebookPages(tenantId);
+      const pageToken = pageSettings.find(p => p.pageId === pageId)?.accessToken;
+      
+      if (apiSettings && pageToken) {
+        const profileUrl = `https://graph.facebook.com/v23.0/${senderId}?fields=first_name,last_name,profile_pic&access_token=${pageToken}`;
+        const profileUrlWithProof = apiSettings.appsecretProof ? `${profileUrl}&appsecret_proof=${apiSettings.appsecretProof}` : profileUrl;
+        
+        console.log(`🔍 Fetching profile for ${senderId}...`);
+        const profileResponse = await fetch(profileUrlWithProof);
+        
+        if (profileResponse.ok) {
+          const profileData = await profileResponse.json();
+          const realName = profileData.first_name && profileData.last_name 
+            ? `${profileData.first_name} ${profileData.last_name}`
+            : profileData.first_name || customer.name;
+          const realProfilePic = profileData.profile_pic || `https://graph.facebook.com/${senderId}/picture?type=large`;
+
+          // Update customer with real profile data
+          customer = await storage.updateCustomer(customer.id, {
+            name: realName,
+            profilePicUrl: realProfilePic,
+            updatedAt: new Date()
+          }, tenantId) || customer;
+          
+          console.log(`✅ Updated profile for ${realName}`);
+        } else {
+          console.log(`⚠️ Could not fetch profile for ${senderId}: ${profileResponse.status}`);
+        }
+      }
+    } catch (error) {
+      console.log(`⚠️ Profile fetch error for ${senderId}:`, error);
+    }
+  }
+  
+  return customer;
 }

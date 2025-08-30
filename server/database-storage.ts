@@ -541,32 +541,47 @@ export class DatabaseStorage implements IStorage {
 
   // Conversation methods for messenger interface
   async getConversations(tenantId: string): Promise<any[]> {
-    // Získať všetky konverzácie s poslednou správou pre každého zákazníka
-    const conversationsQuery = await db
-      .select({
-        customerId: messages.customerId,
-        customerName: customers.name,
-        customerPsid: customers.psid,
-        profilePicUrl: customers.profilePicUrl,
-        platform: sql<string>`max(messages.platform)`,
-        lastMessage: sql<string>`(
-          SELECT content FROM messages m2 
-          WHERE m2.customer_id = messages.customer_id 
-          AND m2.tenant_id = '${tenantId}'
-          ORDER BY m2.created_at DESC 
-          LIMIT 1
-        )`,
-        lastMessageTime: sql<Date>`max(messages.created_at)`,
-        unreadCount: sql<number>`cast(count(case when messages.is_read = false and messages.is_from_customer = true then 1 end) as int)`,
-        totalMessages: sql<number>`cast(count(*) as int)`
-      })
-      .from(messages)
-      .innerJoin(customers, eq(messages.customerId, customers.id))
-      .where(eq(messages.tenantId, tenantId))
-      .groupBy(messages.customerId, customers.name, customers.psid, customers.profilePicUrl)
-      .orderBy(desc(sql`max(messages.created_at)`));
+    // Get all conversations with last message for each customer using CTE
+    const conversationsQuery = await db.execute(sql`
+      WITH conversation_stats AS (
+        SELECT 
+          m.customer_id,
+          c.name as customer_name,
+          c.psid as customer_psid,
+          c.profile_pic_url,
+          max(m.platform) as platform,
+          max(m.created_at) as last_message_time,
+          count(*) as total_messages,
+          count(case when m.is_read = false and m.is_from_customer = true then 1 end) as unread_count
+        FROM messages m
+        INNER JOIN customers c ON m.customer_id = c.id
+        WHERE m.tenant_id = ${tenantId}
+        GROUP BY m.customer_id, c.name, c.psid, c.profile_pic_url
+      ),
+      last_messages AS (
+        SELECT DISTINCT ON (customer_id) 
+          customer_id,
+          content as last_message
+        FROM messages 
+        WHERE tenant_id = ${tenantId}
+        ORDER BY customer_id, created_at DESC
+      )
+      SELECT 
+        cs.customer_id as "customerId",
+        cs.customer_name as "customerName", 
+        cs.customer_psid as "customerPsid",
+        cs.profile_pic_url as "profilePicUrl",
+        cs.platform,
+        lm.last_message as "lastMessage",
+        cs.last_message_time as "lastMessageTime",
+        cs.unread_count as "unreadCount",
+        cs.total_messages as "totalMessages"
+      FROM conversation_stats cs
+      LEFT JOIN last_messages lm ON cs.customer_id = lm.customer_id
+      ORDER BY cs.last_message_time DESC
+    `);
     
-    return conversationsQuery;
+    return conversationsQuery.rows;
   }
 
   async getConversationHistory(customerId: string, tenantId: string, limit: number = 50): Promise<Message[]> {
