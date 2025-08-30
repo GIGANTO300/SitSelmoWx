@@ -37,6 +37,7 @@ import {
 const facebookSettingsSchema = z.object({
   appId: z.string().min(1, "App ID je povinné"),
   appSecret: z.string().min(1, "App Secret je povinný"),
+  accessToken: z.string().optional(),
   webhookVerifyToken: z.string().min(1, "Webhook Verify Token je povinný"),
   webhookUrl: z.string().url("Webhook URL musí byť platná URL").optional(),
   enableInstagramMessaging: z.boolean().default(false),
@@ -85,8 +86,9 @@ export default function FacebookApiSettings() {
     defaultValues: {
       appId: settings?.appId || "",
       appSecret: "",
+      accessToken: "",
       webhookVerifyToken: settings?.webhookVerifyToken || "",
-      webhookUrl: `${window.location.origin}/api/facebook/webhook`,
+      webhookUrl: settings?.webhookUrl || `${window.location.origin}/api/facebook/webhook`,
       enableInstagramMessaging: false,
       instagramBusinessAccountId: "",
       maxDailyRequests: 100000,
@@ -113,8 +115,9 @@ export default function FacebookApiSettings() {
       form.reset({
         appId: settings.appId || "",
         appSecret: "",
+        accessToken: "",
         webhookVerifyToken: settings.webhookVerifyToken || "",
-        webhookUrl: `${window.location.origin}/api/facebook/webhook`,
+        webhookUrl: settings.webhookUrl || `${window.location.origin}/api/facebook/webhook`,
         enableInstagramMessaging: settings.enableInstagramMessaging || false,
         instagramBusinessAccountId: settings.instagramBusinessAccountId || "",
         maxDailyRequests: settings.maxDailyRequests || 100000,
@@ -456,6 +459,12 @@ export default function FacebookApiSettings() {
                 </div>
               </div>
               <div>
+                <Label>Access Token</Label>
+                <div className="p-3 bg-gray-50 rounded border" data-testid="text-access-token">
+                  {settings?.accessToken ? "••••••••••••••••" : "Nie je nastavené"}
+                </div>
+              </div>
+              <div>
                 <Label>Webhook Verify Token</Label>
                 <div className="p-3 bg-gray-50 rounded border" data-testid="text-webhook-token">
                   {settings?.webhookVerifyToken ? "••••••••••••••••" : "Nie je nastavené"}
@@ -464,7 +473,7 @@ export default function FacebookApiSettings() {
               <div>
                 <Label>Webhook URL</Label>
                 <div className="p-3 bg-blue-50 rounded border font-mono text-sm" data-testid="text-webhook-url">
-                  {window.location.origin}/api/facebook/webhook
+                  {settings?.webhookUrl || `${window.location.origin}/api/facebook/webhook`}
                 </div>
                 <p className="text-xs text-gray-500 mt-1">Skopírujte túto URL do Facebook App Dashboard → Webhooks</p>
               </div>
@@ -525,6 +534,25 @@ export default function FacebookApiSettings() {
 
                 <FormField
                   control={form.control}
+                  name="accessToken"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Access Token</FormLabel>
+                      <FormControl>
+                        <Input 
+                          {...field} 
+                          type="password"
+                          placeholder="Zadajte Facebook Access Token"
+                          data-testid="input-access-token"
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
                   name="webhookVerifyToken"
                   render={({ field }) => (
                     <FormItem>
@@ -550,8 +578,8 @@ export default function FacebookApiSettings() {
                       <FormControl>
                         <Input 
                           {...field} 
-                          readOnly
-                          className="bg-blue-50 font-mono"
+                          placeholder="Zadajte Webhook URL"
+                          className="font-mono"
                           data-testid="input-webhook-url"
                         />
                       </FormControl>

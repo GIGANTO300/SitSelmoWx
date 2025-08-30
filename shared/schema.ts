@@ -260,12 +260,13 @@ export const facebookApiSettings = pgTable("facebook_api_settings", {
   // Global Facebook App configuration
   appId: text("app_id").notNull(),
   appSecret: text("app_secret").notNull(),
+  accessToken: text("access_token"), // Added Access Token field
   appsecretProof: text("appsecret_proof"),
   webhookVerifyToken: text("webhook_verify_token").notNull(),
   
   // Platform settings
   isActive: boolean("is_active").notNull().default(true),
-  webhookUrl: text("webhook_url"),
+  webhookUrl: text("webhook_url"), // Already exists, make it editable in UI
   enableSecureMode: boolean("enable_secure_mode").notNull().default(true),
   
   // Instagram messaging support

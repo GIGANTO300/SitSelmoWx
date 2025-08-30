@@ -868,7 +868,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Store message in database
-      const message = await storage.sendMessageToCustomer(customerId, content, tenantId);
+      const message = await storage.createOutgoingMessage(customerId, content, tenantId);
       
       res.json({ message: 'Message sent successfully', data: message });
     } catch (error) {
@@ -1254,6 +1254,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         status: settings.isActive ? 'active' : 'inactive',
         // Never send the actual secret values back
         appSecret: '••••••••••••••••',
+        accessToken: settings.accessToken ? '••••••••••••••••' : undefined,
         webhookVerifyToken: '••••••••••••••••'
       });
     } catch (error) {

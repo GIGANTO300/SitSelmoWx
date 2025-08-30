@@ -592,7 +592,7 @@ export class DatabaseStorage implements IStorage {
       ));
   }
 
-  async sendMessageToCustomer(customerId: string, content: string, tenantId: string): Promise<Message> {
+  async createOutgoingMessage(customerId: string, content: string, tenantId: string): Promise<Message> {
     const customer = await this.getCustomer(customerId, tenantId);
     if (!customer?.psid) {
       throw new Error('Customer PSID not found');
