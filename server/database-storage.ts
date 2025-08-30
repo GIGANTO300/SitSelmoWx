@@ -540,22 +540,29 @@ export class DatabaseStorage implements IStorage {
 
   // Conversation methods for messenger interface
   async getConversations(tenantId: string): Promise<any[]> {
+    // Získať všetky konverzácie s poslednou správou pre každého zákazníka
     const conversationsQuery = await db
       .select({
         customerId: messages.customerId,
         customerName: customers.name,
         customerPsid: customers.psid,
         profilePicUrl: customers.profilePicUrl,
-        platform: messages.platform,
-        lastMessage: messages.content,
-        lastMessageTime: messages.createdAt,
+        platform: sql<string>`max(messages.platform)`,
+        lastMessage: sql<string>`(
+          SELECT content FROM messages m2 
+          WHERE m2.customer_id = messages.customer_id 
+          AND m2.tenant_id = messages.tenant_id
+          ORDER BY m2.created_at DESC 
+          LIMIT 1
+        )`,
+        lastMessageTime: sql<Date>`max(messages.created_at)`,
         unreadCount: sql<number>`cast(count(case when messages.is_read = false and messages.is_from_customer = true then 1 end) as int)`,
         totalMessages: sql<number>`cast(count(*) as int)`
       })
       .from(messages)
       .innerJoin(customers, eq(messages.customerId, customers.id))
       .where(eq(messages.tenantId, tenantId))
-      .groupBy(messages.customerId, customers.name, customers.psid, customers.profilePicUrl, messages.platform)
+      .groupBy(messages.customerId, customers.name, customers.psid, customers.profilePicUrl)
       .orderBy(desc(sql`max(messages.created_at)`));
     
     return conversationsQuery;
