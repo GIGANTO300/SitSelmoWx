@@ -2,6 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertFacebookPageSettingsSchema, insertFacebookApiSettingsSchema, insertDashboardWidgetLayoutSchema } from "@shared/schema";
+import crypto from 'crypto';
 import { 
   insertProductSchema, 
   insertCustomerSchema, 
@@ -1141,7 +1142,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const globalSettings = await storage.getFacebookApiSettings();
         
         if (globalSettings && globalSettings.appSecret && globalSettings.enableSecureMode) {
-          const crypto = require('crypto');
           const expectedSignature = crypto
             .createHmac('sha256', globalSettings.appSecret)
             .update(JSON.stringify(req.body))
@@ -1309,7 +1309,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // If not available, calculate it manually (fallback)
       if (!appsecretProof && settings.appSecret) {
-        const crypto = require('crypto');
         appsecretProof = crypto.createHmac('sha256', settings.appSecret).update(accessToken).digest('hex');
         console.log('⚠️ Using manually calculated appsecret_proof (should be saved to DB)');
       }
