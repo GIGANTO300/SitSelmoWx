@@ -334,60 +334,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
             continue;
           }
 
-          const profileResponse = await fetch(`https://graph.facebook.com/v23.0/${customer.psid}?fields=first_name,last_name,profile_pic&access_token=EAAS5NB7sNgUBOZCY5TdtvZBY6uDsZAXoskHVO8twbrWvd0LFGZBrnw47b6noqBTfYFXcRsz4crn8V1RZCfZART34PLqdwvAPZAOaw7StAiM6mWhl7AmaY99nkn2WwjXdEUNvZA5ncR3CEw63eQ3JphowuITNrhl2h3yRZA3kdw1ZAa5eR1b9IW8sbXT6do2XoQZBs0ZD&appsecret_proof=52c788560d32a0449e15eb2ce1770c4df22f5f2eb91b9991590cf15993665ce3`);
+          // Facebook API nie je dostupné kvôli privacy obmedzenia
+          // Vytvor fallback meno používajúc posledné 4 čísla PSID
+          const fallbackName = `Facebook User ${customer.psid.slice(-4)}`;
           
-          if (profileResponse.ok) {
-            const profileData = await profileResponse.json();
-            console.log(`📊 Profile data for ${customer.psid}:`, JSON.stringify(profileData, null, 2));
-            
-            let newName = customer.name;
-            let newProfilePic = customer.profilePicUrl;
-            
-            if (profileData.first_name) {
-              newName = profileData.last_name 
-                ? `${profileData.first_name} ${profileData.last_name}`
-                : profileData.first_name;
-            }
-            
-            if (profileData.profile_pic) {
-              newProfilePic = profileData.profile_pic;
-            }
-            
-            // Update customer if we got real data
-            if (newName !== "Facebook User") {
-              await storage.updateCustomer(customer.id, {
-                name: newName,
-                profilePicUrl: newProfilePic,
-              }, tenantId);
-              
-              updateResults.push({
-                psid: customer.psid,
-                oldName: customer.name,
-                newName: newName,
-                success: true
-              });
-              
-              console.log(`✅ Updated ${customer.psid}: ${newName}`);
-            } else {
-              updateResults.push({
-                psid: customer.psid,
-                oldName: customer.name,
-                newName: newName,
-                success: false,
-                reason: "No real name found"
-              });
-            }
-            
-          } else {
-            const errorText = await profileResponse.text();
-            console.log(`❌ API error for ${customer.psid}: ${profileResponse.status} - ${errorText}`);
-            updateResults.push({
-              psid: customer.psid,
-              oldName: customer.name,
-              success: false,
-              reason: `API error: ${profileResponse.status}`
-            });
-          }
+          // Aktualizuj zákazníka s fallback menom
+          await storage.updateCustomer(customer.id, {
+            name: fallbackName,
+            profilePicUrl: null, // Remove picture URL - UI will show letter avatar
+          }, tenantId);
+          
+          updateResults.push({
+            psid: customer.psid,
+            oldName: customer.name,
+            newName: fallbackName,
+            success: true
+          });
+          
+          console.log(`✅ Updated ${customer.psid}: ${fallbackName}`);
           
           // Add small delay to avoid rate limiting
           await new Promise(resolve => setTimeout(resolve, 200));
@@ -847,7 +811,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         tenantId = req.tenantId || null; // Regular tenant admin
       }
       
-      const pages = await storage.getFacebookPages(tenantId ?? undefined);
+      const pages = await storage.getFacebookPages(tenantId || undefined);
       res.json(pages);
     } catch (error) {
       console.error('Error fetching Facebook pages:', error);
@@ -1607,57 +1571,24 @@ async function processMessengerEvent(messageEvent: any, tenantId: string, pageId
   let customer = await storage.getCustomerByPsid(senderId, tenantId);
   
   if (senderId !== pageId) {
-    // ALWAYS fetch real profile from Graph API for accurate data
-    let realName = 'Facebook User';
-    let profilePicUrl = `https://graph.facebook.com/${senderId}/picture`;
+    // Create fallback name using PSID - Facebook API nie je dostupné kvôli privacy obmedzenia
+    const fallbackName = `Facebook User ${senderId.slice(-4)}`;
     
-    console.log(`🔍 Fetching profile details from Graph API for ${senderId}`);
-    
-    try {
-      const profileResponse = await fetch(`https://graph.facebook.com/v23.0/${senderId}?fields=first_name,last_name,profile_pic&access_token=EAAS5NB7sNgUBOZCY5TdtvZBY6uDsZAXoskHVO8twbrWvd0LFGZBrnw47b6noqBTfYFXcRsz4crn8V1RZCfZART34PLqdwvAPZAOaw7StAiM6mWhl7AmaY99nkn2WwjXdEUNvZA5ncR3CEw63eQ3JphowuITNrhl2h3yRZA3kdw1ZAa5eR1b9IW8sbXT6do2XoQZBs0ZD&appsecret_proof=52c788560d32a0449e15eb2ce1770c4df22f5f2eb91b9991590cf15993665ce3`);
-      
-      if (profileResponse.ok) {
-        const profileData = await profileResponse.json();
-        console.log(`📊 Graph API response for ${senderId}:`, JSON.stringify(profileData, null, 2));
-        
-        if (profileData.first_name) {
-          realName = profileData.last_name 
-            ? `${profileData.first_name} ${profileData.last_name}`
-            : profileData.first_name;
-        }
-        if (profileData.profile_pic) {
-          profilePicUrl = profileData.profile_pic;
-        }
-        console.log(`✅ Successfully fetched profile from Graph API: ${realName}`);
-      } else {
-        const errorText = await profileResponse.text();
-        console.log(`❌ Graph API failed with status ${profileResponse.status}: ${errorText}`);
-      }
-    } catch (error) {
-      console.log(`❌ Graph API error for ${senderId}:`, error);
-    }
+    console.log(`📝 Creating customer with fallback name: ${fallbackName}`);
     
     if (!customer) {
-      // Create new customer with fallback Facebook profile pic
-      const fallbackProfilePic = `https://graph.facebook.com/${senderId}/picture?type=large`;
+      // Create new customer with fallback name
       customer = await storage.createCustomerFromPsid({
         tenantId,
         psid: senderId,
-        name: realName,
-        profilePicUrl: fallbackProfilePic,
+        name: fallbackName,
+        profilePicUrl: null, // No profile pic - UI will show letter avatar
         source: 'messenger',
         platform: 'facebook'
       });
     } else {
-      // Update existing customer with real profile data and fallback pic
-      const fallbackProfilePic = customer.profilePicUrl || `https://graph.facebook.com/${senderId}/picture?type=large`;
-      await storage.updateCustomer(customer.id, {
-        name: realName,
-        profilePicUrl: fallbackProfilePic,
-        updatedAt: new Date()
-      }, tenantId);
-      customer.name = realName; // Update local copy for further processing
-      customer.profilePicUrl = profilePicUrl;
+      // Keep existing customer unchanged (no updates needed)
+      console.log(`✅ Customer already exists: ${customer.name}`);
     }
   }
   

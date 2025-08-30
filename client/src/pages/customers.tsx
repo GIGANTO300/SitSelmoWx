@@ -814,28 +814,8 @@ export default function Customers() {
                 >
                   <div className="flex items-center justify-between">
                     <div className="flex items-center space-x-4">
-                      <div className="w-12 h-12 rounded-full bg-gradient-to-br from-blue-400 to-purple-500 flex items-center justify-center text-white font-semibold text-lg overflow-hidden">
-                        {customer.profilePicUrl ? (
-                          <img
-                            src={customer.profilePicUrl}
-                            alt={customer.name}
-                            className="w-full h-full object-cover"
-                            onError={(e) => {
-                              // Fallback ak sa fotka nenačíta
-                              e.currentTarget.style.display = "none";
-                              const fallback = e.currentTarget
-                                .nextElementSibling as HTMLElement;
-                              if (fallback) {
-                                fallback.style.display = "flex";
-                              }
-                            }}
-                          />
-                        ) : null}
-                        <div
-                          className={`w-full h-full flex items-center justify-center ${customer.profilePicUrl ? "hidden" : ""}`}
-                        >
-                          {customer.name.charAt(0).toUpperCase()}
-                        </div>
+                      <div className="w-12 h-12 rounded-full bg-gradient-to-br from-blue-400 to-purple-500 flex items-center justify-center text-white font-semibold text-lg">
+                        {customer.name.charAt(0).toUpperCase()}
                       </div>
                       <div className="flex-1">
                         <div className="flex items-center space-x-2">
