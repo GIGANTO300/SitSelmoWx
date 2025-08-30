@@ -145,6 +145,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Customers
   app.get("/api/customers", isAuthenticated, setUserRole, async (req: any, res) => {
     try {
+      // Force fresh data - disable cache to show updated profile pics
+      res.set('Cache-Control', 'no-cache, no-store, must-revalidate');
+      res.set('Pragma', 'no-cache');
+      res.set('Expires', '0');
+      res.set('ETag', `customers-${Date.now()}`);
+      
       // Super admin gets all customers across tenants
       if (req.userRole === 'super_admin') {
         const customers = await storage.getAllTenantsCustomers();
