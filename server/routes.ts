@@ -1651,6 +1651,37 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get tenant details (iba super admin)
+  app.get('/api/admin/tenants/:tenantId', isAuthenticated, requireSuperAdmin, async (req, res) => {
+    try {
+      const { tenantId } = req.params;
+      
+      // Pre demo - vrátime mock tenant details
+      const tenant = {
+        id: tenantId,
+        name: tenantId === 'test-super-admin' ? 'NEXUS Platform Owner' : 'Giganto Móda Live',
+        email: tenantId === 'test-super-admin' ? 'admin@nexus.sk' : 'admin@gigantomoda.sk',
+        status: 'active',
+        subscriptionType: tenantId === 'test-super-admin' ? 'owner' : 'premium',
+        createdAt: '2024-01-15T00:00:00Z',
+        lastLogin: '2024-08-30T08:00:00Z',
+        totalOrders: 245,
+        monthlyRevenue: tenantId === 'test-super-admin' ? 0 : 30,
+        stats: {
+          totalCustomers: 1200,
+          activeStreams: 3,
+          totalRevenue: 12450,
+          conversionRate: 3.2
+        }
+      };
+      
+      res.json(tenant);
+    } catch (error) {
+      console.error('Error fetching tenant details:', error);
+      res.status(500).json({ message: 'Failed to fetch tenant details' });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
