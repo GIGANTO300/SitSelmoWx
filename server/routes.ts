@@ -269,6 +269,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
         try {
           console.log(`🔍 Updating profile for ${customer.psid}...`);
           
+          // Skip problematic test PSIDs that don't exist in real Facebook
+          if (customer.psid.startsWith('TEST_') || customer.psid === 'DIRECT_NEXUS_TEST' || !customer.psid.match(/^\d+$/)) {
+            console.log(`⏭️ Skipping test PSID: ${customer.psid}`);
+            updateResults.push({
+              psid: customer.psid,
+              oldName: customer.name,
+              success: false,
+              reason: "Test PSID - skipped"
+            });
+            continue;
+          }
+
           const profileResponse = await fetch(`https://graph.facebook.com/v23.0/${customer.psid}?fields=first_name,last_name,profile_pic&access_token=EAAS5NB7sNgUBOZCY5TdtvZBY6uDsZAXoskHVO8twbrWvd0LFGZBrnw47b6noqBTfYFXcRsz4crn8V1RZCfZART34PLqdwvAPZAOaw7StAiM6mWhl7AmaY99nkn2WwjXdEUNvZA5ncR3CEw63eQ3JphowuITNrhl2h3yRZA3kdw1ZAa5eR1b9IW8sbXT6do2XoQZBs0ZD&appsecret_proof=52c788560d32a0449e15eb2ce1770c4df22f5f2eb91b9991590cf15993665ce3`);
           
           if (profileResponse.ok) {
@@ -333,7 +345,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             psid: customer.psid,
             oldName: customer.name,
             success: false,
-            reason: error.message
+            reason: error instanceof Error ? error.message : String(error)
           });
         }
       }
@@ -782,7 +794,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         tenantId = req.tenantId || null; // Regular tenant admin
       }
       
-      const pages = await storage.getFacebookPages(tenantId || undefined);
+      const pages = await storage.getFacebookPages(tenantId ?? undefined);
       res.json(pages);
     } catch (error) {
       console.error('Error fetching Facebook pages:', error);
