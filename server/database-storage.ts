@@ -877,12 +877,21 @@ export class DatabaseStorage implements IStorage {
     
     // Calculate appsecret_proof if accessToken is provided
     let dataWithProof = { ...settingsData };
+    console.log('🔧 Facebook API settings data:', { 
+      hasAccessToken: !!settingsData.accessToken, 
+      hasAppSecret: !!settingsData.appSecret,
+      accessTokenLength: settingsData.accessToken?.length,
+      appSecretLength: settingsData.appSecret?.length
+    });
+    
     if (settingsData.accessToken && settingsData.appSecret) {
       const appsecretProof = crypto.createHmac('sha256', settingsData.appSecret)
         .update(settingsData.accessToken)
         .digest('hex');
       dataWithProof.appsecretProof = appsecretProof;
-      console.log('✅ Generated appsecret_proof for Facebook API security');
+      console.log('✅ Generated appsecret_proof for Facebook API security:', appsecretProof.substring(0, 10) + '...');
+    } else {
+      console.log('❌ Cannot generate appsecret_proof - missing accessToken or appSecret');
     }
     
     const existingSettings = await this.getFacebookApiSettings();
