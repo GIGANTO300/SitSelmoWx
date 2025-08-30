@@ -1314,12 +1314,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.log('⚠️ Using manually calculated appsecret_proof (should be saved to DB)');
       }
       
-      const testUrl = `https://graph.facebook.com/v18.0/${testEndpoint}?access_token=${accessToken}&appsecret_proof=${appsecretProof}`;
+      const testUrl = `https://graph.facebook.com/v23.0/${testEndpoint}?access_token=${accessToken}&appsecret_proof=${appsecretProof}`;
       
       console.log(`🔍 Testing Facebook API: ${testEndpoint} endpoint`);
       console.log(`🔑 Token type: ${settings.accessToken ? 'Page Access Token' : 'App Access Token'}`);
-      console.log(`🔐 Added appsecret_proof for server security`);
-      console.log(`🌐 API URL: https://graph.facebook.com/v18.0/${testEndpoint}?access_token=${accessToken.substring(0, 20)}...&appsecret_proof=${appsecretProof.substring(0, 10)}...`);
+      console.log(`🔐 appsecret_proof status:`, { hasProof: !!appsecretProof, proofLength: appsecretProof?.length });
+      console.log(`🌐 API URL: https://graph.facebook.com/v23.0/${testEndpoint}?access_token=${accessToken.substring(0, 20)}...&appsecret_proof=${appsecretProof?.substring(0, 10) || 'MISSING'}...`);
       
       const response = await fetch(testUrl);
       
@@ -1343,7 +1343,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           message: `Facebook API chyba: ${error.error?.message || 'Neplatné API údaje'}`,
           details: error.error,
           statusCode: response.status,
-          url: `https://graph.facebook.com/v18.0/${testEndpoint}`
+          url: `https://graph.facebook.com/v23.0/${testEndpoint}`
         });
       }
     } catch (error) {

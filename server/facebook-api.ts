@@ -111,7 +111,7 @@ export interface FacebookPage {
 }
 
 export class FacebookGraphClient implements FacebookGraphAPI {
-  private readonly baseUrl = 'https://graph.facebook.com/v18.0';
+  private readonly baseUrl = 'https://graph.facebook.com/v23.0';
 
   private async getPageAccessToken(pageId: string, tenantId: string = 'test-super-admin'): Promise<string> {
     const page = await storage.getFacebookPageByPageId(pageId, tenantId);
