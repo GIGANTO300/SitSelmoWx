@@ -43,8 +43,15 @@ app.use((req, res, next) => {
     const status = err.status || err.statusCode || 500;
     const message = err.message || "Internal Server Error";
 
-    res.status(status).json({ message });
-    throw err;
+    console.error('Express error handler:', err);
+    
+    // Only send response if headers haven't been sent
+    if (!res.headersSent) {
+      res.status(status).json({ message });
+    }
+    
+    // Don't re-throw error as it could crash the server
+    // The error has been logged and response sent
   });
 
   // importantly only setup vite in development and after

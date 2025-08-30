@@ -33,25 +33,25 @@ export default function MessagesPage() {
   }, []);
 
   // Fetch conversations with customer info
-  const { data: conversations = [], isLoading } = useQuery({
+  const { data: conversations = [], isLoading } = useQuery<any[]>({
     queryKey: ["/api/conversations"],
     refetchInterval: 5000, // Auto-refresh every 5 seconds
   });
 
   // Fetch messages for selected conversation
-  const { data: conversationMessages = [] } = useQuery({
+  const { data: conversationMessages = [] } = useQuery<Message[]>({
     queryKey: ["/api/conversations", selectedCustomerId, "messages"],
     enabled: !!selectedCustomerId,
     refetchInterval: 2000, // Auto-refresh every 2 seconds when conversation is open
   });
 
   // Fetch Facebook pages
-  const { data: pages = [] } = useQuery({
+  const { data: pages = [] } = useQuery<any[]>({
     queryKey: ["/api/facebook/pages"],
   });
 
   // Fetch Instagram accounts (if any)
-  const { data: instagramAccounts = [] } = useQuery({
+  const { data: instagramAccounts = [] } = useQuery<any[]>({
     queryKey: ["/api/instagram/accounts"],
   });
 
@@ -103,7 +103,7 @@ export default function MessagesPage() {
     ? conversations.find((c: any) => c.customerId === selectedCustomerId)
     : null;
 
-  const customerMessages = conversationMessages || [];
+  const customerMessages: Message[] = conversationMessages || [];
 
   const handleSendMessage = () => {
     if (!selectedCustomerId || !newMessage.trim()) return;

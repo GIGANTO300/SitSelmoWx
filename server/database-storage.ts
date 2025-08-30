@@ -377,11 +377,35 @@ export class DatabaseStorage implements IStorage {
 
   async createOrder(insertOrder: InsertOrder): Promise<Order> {
     const orderNumber = `ORD-${Date.now()}`;
-    const [order] = await db
-      .insert(orders)
-      .values({ ...insertOrder, orderNumber })
-      .returning();
-    return order;
+    
+    // Use transaction to ensure order creation and customer update are atomic
+    const result = await db.transaction(async (tx) => {
+      // Create the order
+      const [order] = await tx
+        .insert(orders)
+        .values({ ...insertOrder, orderNumber })
+        .returning();
+      
+      // Update customer totals if customer ID is provided
+      if (insertOrder.customerId) {
+        await tx
+          .update(customers)
+          .set({
+            totalOrders: sql`${customers.totalOrders} + 1`,
+            totalSpent: sql`${customers.totalSpent} + ${insertOrder.totalAmount}`,
+            lastContactDate: new Date(),
+            updatedAt: new Date()
+          })
+          .where(and(
+            eq(customers.id, insertOrder.customerId),
+            eq(customers.tenantId, insertOrder.tenantId)
+          ));
+      }
+      
+      return order;
+    });
+    
+    return result;
   }
 
   async updateOrder(id: string, orderUpdate: Partial<Order>, tenantId: string): Promise<Order | undefined> {

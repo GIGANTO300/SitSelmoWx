@@ -12,10 +12,20 @@ export async function apiRequest(
   url: string,
   data?: unknown | undefined,
 ): Promise<Response> {
+  let body: string | undefined = undefined;
+  
+  if (data !== undefined) {
+    try {
+      body = JSON.stringify(data);
+    } catch (error) {
+      throw new Error(`Failed to serialize request data: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    }
+  }
+
   const res = await fetch(url, {
     method,
     headers: data ? { "Content-Type": "application/json" } : {},
-    body: data ? JSON.stringify(data) : undefined,
+    body,
     credentials: "include",
   });
 

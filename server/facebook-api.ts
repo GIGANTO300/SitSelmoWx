@@ -112,6 +112,8 @@ export interface FacebookPage {
 
 export class FacebookGraphClient implements FacebookGraphAPI {
   private readonly baseUrl = 'https://graph.facebook.com/v23.0';
+  // Simple in-memory lock to prevent concurrent processing of same page events
+  private processingLocks = new Map<string, Promise<void>>();
 
   private async getPageAccessToken(pageId: string, tenantId: string = 'test-super-admin'): Promise<string> {
     const page = await storage.getFacebookPageByPageId(pageId, tenantId);
@@ -415,21 +417,42 @@ export class FacebookGraphClient implements FacebookGraphAPI {
     for (const entry of data.entry || []) {
       const pageId = entry.id;
       
-      // Get tenant for this page
-      const tenantId = await storage.getTenantByPageId(pageId) || 'test-super-admin';
+      // Use a lock to prevent concurrent processing of events for the same page
+      const lockKey = `page_${pageId}`;
       
-      // Handle messages
-      if (entry.messaging) {
-        for (const messagingEvent of entry.messaging) {
-          await this.handleMessageEvent(messagingEvent, pageId, tenantId);
-        }
+      // If there's already processing happening for this page, wait for it
+      if (this.processingLocks.has(lockKey)) {
+        await this.processingLocks.get(lockKey);
       }
       
-      // Handle feed changes (posts, comments)
-      if (entry.changes) {
-        for (const change of entry.changes) {
-          await this.handleFeedChange(change, pageId, tenantId);
-        }
+      // Create a new processing promise for this page
+      const processingPromise = this.processPageEvents(entry, pageId);
+      this.processingLocks.set(lockKey, processingPromise);
+      
+      try {
+        await processingPromise;
+      } finally {
+        // Clean up the lock when processing is complete
+        this.processingLocks.delete(lockKey);
+      }
+    }
+  }
+
+  private async processPageEvents(entry: any, pageId: string): Promise<void> {
+    // Get tenant for this page
+    const tenantId = await storage.getTenantByPageId(pageId) || 'test-super-admin';
+    
+    // Handle messages
+    if (entry.messaging) {
+      for (const messagingEvent of entry.messaging) {
+        await this.handleMessageEvent(messagingEvent, pageId, tenantId);
+      }
+    }
+    
+    // Handle feed changes (posts, comments)
+    if (entry.changes) {
+      for (const change of entry.changes) {
+        await this.handleFeedChange(change, pageId, tenantId);
       }
     }
   }
