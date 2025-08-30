@@ -1304,9 +1304,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
         testEndpoint = settings.appId; // For App tokens
       }
       
-      // Calculate appsecret_proof for server-to-server calls (Facebook requirement)
-      const crypto = require('crypto');
-      const appsecretProof = crypto.createHmac('sha256', settings.appSecret).update(accessToken).digest('hex');
+      // Use pre-calculated appsecret_proof from database (calculated during save)
+      let appsecretProof = settings.appsecretProof;
+      
+      // If not available, calculate it manually (fallback)
+      if (!appsecretProof && settings.appSecret) {
+        const crypto = require('crypto');
+        appsecretProof = crypto.createHmac('sha256', settings.appSecret).update(accessToken).digest('hex');
+        console.log('⚠️ Using manually calculated appsecret_proof (should be saved to DB)');
+      }
       
       const testUrl = `https://graph.facebook.com/v18.0/${testEndpoint}?access_token=${accessToken}&appsecret_proof=${appsecretProof}`;
       
