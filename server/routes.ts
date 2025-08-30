@@ -1274,12 +1274,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   app.post('/api/admin/facebook/test-connection', isAuthenticated, tenantContext, requireSuperAdmin, async (req, res) => {
+    console.log('🚀 TEST CONNECTION REQUEST RECEIVED');
+    console.log('📋 User role:', req.userRole);
+    console.log('🏢 Tenant ID:', req.tenantId);
     try {
       const settings = await storage.getFacebookApiSettings();
       
       if (!settings || !settings.appId || !settings.appSecret) {
+        console.log('❌ Missing Facebook API settings:', { hasSettings: !!settings, hasAppId: !!settings?.appId, hasAppSecret: !!settings?.appSecret });
         return res.status(400).json({ message: 'Facebook API nie je nakonfigurované' });
       }
+      
+      console.log('✅ Facebook API settings found:', { appId: settings.appId, hasAccessToken: !!settings.accessToken });
 
       // Test Facebook App access using Graph API
       // Try User/Page Access Token first if available, otherwise use App Access Token
