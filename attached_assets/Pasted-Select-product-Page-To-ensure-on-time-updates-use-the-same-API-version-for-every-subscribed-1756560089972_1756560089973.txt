@@ -1,0 +1,460 @@
+Select product
+Page
+​
+​
+To ensure on-time updates, use the same API version for every subscribed field on this object.
+Configure a webhook
+To get alerted when you receive a message or when a message's status has changed, you need to set up a webhook endpoint for your app.
+Callback URL
+https://giganto-moda.sk/callback/index.php
+Verify token
+●●●●●●●●●●●●●●●●
+
+Attach a client certificate to Webhook requests. Learn more.
+Webhook fields
+​
+Field
+Version
+Test
+Subscribe
+affiliation
+Subscription version selector for the affiliation webhook field. Set at version v23.0.
+v23.0
+​
+Test
+
+Subscribed
+attire
+Subscription version selector for the attire webhook field. Set at version v23.0.
+v23.0
+​
+Test
+
+Subscribed
+awards
+Subscription version selector for the awards webhook field. Set at version v23.0.
+v23.0
+​
+Test
+
+Subscribed
+bio
+Subscription version selector for the bio webhook field. Set at version v23.0.
+v23.0
+​
+Test
+
+Subscribed
+birthday
+Subscription version selector for the birthday webhook field. Set at version v23.0.
+v23.0
+​
+Test
+
+Subscribed
+category
+Subscription version selector for the category webhook field. Set at version v23.0.
+v23.0
+​
+Test
+
+Subscribed
+company_overview
+Subscription version selector for the company_overview webhook field. Set at version v23.0.
+v23.0
+​
+Test
+
+Subscribed
+culinary_team
+Subscription version selector for the culinary_team webhook field. Set at version v23.0.
+v23.0
+​
+Test
+
+Subscribed
+current_location
+Subscription version selector for the current_location webhook field. Set at version v23.0.
+v23.0
+​
+Test
+
+Subscribed
+description
+Subscription version selector for the description webhook field. Set at version v23.0.
+v23.0
+​
+Test
+
+Subscribed
+email
+Subscription version selector for the email webhook field. Set at version v23.0.
+v23.0
+​
+Test
+
+Subscribed
+feed
+Subscription version selector for the feed webhook field. Set at version v23.0.
+v23.0
+​
+Test
+
+Subscribed
+founded
+Subscription version selector for the founded webhook field. Set at version v23.0.
+v23.0
+​
+Test
+
+Subscribed
+general_info
+Subscription version selector for the general_info webhook field. Set at version v23.0.
+v23.0
+​
+Test
+
+Subscribed
+general_manager
+Subscription version selector for the general_manager webhook field. Set at version v23.0.
+v23.0
+​
+Test
+
+Subscribed
+group_feed
+Subscription version selector for the group_feed webhook field. Set at version v23.0.
+v23.0
+​
+Test
+
+Subscribed
+hometown
+Subscription version selector for the hometown webhook field. Set at version v23.0.
+v23.0
+​
+Test
+
+Subscribed
+hours
+Subscription version selector for the hours webhook field. Set at version v23.0.
+v23.0
+​
+Test
+
+Subscribed
+inbox_labels
+Subscription version selector for the inbox_labels webhook field. Set at version v23.0.
+v23.0
+​
+Test
+
+Subscribed
+invoice_access_invoice_draft_change
+Subscription version selector for the invoice_access_invoice_draft_change webhook field. Set at version v23.0.
+v23.0
+​
+Test
+
+Subscribed
+leadgen
+Subscription version selector for the leadgen webhook field. Set at version v23.0.
+v23.0
+​
+Test
+
+Subscribed
+live_videos
+Subscription version selector for the live_videos webhook field. Set at version v23.0.
+v23.0
+​
+Test
+
+Subscribed
+location
+Subscription version selector for the location webhook field. Set at version v23.0.
+v23.0
+​
+Test
+
+Subscribed
+marketing_message_delivery_failed
+Subscription version selector for the marketing_message_delivery_failed webhook field. Set at version v23.0.
+v23.0
+​
+Test
+
+Subscribed
+marketing_messages_subscriber_upload_status
+Subscription version selector for the marketing_messages_subscriber_upload_status webhook field. Set at version v23.0.
+v23.0
+​
+Test
+
+Subscribed
+members
+Subscription version selector for the members webhook field. Set at version v23.0.
+v23.0
+​
+Test
+
+Subscribed
+mention
+Subscription version selector for the mention webhook field. Set at version v23.0.
+v23.0
+​
+Test
+
+Subscribed
+message_context
+Subscription version selector for the message_context webhook field. Set at version v23.0.
+v23.0
+​
+Test
+
+Unsubscribed
+message_deliveries
+Subscription version selector for the message_deliveries webhook field. Set at version v23.0.
+v23.0
+​
+Test
+
+Subscribed
+message_echoes
+Subscription version selector for the message_echoes webhook field. Set at version v23.0.
+v23.0
+​
+Test
+
+Subscribed
+message_edits
+Subscription version selector for the message_edits webhook field. Set at version v23.0.
+v23.0
+​
+Test
+
+Subscribed
+message_reactions
+Subscription version selector for the message_reactions webhook field. Set at version v23.0.
+v23.0
+​
+Test
+
+Subscribed
+message_reads
+Subscription version selector for the message_reads webhook field. Set at version v23.0.
+v23.0
+​
+Test
+
+Subscribed
+message_template_status_update
+Subscription version selector for the message_template_status_update webhook field. Set at version v23.0.
+v23.0
+​
+Test
+
+Subscribed
+messages
+Subscription version selector for the messages webhook field. Set at version v23.0.
+v23.0
+​
+Test
+
+Subscribed
+messaging_account_linking
+Subscription version selector for the messaging_account_linking webhook field. Set at version v23.0.
+v23.0
+​
+Test
+
+Subscribed
+messaging_customer_information
+Subscription version selector for the messaging_customer_information webhook field. Set at version v23.0.
+v23.0
+​
+Test
+
+Subscribed
+messaging_handovers
+Subscription version selector for the messaging_handovers webhook field. Set at version v23.0.
+v23.0
+​
+Test
+
+Subscribed
+messaging_in_thread_lead_form_submit
+Subscription version selector for the messaging_in_thread_lead_form_submit webhook field. Set at version v23.0.
+v23.0
+​
+Test
+
+Unsubscribed
+messaging_integrity
+Subscription version selector for the messaging_integrity webhook field. Set at version v23.0.
+v23.0
+​
+Test
+
+Subscribed
+messaging_optins
+Subscription version selector for the messaging_optins webhook field. Set at version v23.0.
+v23.0
+​
+Test
+
+Subscribed
+messaging_policy_enforcement
+Subscription version selector for the messaging_policy_enforcement webhook field. Set at version v23.0.
+v23.0
+​
+Test
+
+Subscribed
+messaging_postbacks
+Subscription version selector for the messaging_postbacks webhook field. Set at version v23.0.
+v23.0
+​
+Test
+
+Subscribed
+messaging_referrals
+Subscription version selector for the messaging_referrals webhook field. Set at version v23.0.
+v23.0
+​
+Test
+
+Subscribed
+mission
+Subscription version selector for the mission webhook field. Set at version v23.0.
+v23.0
+​
+Test
+
+Subscribed
+name
+Subscription version selector for the name webhook field. Set at version v23.0.
+v23.0
+​
+Test
+
+Subscribed
+page_change_proposal
+Subscription version selector for the page_change_proposal webhook field. Set at version v23.0.
+v23.0
+​
+Test
+
+Subscribed
+page_upcoming_change
+Subscription version selector for the page_upcoming_change webhook field. Set at version v23.0.
+v23.0
+​
+Test
+
+Subscribed
+parking
+Subscription version selector for the parking webhook field. Set at version v23.0.
+v23.0
+​
+Test
+
+Subscribed
+payment_options
+Subscription version selector for the payment_options webhook field. Set at version v23.0.
+v23.0
+​
+Test
+
+Subscribed
+personal_info
+Subscription version selector for the personal_info webhook field. Set at version v23.0.
+v23.0
+​
+Test
+
+Subscribed
+personal_interests
+Subscription version selector for the personal_interests webhook field. Set at version v23.0.
+v23.0
+​
+Test
+
+Subscribed
+phone
+Subscription version selector for the phone webhook field. Set at version v23.0.
+v23.0
+​
+Test
+
+Subscribed
+picture
+Subscription version selector for the picture webhook field. Set at version v23.0.
+v23.0
+​
+Test
+
+Subscribed
+price_range
+Subscription version selector for the price_range webhook field. Set at version v23.0.
+v23.0
+​
+Test
+
+Subscribed
+product_review
+Subscription version selector for the product_review webhook field. Set at version v23.0.
+v23.0
+​
+Test
+
+Subscribed
+products
+Subscription version selector for the products webhook field. Set at version v23.0.
+v23.0
+​
+Test
+
+Subscribed
+public_transit
+Subscription version selector for the public_transit webhook field. Set at version v23.0.
+v23.0
+​
+Test
+
+Subscribed
+ratings
+Subscription version selector for the ratings webhook field. Set at version v21.0.
+v21.0
+​
+Test
+
+Subscribed
+response_feedback
+Subscription version selector for the response_feedback webhook field. Set at version v23.0.
+v23.0
+​
+Test
+
+Subscribed
+send_cart
+Subscription version selector for the send_cart webhook field. Set at version v23.0.
+v23.0
+​
+Test
+
+Subscribed
+videos
+Subscription version selector for the videos webhook field. Set at version v23.0.
+v23.0
+​
+Test
+
+Subscribed
+website
+Subscription version selector for the website webhook field. Set at version v23.0.
+v23.0
+​
+Test
+
+Subscribed
