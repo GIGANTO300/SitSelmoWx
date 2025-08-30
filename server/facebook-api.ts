@@ -298,6 +298,9 @@ export class FacebookGraphClient implements FacebookGraphAPI {
   async sendMessage(recipientId: string, message: string, pageId: string, tenantId: string = 'test-super-admin'): Promise<{ message_id: string }> {
     const accessToken = await this.getPageAccessToken(pageId, tenantId);
     
+    // Get appsecret_proof from database for security
+    const apiSettings = await storage.getFacebookApiSettings();
+    
     // Oficiálny Facebook API formát podľa dokumentácie
     const requestUrl = `https://graph.facebook.com/v19.0/${pageId}/messages`;
     
@@ -306,6 +309,11 @@ export class FacebookGraphClient implements FacebookGraphAPI {
     formData.append('messaging_type', 'RESPONSE');
     formData.append('message', JSON.stringify({ text: message }));
     formData.append('access_token', accessToken);
+    
+    // Add appsecret_proof for server security (Facebook requirement)
+    if (apiSettings?.appsecretProof) {
+      formData.append('appsecret_proof', apiSettings.appsecretProof);
+    }
 
     const response = await fetch(requestUrl, {
       method: 'POST',

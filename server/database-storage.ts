@@ -873,19 +873,31 @@ export class DatabaseStorage implements IStorage {
   }
 
   async upsertFacebookApiSettings(settingsData: InsertFacebookApiSettings): Promise<FacebookApiSettings> {
+    const crypto = require('crypto');
+    
+    // Calculate appsecret_proof if accessToken is provided
+    let dataWithProof = { ...settingsData };
+    if (settingsData.accessToken && settingsData.appSecret) {
+      const appsecretProof = crypto.createHmac('sha256', settingsData.appSecret)
+        .update(settingsData.accessToken)
+        .digest('hex');
+      dataWithProof.appsecretProof = appsecretProof;
+      console.log('✅ Generated appsecret_proof for Facebook API security');
+    }
+    
     const existingSettings = await this.getFacebookApiSettings();
     
     if (existingSettings) {
       const [settings] = await db
         .update(facebookApiSettings)
-        .set({ ...settingsData, updatedAt: new Date() })
+        .set({ ...dataWithProof, updatedAt: new Date() })
         .where(eq(facebookApiSettings.id, existingSettings.id))
         .returning();
       return settings;
     } else {
       const [settings] = await db
         .insert(facebookApiSettings)
-        .values(settingsData)
+        .values(dataWithProof)
         .returning();
       return settings;
     }
