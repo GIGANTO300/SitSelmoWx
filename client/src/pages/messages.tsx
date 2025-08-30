@@ -64,7 +64,10 @@ export default function MessagesPage() {
       pageId: string;
       messageType: string;
     }) => {
-      const response = await apiRequest("POST", "/api/messages/send", data);
+      // Use correct API endpoint for sending messages
+      const response = await apiRequest("POST", `/api/conversations/${data.customerId}/messages`, {
+        content: data.content
+      });
       return response.json();
     },
     onSuccess: () => {
