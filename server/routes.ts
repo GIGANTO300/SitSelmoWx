@@ -1293,11 +1293,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       const testUrl = `https://graph.facebook.com/v18.0/${testEndpoint}?access_token=${accessToken}`;
+      
+      console.log(`🔍 Testing Facebook API: ${testEndpoint} endpoint`);
+      console.log(`🔑 Token type: ${settings.accessToken ? 'Page Access Token' : 'App Access Token'}`);
+      console.log(`🌐 API URL: https://graph.facebook.com/v18.0/${testEndpoint}?access_token=${accessToken.substring(0, 20)}...`);
+      
       const response = await fetch(testUrl);
+      
+      console.log(`📊 Response status: ${response.status} ${response.statusText}`);
       
       if (response.ok) {
         const tokenInfo = await response.json();
-        const tokenType = settings.accessToken ? 'User/Page Access Token' : 'App Access Token';
+        const tokenType = settings.accessToken ? 'Page Access Token' : 'App Access Token';
+        console.log(`✅ Facebook API test successful:`, JSON.stringify(tokenInfo, null, 2));
         res.json({ 
           success: true, 
           appName: tokenInfo.name || tokenInfo.id || 'Facebook API',
@@ -1306,10 +1314,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       } else {
         const error = await response.json();
+        console.log(`❌ Facebook API error (${response.status}):`, JSON.stringify(error, null, 2));
         res.status(400).json({ 
           success: false,
           message: `Facebook API chyba: ${error.error?.message || 'Neplatné API údaje'}`,
-          details: error.error
+          details: error.error,
+          statusCode: response.status,
+          url: `https://graph.facebook.com/v18.0/${testEndpoint}`
         });
       }
     } catch (error) {
