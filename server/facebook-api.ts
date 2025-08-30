@@ -129,13 +129,20 @@ export class FacebookGraphClient implements FacebookGraphAPI {
   }): Promise<any> {
     const { method = 'GET', accessToken, data, params = {} } = options;
     
-    // Get appsecret_proof from database
-    const apiSettings = await storage.getFacebookApiSettings();
-    
     const url = new URL(`${this.baseUrl}${endpoint}`);
     url.searchParams.append('access_token', accessToken);
-    if (apiSettings?.appsecretProof) {
-      url.searchParams.append('appsecret_proof', apiSettings.appsecretProof);
+    
+    // Try to get appsecret_proof, but don't fail if not available (tenant operations)
+    try {
+      const apiSettings = await storage.getFacebookApiSettings();
+      if (apiSettings?.appsecretProof) {
+        url.searchParams.append('appsecret_proof', apiSettings.appsecretProof);
+        console.log('🔐 Using appsecret_proof for enhanced security');
+      } else {
+        console.log('ℹ️ No appsecret_proof available, proceeding without (tenant mode)');
+      }
+    } catch (error) {
+      console.log('ℹ️ Could not load appsecret_proof, proceeding without (tenant mode)');
     }
     
     // Add query parameters
