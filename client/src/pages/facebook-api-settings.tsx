@@ -465,6 +465,12 @@ export default function FacebookApiSettings() {
                 </div>
               </div>
               <div>
+                <Label>App Secret Proof</Label>
+                <div className="p-3 bg-gray-50 rounded border" data-testid="text-appsecret-proof">
+                  {settings?.appsecretProof ? "••••••••••••••••" : "Nie je nastavené"}
+                </div>
+              </div>
+              <div>
                 <Label>Webhook Verify Token</Label>
                 <div className="p-3 bg-gray-50 rounded border" data-testid="text-webhook-token">
                   {settings?.webhookVerifyToken ? "••••••••••••••••" : "Nie je nastavené"}
@@ -549,6 +555,29 @@ export default function FacebookApiSettings() {
                       <p className="text-xs text-muted-foreground mt-1">
                         💡 <strong>Page Access Token:</strong> Pre správu konkrétnej Facebook stránky a Messenger<br/>
                         ⚠️ Ak nie je zadané, použije sa App Access Token ({form.getValues('appId')}|***)
+                      </p>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="appsecretProof"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>App Secret Proof</FormLabel>
+                      <FormControl>
+                        <Input 
+                          {...field} 
+                          type="password"
+                          placeholder="52c788560d32a0449e15eb2ce1770c4df22f5f2eb91b9991590cf15993665ce3"
+                          data-testid="input-appsecret-proof"
+                        />
+                      </FormControl>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        🔐 <strong>App Secret Proof:</strong> HMAC-SHA256 hash pre bezpečnosť Facebook API volaní<br/>
+                        📖 Generuje sa ako crypto.createHmac('sha256', APP_SECRET).update(ACCESS_TOKEN).digest('hex')
                       </p>
                       <FormMessage />
                     </FormItem>

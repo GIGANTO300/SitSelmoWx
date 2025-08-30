@@ -873,25 +873,19 @@ export class DatabaseStorage implements IStorage {
   }
 
   async upsertFacebookApiSettings(settingsData: InsertFacebookApiSettings): Promise<FacebookApiSettings> {
-    const crypto = require('crypto');
-    
-    // Calculate appsecret_proof if accessToken is provided
-    let dataWithProof = { ...settingsData };
     console.log('🔧 Facebook API settings data:', { 
       hasAccessToken: !!settingsData.accessToken, 
       hasAppSecret: !!settingsData.appSecret,
+      hasAppsecretProof: !!settingsData.appsecretProof,
       accessTokenLength: settingsData.accessToken?.length,
-      appSecretLength: settingsData.appSecret?.length
+      appSecretLength: settingsData.appSecret?.length,
+      appsecretProofLength: settingsData.appsecretProof?.length
     });
     
-    if (settingsData.accessToken && settingsData.appSecret) {
-      const appsecretProof = crypto.createHmac('sha256', settingsData.appSecret)
-        .update(settingsData.accessToken)
-        .digest('hex');
-      dataWithProof.appsecretProof = appsecretProof;
-      console.log('✅ Generated appsecret_proof for Facebook API security:', appsecretProof.substring(0, 10) + '...');
+    if (settingsData.appsecretProof) {
+      console.log('✅ Using provided appsecret_proof:', settingsData.appsecretProof.substring(0, 10) + '...');
     } else {
-      console.log('❌ Cannot generate appsecret_proof - missing accessToken or appSecret');
+      console.log('⚠️ No appsecret_proof provided');
     }
     
     const existingSettings = await this.getFacebookApiSettings();
@@ -899,14 +893,14 @@ export class DatabaseStorage implements IStorage {
     if (existingSettings) {
       const [settings] = await db
         .update(facebookApiSettings)
-        .set({ ...dataWithProof, updatedAt: new Date() })
+        .set({ ...settingsData, updatedAt: new Date() })
         .where(eq(facebookApiSettings.id, existingSettings.id))
         .returning();
       return settings;
     } else {
       const [settings] = await db
         .insert(facebookApiSettings)
-        .values(dataWithProof)
+        .values(settingsData)
         .returning();
       return settings;
     }
