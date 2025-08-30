@@ -1095,20 +1095,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Facebook Webhook endpoints
   app.get('/api/facebook/webhook', async (req, res) => {
     try {
-      const { 'hub.mode': mode, 'hub.challenge': challenge, 'hub.verify_token': token } = req.query;
+      const mode = req.query['hub.mode'];
+      const token = req.query['hub.verify_token'];
+      const challenge = req.query['hub.challenge'];
+      
+      console.log(`🔍 Webhook verification - Mode: ${mode}, Token: ${token ? 'provided' : 'missing'}, Challenge: ${challenge ? 'provided' : 'missing'}`);
       
       if (mode === 'subscribe') {
-        const verifiedChallenge = await facebookAPI.verifyWebhook(token as string, challenge as string);
-        if (verifiedChallenge) {
-          res.send(verifiedChallenge);
+        // Get Facebook API settings from database
+        const globalSettings = await storage.getFacebookApiSettings();
+        
+        if (!globalSettings || !globalSettings.isActive) {
+          console.log('❌ Facebook API not configured or inactive');
+          return res.status(403).json({ message: 'Facebook API not configured' });
+        }
+        
+        if (globalSettings.webhookVerifyToken === token) {
+          console.log('✅ Webhook verification successful');
+          res.status(200).send(challenge);
         } else {
+          console.log(`❌ Invalid verify token. Expected: ${globalSettings.webhookVerifyToken ? '***' : 'none'}, Got: ${token}`);
           res.status(403).json({ message: 'Invalid verify token' });
         }
       } else {
+        console.log(`❌ Invalid webhook mode: ${mode}`);
         res.status(400).json({ message: 'Invalid webhook mode' });
       }
     } catch (error) {
-      console.error('Error verifying webhook:', error);
+      console.error('❌ Webhook verification error:', error);
       res.status(500).json({ message: 'Webhook verification failed' });
     }
   });
@@ -1116,6 +1130,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/facebook/webhook', async (req, res) => {
     try {
       console.log('Facebook webhook event received:', JSON.stringify(req.body, null, 2));
+      
+      // Validate webhook signature for security (as per Facebook documentation)
+      const signature = req.headers['x-hub-signature-256'] as string;
+      
+      if (signature) {
+        const globalSettings = await storage.getFacebookApiSettings();
+        
+        if (globalSettings && globalSettings.appSecret && globalSettings.enableSecureMode) {
+          const crypto = require('crypto');
+          const expectedSignature = crypto
+            .createHmac('sha256', globalSettings.appSecret)
+            .update(JSON.stringify(req.body))
+            .digest('hex');
+          
+          const providedSignature = signature.replace('sha256=', '');
+          
+          if (!crypto.timingSafeEqual(
+            Buffer.from(expectedSignature, 'hex'),
+            Buffer.from(providedSignature, 'hex')
+          )) {
+            console.log('❌ Invalid webhook signature - request blocked');
+            return res.status(403).json({ message: 'Invalid signature' });
+          }
+          
+          console.log('✅ Webhook signature validated');
+        }
+      }
       
       const eventData = req.body;
       

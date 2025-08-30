@@ -26,21 +26,33 @@ import {
   BarChart3,
   Plus,
   Trash2,
-  ExternalLink
+  ExternalLink,
+  BookOpen,
+  CheckCircle,
+  AlertTriangle,
+  Copy,
+  Instagram
 } from "lucide-react";
 
 const facebookSettingsSchema = z.object({
   appId: z.string().min(1, "App ID je povinné"),
   appSecret: z.string().min(1, "App Secret je povinný"),
   webhookVerifyToken: z.string().min(1, "Webhook Verify Token je povinný"),
+  webhookUrl: z.string().url("Webhook URL musí byť platná URL").optional(),
+  enableInstagramMessaging: z.boolean().default(false),
+  instagramBusinessAccountId: z.string().optional(),
+  maxDailyRequests: z.number().positive().default(100000),
+  enableSecureMode: z.boolean().default(true),
 });
 
 const facebookPageSchema = z.object({
   pageId: z.string().min(1, "Page ID je povinné"),
   pageName: z.string().min(1, "Názov stránky je povinný"),
   accessToken: z.string().min(1, "Access Token je povinný"),
-  webhookSecret: z.string().min(1, "Webhook Secret je povinný"),
+  webhookSecret: z.string().optional(),
   tenantId: z.string().min(1, "Tenant ID je povinné"),
+  enableInstagram: z.boolean().default(false),
+  instagramAccountId: z.string().optional(),
 });
 
 type FacebookSettings = z.infer<typeof facebookSettingsSchema>;
@@ -74,6 +86,11 @@ export default function FacebookApiSettings() {
       appId: settings?.appId || "",
       appSecret: "",
       webhookVerifyToken: settings?.webhookVerifyToken || "",
+      webhookUrl: `${window.location.origin}/api/facebook/webhook`,
+      enableInstagramMessaging: false,
+      instagramBusinessAccountId: "",
+      maxDailyRequests: 100000,
+      enableSecureMode: true,
     },
   });
 
@@ -83,8 +100,10 @@ export default function FacebookApiSettings() {
       pageId: "",
       pageName: "",
       accessToken: "",
-      webhookSecret: "Misko300mib@", // Default webhook secret
+      webhookSecret: "",
       tenantId: "test-super-admin", // Default tenant for now
+      enableInstagram: false,
+      instagramAccountId: ""
     },
   });
 
@@ -95,6 +114,11 @@ export default function FacebookApiSettings() {
         appId: settings.appId || "",
         appSecret: "",
         webhookVerifyToken: settings.webhookVerifyToken || "",
+        webhookUrl: `${window.location.origin}/api/facebook/webhook`,
+        enableInstagramMessaging: settings.enableInstagramMessaging || false,
+        instagramBusinessAccountId: settings.instagramBusinessAccountId || "",
+        maxDailyRequests: settings.maxDailyRequests || 100000,
+        enableSecureMode: settings.enableSecureMode ?? true,
       });
     }
   }, [settings, form]);
@@ -216,13 +240,94 @@ export default function FacebookApiSettings() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold">Facebook API Nastavenia</h1>
-          <p className="text-gray-600">Centrálna správa Facebook integrácie pre všetkých tenantov</p>
+          <h1 className="text-2xl font-bold">Facebook Messenger Platform</h1>
+          <p className="text-gray-600">Kompletná konfigurácia Facebook a Instagram messaging pre všetkých tenantov</p>
         </div>
         <Badge variant={settings?.isConfigured ? "default" : "destructive"}>
           {settings?.isConfigured ? "Aktívne" : "Nie je nastavené"}
         </Badge>
       </div>
+
+      {/* Setup Guide */}
+      {!settings?.isConfigured && (
+        <Card className="border-orange-200 bg-orange-50">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-orange-800">
+              <BookOpen className="w-5 h-5" />
+              Prvotné Nastavenie
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="space-y-3">
+                <h4 className="font-medium text-orange-800">1. Facebook Developer Console</h4>
+                <ul className="space-y-2 text-sm text-orange-700">
+                  <li className="flex items-start gap-2">
+                    <CheckCircle className="w-4 h-4 mt-0.5 text-green-600" />
+                    Vytvorte Facebook App na{" "}
+                    <Button 
+                      variant="link" 
+                      size="sm" 
+                      className="p-0 h-auto text-blue-600"
+                      onClick={() => window.open('https://developers.facebook.com/apps/', '_blank')}
+                    >
+                      developers.facebook.com
+                    </Button>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <CheckCircle className="w-4 h-4 mt-0.5 text-green-600" />
+                    Pridajte "Messenger" produkt do vašej aplikácie
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <CheckCircle className="w-4 h-4 mt-0.5 text-green-600" />
+                    Skopírujte App ID a App Secret
+                  </li>
+                </ul>
+              </div>
+              <div className="space-y-3">
+                <h4 className="font-medium text-orange-800">2. Webhook Konfigurácia</h4>
+                <ul className="space-y-2 text-sm text-orange-700">
+                  <li className="flex items-start gap-2">
+                    <CheckCircle className="w-4 h-4 mt-0.5 text-green-600" />
+                    Nastavte Webhook URL:
+                    <code className="bg-white px-2 py-1 rounded text-xs">
+                      {window.location.origin}/api/facebook/webhook
+                    </code>
+                    <Button 
+                      size="sm" 
+                      variant="ghost" 
+                      onClick={() => navigator.clipboard.writeText(`${window.location.origin}/api/facebook/webhook`)}
+                      data-testid="button-copy-webhook"
+                    >
+                      <Copy className="w-3 h-3" />
+                    </Button>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <CheckCircle className="w-4 h-4 mt-0.5 text-green-600" />
+                    Vyberte udalosti: messages, messaging_postbacks, messaging_optins
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <CheckCircle className="w-4 h-4 mt-0.5 text-green-600" />
+                    Nastavte Verify Token (môžete si zvoliť vlastný)
+                  </li>
+                </ul>
+              </div>
+            </div>
+            <div className="bg-white p-4 rounded border border-orange-200">
+              <h4 className="font-medium text-orange-800 mb-2 flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4" />
+                Dôležité Povolenia
+              </h4>
+              <p className="text-sm text-orange-700">
+                Vaša Facebook aplikácia potrebuje tieto povolenia:
+                <span className="font-mono bg-white px-2 py-1 rounded ml-2">
+                  pages_show_list, pages_manage_metadata, pages_messaging, pages_read_engagement
+                </span>
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* API Status Overview */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
@@ -356,6 +461,27 @@ export default function FacebookApiSettings() {
                   {settings?.webhookVerifyToken ? "••••••••••••••••" : "Nie je nastavené"}
                 </div>
               </div>
+              <div>
+                <Label>Webhook URL</Label>
+                <div className="p-3 bg-blue-50 rounded border font-mono text-sm" data-testid="text-webhook-url">
+                  {window.location.origin}/api/facebook/webhook
+                </div>
+                <p className="text-xs text-gray-500 mt-1">Skopírujte túto URL do Facebook App Dashboard → Webhooks</p>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label>Instagram Messaging</Label>
+                  <div className="p-3 bg-gray-50 rounded border" data-testid="text-instagram-status">
+                    {settings?.enableInstagramMessaging ? "Povolené" : "Zakázané"}
+                  </div>
+                </div>
+                <div>
+                  <Label>Secure Mode</Label>
+                  <div className="p-3 bg-gray-50 rounded border" data-testid="text-secure-mode">
+                    {settings?.enableSecureMode ? "Zapnuté" : "Vypnuté"}
+                  </div>
+                </div>
+              </div>
             </div>
           ) : (
             <Form {...form}>
@@ -410,6 +536,109 @@ export default function FacebookApiSettings() {
                           data-testid="input-webhook-token"
                         />
                       </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="webhookUrl"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Webhook URL</FormLabel>
+                      <FormControl>
+                        <Input 
+                          {...field} 
+                          readOnly
+                          className="bg-blue-50 font-mono"
+                          data-testid="input-webhook-url"
+                        />
+                      </FormControl>
+                      <p className="text-xs text-gray-500 mt-1">Skopírujte túto URL do Facebook App Dashboard → Webhooks</p>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <div className="grid grid-cols-2 gap-4">
+                  <FormField
+                    control={form.control}
+                    name="enableInstagramMessaging"
+                    render={({ field }) => (
+                      <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
+                        <div className="space-y-0.5">
+                          <FormLabel className="text-base">Instagram Messaging</FormLabel>
+                          <p className="text-sm text-gray-500">Povoliť správy z Instagram</p>
+                        </div>
+                        <FormControl>
+                          <Switch
+                            checked={field.value}
+                            onCheckedChange={field.onChange}
+                            data-testid="switch-instagram"
+                          />
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="enableSecureMode"
+                    render={({ field }) => (
+                      <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
+                        <div className="space-y-0.5">
+                          <FormLabel className="text-base">Secure Mode</FormLabel>
+                          <p className="text-sm text-gray-500">Validácia webhook podpisov</p>
+                        </div>
+                        <FormControl>
+                          <Switch
+                            checked={field.value}
+                            onCheckedChange={field.onChange}
+                            data-testid="switch-secure-mode"
+                          />
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
+                </div>
+
+                {form.watch('enableInstagramMessaging') && (
+                  <FormField
+                    control={form.control}
+                    name="instagramBusinessAccountId"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Instagram Business Account ID</FormLabel>
+                        <FormControl>
+                          <Input 
+                            {...field} 
+                            placeholder="Zadajte Instagram Business Account ID"
+                            data-testid="input-instagram-account"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                )}
+
+                <FormField
+                  control={form.control}
+                  name="maxDailyRequests"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Denný Limit API Volaní</FormLabel>
+                      <FormControl>
+                        <Input 
+                          {...field} 
+                          type="number"
+                          placeholder="100000"
+                          onChange={(e) => field.onChange(parseInt(e.target.value))}
+                          data-testid="input-daily-limit"
+                        />
+                      </FormControl>
+                      <p className="text-xs text-gray-500 mt-1">Nastavte vlastný denný limit (predvolené: 100,000)</p>
                       <FormMessage />
                     </FormItem>
                   )}
@@ -591,18 +820,63 @@ export default function FacebookApiSettings() {
                       name="webhookSecret"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Webhook Secret</FormLabel>
+                          <FormLabel>Webhook Secret (voliteľné)</FormLabel>
                           <FormControl>
                             <Input 
                               {...field} 
-                              placeholder="Misko300mib@"
+                              placeholder="Vlastný webhook secret..."
                               data-testid="input-webhook-secret"
                             />
                           </FormControl>
+                          <p className="text-xs text-gray-500">Nechajte prázdne pre automatické generovanie</p>
                           <FormMessage />
                         </FormItem>
                       )}
                     />
+
+                    <FormField
+                      control={pageForm.control}
+                      name="enableInstagram"
+                      render={({ field }) => (
+                        <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
+                          <div className="space-y-0.5">
+                            <FormLabel className="text-base flex items-center gap-2">
+                              <Instagram className="w-4 h-4" />
+                              Instagram Messaging
+                            </FormLabel>
+                            <p className="text-sm text-gray-500">Povoliť správy z Instagram pre túto stránku</p>
+                          </div>
+                          <FormControl>
+                            <Switch
+                              checked={field.value}
+                              onCheckedChange={field.onChange}
+                              data-testid="switch-page-instagram"
+                            />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+
+                    {pageForm.watch('enableInstagram') && (
+                      <FormField
+                        control={pageForm.control}
+                        name="instagramAccountId"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Instagram Account ID</FormLabel>
+                            <FormControl>
+                              <Input 
+                                {...field} 
+                                placeholder="Instagram Business Account ID"
+                                data-testid="input-page-instagram-account"
+                              />
+                            </FormControl>
+                            <p className="text-xs text-gray-500">Získajte z Instagram Business Account nastavenia</p>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    )}
                     <FormField
                       control={pageForm.control}
                       name="tenantId"
@@ -652,7 +926,7 @@ export default function FacebookApiSettings() {
               <div className="space-y-3">
                 {facebookPages.map((page) => (
                   <div 
-                    key={page.id} 
+                    key={page.pageId} 
                     className="flex items-center justify-between p-3 border rounded-lg"
                     data-testid={`page-item-${page.pageId}`}
                   >
@@ -687,7 +961,7 @@ export default function FacebookApiSettings() {
                       <Button 
                         size="sm" 
                         variant="ghost" 
-                        onClick={() => handleDeletePage(page.id)}
+                        onClick={() => handleDeletePage(page.pageId)}
                         disabled={deletePageMutation.isPending}
                         data-testid={`button-delete-${page.pageId}`}
                       >

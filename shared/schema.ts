@@ -245,6 +245,11 @@ export const facebookPageSettings = pgTable("facebook_page_settings", {
   accessToken: text("access_token").notNull(),
   webhookSecret: text("webhook_secret"),
   isActive: boolean("is_active").notNull().default(true),
+  
+  // Instagram integration for this page
+  enableInstagram: boolean("enable_instagram").notNull().default(false),
+  instagramAccountId: text("instagram_account_id"),
+  
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -261,9 +266,15 @@ export const facebookApiSettings = pgTable("facebook_api_settings", {
   // Platform settings
   isActive: boolean("is_active").notNull().default(true),
   webhookUrl: text("webhook_url"),
+  enableSecureMode: boolean("enable_secure_mode").notNull().default(true),
+  
+  // Instagram messaging support
+  enableInstagramMessaging: boolean("enable_instagram_messaging").notNull().default(false),
+  instagramBusinessAccountId: text("instagram_business_account_id"),
   
   // API limits and monitoring
   dailyApiLimit: integer("daily_api_limit").default(10000),
+  maxDailyRequests: integer("max_daily_requests").default(100000),
   currentApiUsage: integer("current_api_usage").default(0),
   lastUsageReset: timestamp("last_usage_reset").defaultNow(),
   
