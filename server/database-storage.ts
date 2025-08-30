@@ -63,6 +63,7 @@ export interface IStorage {
   getCustomer(id: string, tenantId: string): Promise<Customer | undefined>;
   getCustomerBySocialHandle(handle: string, platform: string, tenantId: string): Promise<Customer | undefined>;
   getCustomerByPsid(psid: string, tenantId: string): Promise<Customer | undefined>;
+  getCustomersBySource(source: string, tenantId: string): Promise<Customer[]>;
   createCustomer(customer: InsertCustomer): Promise<Customer>;
   updateCustomer(id: string, customer: Partial<Customer>, tenantId: string): Promise<Customer | undefined>;
 
@@ -290,6 +291,10 @@ export class DatabaseStorage implements IStorage {
   async getCustomerByPsid(psid: string, tenantId: string): Promise<Customer | undefined> {
     const [customer] = await db.select().from(customers).where(and(eq(customers.psid, psid), eq(customers.tenantId, tenantId)));
     return customer;
+  }
+
+  async getCustomersBySource(source: string, tenantId: string): Promise<Customer[]> {
+    return await db.select().from(customers).where(and(eq(customers.source, source), eq(customers.tenantId, tenantId))).orderBy(desc(customers.createdAt));
   }
 
   async createCustomer(insertCustomer: InsertCustomer): Promise<Customer> {
