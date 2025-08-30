@@ -659,9 +659,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: 'Customer not found or no PSID' });
       }
 
+      // Get Facebook API settings and page settings from database
+      const apiSettings = await storage.getFacebookApiSettings();
+      const pageSettings = await storage.getFacebookPages(tenantId);
+      const pageToken = pageSettings.find(p => p.pageId === '103642906029873')?.accessToken;
+      
+      if (!apiSettings || !pageToken) {
+        return res.status(500).json({ message: 'Facebook API not configured' });
+      }
+      
       // Get real profile data from Facebook API
       try {
-        const profileResponse = await fetch(`https://graph.facebook.com/v19.0/${customer.psid}?fields=first_name,last_name,profile_pic&access_token=EAAS5NB7sNgUBOZCY5TdtvZBY6uDsZAXoskHVO8twbrWvd0LFGZBrnw47b6noqBTfYFXcRsz4crn8V1RZCfZART34PLqdwvAPZAOaw7StAiM6mWhl7AmaY99nkn2WwjXdEUNvZA5ncR3CEw63eQ3JphowuITNrhl2h3yRZA3kdw1ZAa5eR1b9IW8sbXT6do2XoQZBs0ZD&appsecret_proof=52c788560d32a0449e15eb2ce1770c4df22f5f2eb91b9991590cf15993665ce3`);
+        const profileResponse = await fetch(`https://graph.facebook.com/v19.0/${customer.psid}?fields=first_name,last_name,profile_pic&access_token=${pageToken}&appsecret_proof=${apiSettings.appsecretProof}`);
         
         if (profileResponse.ok) {
           const profileData = await profileResponse.json();
@@ -690,8 +699,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         body: JSON.stringify({
           recipient: { id: customer.psid },
           message: { text: content },
-          access_token: 'EAAS5NB7sNgUBOZCY5TdtvZBY6uDsZAXoskHVO8twbrWvd0LFGZBrnw47b6noqBTfYFXcRsz4crn8V1RZCfZART34PLqdwvAPZAOaw7StAiM6mWhl7AmaY99nkn2WwjXdEUNvZA5ncR3CEw63eQ3JphowuITNrhl2h3yRZA3kdw1ZAa5eR1b9IW8sbXT6do2XoQZBs0ZD',
-          appsecret_proof: '52c788560d32a0449e15eb2ce1770c4df22f5f2eb91b9991590cf15993665ce3'
+          access_token: pageToken,
+          appsecret_proof: apiSettings.appsecretProof
         })
       });
 
@@ -811,7 +820,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         tenantId = req.tenantId || null; // Regular tenant admin
       }
       
-      const pages = await storage.getFacebookPages(tenantId || undefined);
+      const pages = await storage.getFacebookPages(tenantId || 'test-super-admin');
       res.json(pages);
     } catch (error) {
       console.error('Error fetching Facebook pages:', error);

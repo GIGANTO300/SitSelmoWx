@@ -113,8 +113,8 @@ export interface FacebookPage {
 export class FacebookGraphClient implements FacebookGraphAPI {
   private readonly baseUrl = 'https://graph.facebook.com/v18.0';
 
-  private async getPageAccessToken(pageId: string): Promise<string> {
-    const page = await storage.getFacebookPageByPageId(pageId);
+  private async getPageAccessToken(pageId: string, tenantId: string = 'test-super-admin'): Promise<string> {
+    const page = await storage.getFacebookPageByPageId(pageId, tenantId);
     if (!page || !page.isActive) {
       throw new Error(`Facebook page ${pageId} not found or inactive`);
     }
@@ -129,8 +129,14 @@ export class FacebookGraphClient implements FacebookGraphAPI {
   }): Promise<any> {
     const { method = 'GET', accessToken, data, params = {} } = options;
     
+    // Get appsecret_proof from database
+    const apiSettings = await storage.getFacebookApiSettings();
+    
     const url = new URL(`${this.baseUrl}${endpoint}`);
     url.searchParams.append('access_token', accessToken);
+    if (apiSettings?.appsecretProof) {
+      url.searchParams.append('appsecret_proof', apiSettings.appsecretProof);
+    }
     
     // Add query parameters
     Object.entries(params).forEach(([key, value]) => {
