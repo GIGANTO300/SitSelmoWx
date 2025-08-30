@@ -1282,21 +1282,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Test Facebook App access using Graph API
-      const testUrl = `https://graph.facebook.com/v18.0/${settings.appId}?access_token=${settings.appId}|${settings.appSecret}`;
+      // Try User/Page Access Token first if available, otherwise use App Access Token
+      let accessToken = settings.accessToken;
+      let testEndpoint = 'me'; // For User/Page tokens
+      
+      if (!accessToken) {
+        // Fallback to App Access Token
+        accessToken = `${settings.appId}|${settings.appSecret}`;
+        testEndpoint = settings.appId; // For App tokens
+      }
+      
+      const testUrl = `https://graph.facebook.com/v18.0/${testEndpoint}?access_token=${accessToken}`;
       const response = await fetch(testUrl);
       
       if (response.ok) {
-        const appInfo = await response.json();
+        const tokenInfo = await response.json();
+        const tokenType = settings.accessToken ? 'User/Page Access Token' : 'App Access Token';
         res.json({ 
           success: true, 
-          appName: appInfo.name || 'Facebook App',
-          message: 'Facebook API pripojenie je funkčné'
+          appName: tokenInfo.name || tokenInfo.id || 'Facebook API',
+          tokenType: tokenType,
+          message: `Facebook API pripojenie je funkčné (${tokenType})`
         });
       } else {
         const error = await response.json();
         res.status(400).json({ 
           success: false,
-          message: `Facebook API chyba: ${error.error?.message || 'Neplatné API údaje'}` 
+          message: `Facebook API chyba: ${error.error?.message || 'Neplatné API údaje'}`,
+          details: error.error
         });
       }
     } catch (error) {
