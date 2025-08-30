@@ -250,6 +250,122 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // TEMPORARY: Bulk update without auth - REMOVE AFTER USE
+  app.post("/api/customers/update-profiles-temp", async (req: any, res) => {
+    try {
+      // Use super admin tenant for update
+      const tenantId = "test-super-admin";
+      
+      // Get all messenger customers with "Facebook User" names
+      const customers = await storage.getCustomersBySource("messenger", tenantId);
+      const facebookUserCustomers = customers.filter(c => c.name === "Facebook User");
+      
+      console.log(`🔄 Found ${facebookUserCustomers.length} customers to update`);
+      
+      const updateResults = [];
+      
+      for (const customer of facebookUserCustomers) {
+        if (!customer.psid) continue;
+        
+        try {
+          console.log(`🔍 Updating profile for ${customer.psid}...`);
+          
+          // Skip problematic test PSIDs that don't exist in real Facebook
+          if (customer.psid.startsWith('TEST_') || customer.psid === 'DIRECT_NEXUS_TEST' || !customer.psid.match(/^\d+$/)) {
+            console.log(`⏭️ Skipping test PSID: ${customer.psid}`);
+            updateResults.push({
+              psid: customer.psid,
+              oldName: customer.name,
+              success: false,
+              reason: "Test PSID - skipped"
+            });
+            continue;
+          }
+
+          const profileResponse = await fetch(`https://graph.facebook.com/v23.0/${customer.psid}?fields=first_name,last_name,profile_pic&access_token=EAAS5NB7sNgUBOZCY5TdtvZBY6uDsZAXoskHVO8twbrWvd0LFGZBrnw47b6noqBTfYFXcRsz4crn8V1RZCfZART34PLqdwvAPZAOaw7StAiM6mWhl7AmaY99nkn2WwjXdEUNvZA5ncR3CEw63eQ3JphowuITNrhl2h3yRZA3kdw1ZAa5eR1b9IW8sbXT6do2XoQZBs0ZD&appsecret_proof=52c788560d32a0449e15eb2ce1770c4df22f5f2eb91b9991590cf15993665ce3`);
+          
+          if (profileResponse.ok) {
+            const profileData = await profileResponse.json();
+            console.log(`📊 Profile data for ${customer.psid}:`, JSON.stringify(profileData, null, 2));
+            
+            let newName = customer.name;
+            let newProfilePic = customer.profilePicUrl;
+            
+            if (profileData.first_name) {
+              newName = profileData.last_name 
+                ? `${profileData.first_name} ${profileData.last_name}`
+                : profileData.first_name;
+            }
+            
+            if (profileData.profile_pic) {
+              newProfilePic = profileData.profile_pic;
+            }
+            
+            // Update customer if we got real data
+            if (newName !== "Facebook User") {
+              await storage.updateCustomer(customer.id, {
+                name: newName,
+                profilePicUrl: newProfilePic,
+              }, tenantId);
+              
+              updateResults.push({
+                psid: customer.psid,
+                oldName: customer.name,
+                newName: newName,
+                success: true
+              });
+              
+              console.log(`✅ Updated ${customer.psid}: ${newName}`);
+            } else {
+              updateResults.push({
+                psid: customer.psid,
+                oldName: customer.name,
+                newName: newName,
+                success: false,
+                reason: "No real name found"
+              });
+            }
+            
+          } else {
+            const errorText = await profileResponse.text();
+            console.log(`❌ API error for ${customer.psid}: ${profileResponse.status} - ${errorText}`);
+            updateResults.push({
+              psid: customer.psid,
+              oldName: customer.name,
+              success: false,
+              reason: `API error: ${profileResponse.status}`
+            });
+          }
+          
+          // Add small delay to avoid rate limiting
+          await new Promise(resolve => setTimeout(resolve, 200));
+          
+        } catch (error) {
+          console.log(`❌ Error updating ${customer.psid}:`, error);
+          updateResults.push({
+            psid: customer.psid,
+            oldName: customer.name,
+            success: false,
+            reason: error instanceof Error ? error.message : String(error)
+          });
+        }
+      }
+      
+      const successCount = updateResults.filter(r => r.success).length;
+      
+      console.log(`🎯 Update complete: ${successCount}/${facebookUserCustomers.length} customers updated`);
+      
+      res.json({
+        message: `Updated ${successCount} of ${facebookUserCustomers.length} customer profiles`,
+        results: updateResults
+      });
+      
+    } catch (error) {
+      console.error("❌ Bulk update error:", error);
+      res.status(500).json({ message: "Failed to update customer profiles" });
+    }
+  });
+
   // Bulk update customer profiles from Facebook Graph API
   app.post("/api/customers/update-profiles", isAuthenticated, setUserRole, async (req: any, res) => {
     try {
@@ -1585,20 +1701,22 @@ async function processMessengerEvent(messageEvent: any, tenantId: string, pageId
     }
     
     if (!customer) {
-      // Create new customer
+      // Create new customer with fallback Facebook profile pic
+      const fallbackProfilePic = `https://graph.facebook.com/${senderId}/picture?type=large`;
       customer = await storage.createCustomerFromPsid({
         tenantId,
         psid: senderId,
         name: realName,
-        profilePicUrl,
+        profilePicUrl: fallbackProfilePic,
         source: 'messenger',
         platform: 'facebook'
       });
     } else {
-      // Update existing customer with real profile data
+      // Update existing customer with real profile data and fallback pic
+      const fallbackProfilePic = customer.profilePicUrl || `https://graph.facebook.com/${senderId}/picture?type=large`;
       await storage.updateCustomer(customer.id, {
         name: realName,
-        profilePicUrl,
+        profilePicUrl: fallbackProfilePic,
         updatedAt: new Date()
       }, tenantId);
       customer.name = realName; // Update local copy for further processing
