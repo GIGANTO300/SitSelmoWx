@@ -22,9 +22,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   
   // Super admin middleware - iba pre super_admin
   const requireSuperAdmin = (req: any, res: any, next: any) => {
+    console.log('🛡️ requireSuperAdmin check:', { hasUser: !!req.user, userId: req.user?.claims?.sub });
     if (!req.user || req.user.claims?.sub !== 'test-super-admin') {
+      console.log('❌ Super admin access denied');
       return res.status(403).json({ message: 'Access denied. Super admin required.' });
     }
+    console.log('✅ Super admin access granted');
     next();
   };
 
@@ -1273,7 +1276,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/admin/facebook/test-connection', isAuthenticated, tenantContext, requireSuperAdmin, async (req, res) => {
+  app.post('/api/admin/facebook/test-connection', (req, res, next) => {
+    console.log('🚀 /api/admin/facebook/test-connection hit - starting middleware chain');
+    next();
+  }, isAuthenticated, tenantContext, requireSuperAdmin, async (req, res) => {
     console.log('🚀 TEST CONNECTION REQUEST RECEIVED');
     console.log('📋 User role:', req.userRole);
     console.log('🏢 Tenant ID:', req.tenantId);

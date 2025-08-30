@@ -17,18 +17,25 @@ declare global {
  */
 export const tenantContext: RequestHandler = async (req, res, next) => {
   try {
+    console.log('📋 tenantContext middleware start');
     if (!req.isAuthenticated() || !req.user) {
+      console.log('❌ tenantContext: Not authenticated');
       return res.status(401).json({ message: "Unauthorized" });
     }
 
     const userId = (req.user as any)?.claims?.sub;
+    console.log('👤 tenantContext: User ID:', userId);
     if (!userId) {
+      console.log('❌ tenantContext: Invalid user session');
       return res.status(401).json({ message: "Invalid user session" });
     }
 
     // Get user from database to check role and tenant
+    console.log('📋 tenantContext: Getting user from database...');
     const user = await storage.getUser(userId);
+    console.log('👤 tenantContext: User from DB:', user);
     if (!user) {
+      console.log('❌ tenantContext: User not found in database');
       return res.status(401).json({ message: "User not found" });
     }
 
