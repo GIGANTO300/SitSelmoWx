@@ -352,9 +352,9 @@ export class FacebookGraphClient implements FacebookGraphAPI {
     return response.data || [];
   }
 
-  async getMessages(conversationId: string): Promise<FacebookMessage[]> {
+  async getMessages(conversationId: string, tenantId: string = 'test-super-admin'): Promise<FacebookMessage[]> {
     // Extract page ID from conversation ID or use first available active page
-    const pages = await storage.getActiveFacebookPages();
+    const pages = await storage.getActiveFacebookPages(tenantId);
     if (pages.length === 0) {
       throw new Error('No active Facebook pages found');
     }
@@ -372,8 +372,8 @@ export class FacebookGraphClient implements FacebookGraphAPI {
   }
 
   // Page info
-  async getPageInfo(pageId: string): Promise<FacebookPage> {
-    const accessToken = await this.getPageAccessToken(pageId);
+  async getPageInfo(pageId: string, tenantId: string = 'test-super-admin'): Promise<FacebookPage> {
+    const accessToken = await this.getPageAccessToken(pageId, tenantId);
     
     return await this.makeRequest(`/${pageId}`, {
       accessToken,
@@ -400,39 +400,43 @@ export class FacebookGraphClient implements FacebookGraphAPI {
     for (const entry of data.entry || []) {
       const pageId = entry.id;
       
+      // Get tenant for this page
+      const tenantId = await storage.getTenantByPageId(pageId) || 'test-super-admin';
+      
       // Handle messages
       if (entry.messaging) {
         for (const messagingEvent of entry.messaging) {
-          await this.handleMessageEvent(messagingEvent, pageId);
+          await this.handleMessageEvent(messagingEvent, pageId, tenantId);
         }
       }
       
       // Handle feed changes (posts, comments)
       if (entry.changes) {
         for (const change of entry.changes) {
-          await this.handleFeedChange(change, pageId);
+          await this.handleFeedChange(change, pageId, tenantId);
         }
       }
     }
   }
 
-  private async handleMessageEvent(event: any, pageId: string): Promise<void> {
+  private async handleMessageEvent(event: any, pageId: string, tenantId: string = 'test-super-admin'): Promise<void> {
     if (event.message && event.sender) {
       // Save incoming message to database
       const senderId = event.sender.id;
       
       // Find or create customer
-      let customer = await storage.getCustomerByPsid(senderId);
+      let customer = await storage.getCustomerByPsid(senderId, tenantId);
       if (!customer) {
         // Fetch user info from Facebook
         try {
           const userInfo = await this.makeRequest(`/${senderId}`, {
-            accessToken: await this.getPageAccessToken(pageId),
+            accessToken: await this.getPageAccessToken(pageId, tenantId),
             params: { fields: 'name,profile_pic' },
           });
           
           customer = await storage.createCustomer({
             name: userInfo.name,
+            tenantId,
             platform: 'facebook',
             psid: senderId,
             profilePicUrl: userInfo.profile_pic,
@@ -445,6 +449,7 @@ export class FacebookGraphClient implements FacebookGraphAPI {
       
       // Save message
       await storage.createMessage({
+        tenantId,
         customerId: customer.id,
         messageId: event.message.mid,
         platform: 'facebook',
@@ -455,7 +460,7 @@ export class FacebookGraphClient implements FacebookGraphAPI {
     }
   }
 
-  private async handleFeedChange(change: any, pageId: string): Promise<void> {
+  private async handleFeedChange(change: any, pageId: string, tenantId: string = 'test-super-admin'): Promise<void> {
     if (change.field === 'feed') {
       const value = change.value;
       
@@ -466,17 +471,18 @@ export class FacebookGraphClient implements FacebookGraphAPI {
         
         try {
           // Fetch full comment data
-          const accessToken = await this.getPageAccessToken(pageId);
+          const accessToken = await this.getPageAccessToken(pageId, tenantId);
           const comment = await this.makeRequest(`/${commentId}`, {
             accessToken,
             params: { fields: 'id,message,created_time,from{name,id},parent' },
           });
           
           // Find or create customer
-          let customer = await storage.getCustomerBySocialHandle(comment.from.name, 'facebook');
+          let customer = await storage.getCustomerBySocialHandle(comment.from.name, 'facebook', tenantId);
           if (!customer) {
             customer = await storage.createCustomer({
               name: comment.from.name,
+              tenantId,
               platform: 'facebook',
               socialHandle: comment.from.name,
               psid: comment.from.id,
@@ -485,6 +491,7 @@ export class FacebookGraphClient implements FacebookGraphAPI {
           
           // Save comment
           await storage.createSocialComment({
+            tenantId,
             customerId: customer.id,
             postId: postId,
             commentId: commentId,
