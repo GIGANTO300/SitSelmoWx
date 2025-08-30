@@ -1304,11 +1304,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         testEndpoint = settings.appId; // For App tokens
       }
       
-      const testUrl = `https://graph.facebook.com/v18.0/${testEndpoint}?access_token=${accessToken}`;
+      // Calculate appsecret_proof for server-to-server calls (Facebook requirement)
+      const crypto = require('crypto');
+      const appsecretProof = crypto.createHmac('sha256', settings.appSecret).update(accessToken).digest('hex');
+      
+      const testUrl = `https://graph.facebook.com/v18.0/${testEndpoint}?access_token=${accessToken}&appsecret_proof=${appsecretProof}`;
       
       console.log(`🔍 Testing Facebook API: ${testEndpoint} endpoint`);
       console.log(`🔑 Token type: ${settings.accessToken ? 'Page Access Token' : 'App Access Token'}`);
-      console.log(`🌐 API URL: https://graph.facebook.com/v18.0/${testEndpoint}?access_token=${accessToken.substring(0, 20)}...`);
+      console.log(`🔐 Added appsecret_proof for server security`);
+      console.log(`🌐 API URL: https://graph.facebook.com/v18.0/${testEndpoint}?access_token=${accessToken.substring(0, 20)}...&appsecret_proof=${appsecretProof.substring(0, 10)}...`);
       
       const response = await fetch(testUrl);
       
