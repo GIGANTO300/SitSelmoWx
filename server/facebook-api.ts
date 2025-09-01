@@ -29,6 +29,9 @@ export interface FacebookGraphAPI {
   // Page info
   getPageInfo(pageId: string): Promise<FacebookPage>;
   
+  // Profile info
+  getUserProfile(userId: string, pageId: string): Promise<FacebookUserProfile>;
+  
   // Webhooks
   verifyWebhook(token: string, challenge: string): Promise<string | null>;
   processWebhook(data: any, signature: string): Promise<void>;
@@ -108,6 +111,21 @@ export interface FacebookPage {
   followers_count?: number;
   category?: string;
   about?: string;
+}
+
+export interface FacebookUserProfile {
+  id: string;
+  name: string;
+  first_name?: string;
+  last_name?: string;
+  profile_pic?: string;
+  picture?: {
+    data: {
+      url: string;
+      width: number;
+      height: number;
+    }
+  };
 }
 
 export class FacebookGraphClient implements FacebookGraphAPI {
@@ -415,6 +433,47 @@ export class FacebookGraphClient implements FacebookGraphAPI {
         fields: 'id,name,picture,fan_count,followers_count,category,about',
       },
     });
+  }
+
+  async getUserProfile(userId: string, pageId: string, tenantId: string = 'test-super-admin'): Promise<FacebookUserProfile> {
+    const accessToken = await this.getPageAccessToken(pageId, tenantId);
+    
+    try {
+      const profile = await this.makeRequest(`/${userId}`, {
+        accessToken,
+        params: {
+          fields: 'id,name,first_name,last_name,picture.type(large)',
+        },
+      });
+
+      return {
+        id: profile.id,
+        name: profile.name || `Facebook User ${userId.slice(-4)}`,
+        first_name: profile.first_name,
+        last_name: profile.last_name,
+        picture: profile.picture ? {
+          data: {
+            url: profile.picture.data.url,
+            width: profile.picture.data.width || 200,
+            height: profile.picture.data.height || 200
+          }
+        } : undefined
+      };
+    } catch (error) {
+      console.log(`⚠️ Nemôžem získať profil pre ${userId}:`, error);
+      // Fallback profil ak Facebook API nepovolí prístup
+      return {
+        id: userId,
+        name: `Facebook User ${userId.slice(-4)}`,
+        picture: {
+          data: {
+            url: `https://graph.facebook.com/v23.0/${userId}/picture?type=large`,
+            width: 200,
+            height: 200
+          }
+        }
+      };
+    }
   }
 
   // Webhooks

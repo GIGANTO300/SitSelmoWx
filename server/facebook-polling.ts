@@ -8,6 +8,7 @@ import { db } from "./db";
 import { storage } from "./storage";
 import { sql } from "drizzle-orm";
 import { createHmac } from "crypto";
+import { facebookAPI } from "./facebook-api";
 
 interface FacebookConversation {
   id: string;
@@ -274,6 +275,8 @@ class FacebookPollingService {
         await this.ensureCustomerExists(fromId, fromName);
         // Aktualizovať meno ak je to generické a máme reálne meno
         await this.updateCustomerNameIfGeneric(fromId, fromName);
+        // Aktualizovať profilovú fotku ak je meno reálne
+        await this.updateCustomerProfilePicture(fromId, fromName);
       }
 
       // 3. Vložiť správu do messages_in tabuľky (ON CONFLICT automaticky preskočí duplicity)
@@ -401,6 +404,37 @@ class FacebookPollingService {
     } catch (error) {
       // Tichý error - nie je kritický
       console.log(`ℹ️ Nezdarila sa aktualizácia mena pre ${psid}: ${realName}`);
+    }
+  }
+
+  /**
+   * Aktualizuje profilovú fotku zákazníka z Facebook API
+   */
+  private async updateCustomerProfilePicture(psid: string, realName: string): Promise<void> {
+    try {
+      // Preskočiť ak je meno generické - nemáme prístup k profilu
+      if (!realName || realName.includes('Messenger User') || realName.includes('Facebook User') || realName.includes('Giganto')) {
+        return;
+      }
+
+      // Získať profil z Facebook API
+      const profile = await facebookAPI.getUserProfile(psid, this.PAGE_ID, this.TENANT_ID);
+      
+      if (profile.picture?.data?.url) {
+        // Aktualizovať profilovú fotku v databáze
+        await db.execute(sql`
+          UPDATE customers 
+          SET profile_pic_url = ${profile.picture.data.url}
+          WHERE psid = ${psid}
+            AND (profile_pic_url IS NULL OR profile_pic_url = '')
+        `);
+        
+        console.log(`📷 Aktualizovaná fotka pre ${realName}: ${profile.picture.data.url}`);
+      }
+
+    } catch (error) {
+      // Tichý error - nie je kritický
+      console.log(`ℹ️ Nezdarila sa aktualizácia fotky pre ${psid}: ${realName}`);
     }
   }
 
