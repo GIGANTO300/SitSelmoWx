@@ -291,8 +291,10 @@ export class DatabaseStorage implements IStorage {
     const [customer] = await db.select().from(customers).where(and(eq(customers.id, id), eq(customers.tenantId, tenantId)));
     
     if (customer) {
-      // Nastav default avatar ak nie je žiadna fotka
-      if (!customer.profilePicUrl) {
+      // Nastav default avatar pre Facebook URLky alebo ak nie je žiadna fotka
+      if (!customer.profilePicUrl || 
+          customer.profilePicUrl.includes('graph.facebook.com') ||
+          customer.profilePicUrl.includes('platform-lookaside.fbsbx.com')) {
         customer.profilePicUrl = '/profile-pics/default-avatar.svg';
       }
     }
@@ -622,7 +624,12 @@ export class DatabaseStorage implements IStorage {
           uc.customer_id as "customerId",
           uc.name as "customerName",
           uc.psid as "customerPsid", 
-          COALESCE(uc.profile_pic_url, '/profile-pics/default-avatar.svg') as "profilePicUrl",
+          CASE 
+            WHEN uc.profile_pic_url IS NULL THEN '/profile-pics/default-avatar.svg'
+            WHEN uc.profile_pic_url LIKE 'https://graph.facebook.com/%' THEN '/profile-pics/default-avatar.svg'
+            WHEN uc.profile_pic_url LIKE 'https://platform-lookaside.fbsbx.com/%' THEN '/profile-pics/default-avatar.svg'
+            ELSE uc.profile_pic_url 
+          END as "profilePicUrl",
           'messenger' as platform,
           'Messenger konverzácia' as "lastMessage",
           lmt.last_message_time as "lastMessageTime",
