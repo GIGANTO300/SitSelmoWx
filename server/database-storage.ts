@@ -620,15 +620,63 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getConversationHistory(customerId: string, tenantId: string, limit: number = 50): Promise<Message[]> {
-    return await db
+    // Hybrid prístup: čítam z OBOCH tabuliek aby som videl staré aj nové správy
+    
+    // 1. Načítam staré správy z Node.js systému (messages)
+    const nodeMessages = await db
       .select()
       .from(messages)
       .where(and(
         eq(messages.customerId, customerId), 
         eq(messages.tenantId, tenantId)
       ))
-      .orderBy(desc(messages.createdAt))
-      .limit(limit);
+      .orderBy(desc(messages.createdAt));
+
+    // 2. Získam PSID zákazníka pre PHP systém
+    const customer = await this.getCustomer(customerId, tenantId);
+    let phpMessages: Message[] = [];
+    
+    if (customer?.psid) {
+      // 3. Načítam nové správy z PHP polling systému (messages_in)
+      const messagesInRows = await db.execute(sql`
+        SELECT 
+          mi.id,
+          mi.event_time,
+          mi.sender_id,
+          mi.sender_name,
+          mi.recipient_id,
+          mi.kind,
+          mi.mid,
+          mi.text
+        FROM messages_in mi
+        WHERE (
+          (mi.kind = 'MESSAGE' AND mi.sender_id = ${customer.psid}) OR
+          (mi.kind = 'ECHO' AND mi.recipient_id = ${customer.psid})
+        )
+        ORDER BY mi.event_time DESC
+      `);
+      
+      // 4. Mapujem PHP dáta na Message interface
+      phpMessages = messagesInRows.rows.map((row: any) => ({
+        id: `php_${row.id}`, // Prefix aby sa nevytvoril konflikt ID
+        tenantId: tenantId,
+        customerId: customerId,
+        messageId: row.mid || row.id,
+        conversationId: `messenger_${customer.psid}`,
+        platform: 'messenger' as const,
+        content: row.text || '',
+        isFromCustomer: row.kind === 'MESSAGE',
+        isRead: true, // PHP systém nemá read tracking
+        createdAt: new Date(row.event_time)
+      }));
+    }
+
+    // 5. Spojím oba zoznamy a zoradím chronologicky (najnovšie prvé)
+    const allMessages = [...nodeMessages, ...phpMessages]
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+      .slice(0, limit);
+
+    return allMessages;
   }
 
   async markConversationAsRead(customerId: string, tenantId: string): Promise<void> {
