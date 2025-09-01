@@ -1850,6 +1850,32 @@ async function handleTextMessage(messageEvent: any, tenantId: string, pageId: st
     isFromCustomer: true,
     isRead: false
   });
+
+  // PLUS: Store in PHP-compatible messages_in table
+  await storage.inMsg({
+    eventTime: new Date(),
+    pageId,
+    senderId,
+    senderName: customer.name || '',
+    senderPic: customer.profileImageUrl || `https://graph.facebook.com/${senderId}/picture?type=large`,
+    senderUrl: `https://facebook.com/${senderId}`,
+    recipientId: pageId,
+    kind: 'MESSAGE',
+    mid: messageId,
+    text: messageText,
+    meta: null
+  });
+
+  // PLUS: Store/update person in PHP-compatible people table
+  await storage.upsertPerson({
+    eventTime: new Date(),
+    pageId,
+    userId: senderId,
+    fullName: customer.name || '',
+    profilePic: customer.profileImageUrl || `https://graph.facebook.com/${senderId}/picture?type=large`,
+    profileUrl: `https://facebook.com/${senderId}`,
+    source: 'messaging'
+  });
   
   console.log(`✅ Stored text message from ${customer.name}: "${messageText}"`);
 }

@@ -25,7 +25,11 @@ import {
   type FacebookMessengerEvent,
   type InsertFacebookMessengerEvent,
   type FacebookLiveEvent,
-  type InsertFacebookLiveEvent
+  type InsertFacebookLiveEvent,
+  // PHP Compatible tables
+  messagesIn, people, feedComments, feedReactions, feedPosts,
+  type InsertMessagesIn, type InsertPeople, type InsertFeedComments, 
+  type InsertFeedReactions, type InsertFeedPosts
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, desc, sql } from "drizzle-orm";
@@ -151,6 +155,13 @@ export interface IStorage {
   createFacebookInteraction(interaction: InsertFacebookInteraction): Promise<FacebookInteraction>;
   createFacebookMessengerEvent(event: InsertFacebookMessengerEvent): Promise<FacebookMessengerEvent>;
   createFacebookLiveEvent(event: InsertFacebookLiveEvent): Promise<FacebookLiveEvent>;
+  
+  // PHP Compatible Webhook Methods (presne ako v PHP systéme)
+  inMsg(msgData: InsertMessagesIn): Promise<void>;
+  upsertPerson(personData: InsertPeople): Promise<void>;
+  feedComment(commentData: InsertFeedComments): Promise<void>;
+  feedReaction(reactionData: InsertFeedReactions): Promise<void>;
+  feedPost(postData: InsertFeedPosts): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -1045,6 +1056,45 @@ export class DatabaseStorage implements IStorage {
     // This will be called to sync conversations from Facebook API
     // Implementation will fetch conversations using Facebook API and store them
     console.log(`Syncing conversations for tenant ${tenantId}, page ${pageId}`);
+  }
+
+  // PHP Compatible Webhook Methods (presne ako v PHP systéme)
+  async inMsg(msgData: InsertMessagesIn): Promise<void> {
+    try {
+      await db.insert(messagesIn).values(msgData);
+    } catch (error: any) {
+      // Ignore duplicate entry errors (code 23505 for PostgreSQL)
+      if (error.code !== '23505') {
+        throw error;
+      }
+    }
+  }
+
+  async upsertPerson(personData: InsertPeople): Promise<void> {
+    await db
+      .insert(people)
+      .values(personData)
+      .onConflictDoUpdate({
+        target: people.userId,
+        set: {
+          fullName: personData.fullName,
+          profilePic: personData.profilePic,
+          profileUrl: personData.profileUrl,
+          updatedAt: sql`now()`
+        }
+      });
+  }
+
+  async feedComment(commentData: InsertFeedComments): Promise<void> {
+    await db.insert(feedComments).values(commentData);
+  }
+
+  async feedReaction(reactionData: InsertFeedReactions): Promise<void> {
+    await db.insert(feedReactions).values(reactionData);
+  }
+
+  async feedPost(postData: InsertFeedPosts): Promise<void> {
+    await db.insert(feedPosts).values(postData);
   }
 }
 

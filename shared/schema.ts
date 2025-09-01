@@ -346,6 +346,7 @@ export const insertMessagingCampaignSchema = createInsertSchema(messagingCampaig
 export const insertCampaignRecipientSchema = createInsertSchema(campaignRecipients).omit({ id: true, createdAt: true });
 export const insertDashboardWidgetLayoutSchema = createInsertSchema(dashboardWidgetLayouts).omit({ id: true, createdAt: true, updatedAt: true });
 
+
 // Types first
 export type User = typeof users.$inferSelect;
 export type InsertUser = z.infer<typeof insertUserSchema>;
@@ -477,6 +478,78 @@ export const facebookLiveEvents = pgTable("facebook_live_events", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// PHP Webhook Compatible Tables - Presne ako v PHP systéme
+export const messagesIn = pgTable("messages_in", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  eventTime: timestamp("event_time").notNull(),
+  pageId: text("page_id").notNull(),
+  senderId: text("sender_id").notNull(),
+  senderName: text("sender_name"),
+  senderPic: text("sender_pic"),
+  senderUrl: text("sender_url"),
+  recipientId: text("recipient_id").notNull(),
+  kind: text("kind").notNull(), // MESSAGE, ECHO, POSTBACK
+  mid: text("mid").unique(),
+  text: text("text"),
+  meta: jsonb("meta"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const people = pgTable("people", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  eventTime: timestamp("event_time").notNull(),
+  pageId: text("page_id").notNull(),
+  userId: text("user_id").notNull().unique(),
+  fullName: text("full_name"),
+  profilePic: text("profile_pic"),
+  profileUrl: text("profile_url"),
+  source: text("source").notNull(), // messaging, feed
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const feedComments = pgTable("feed_comments", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  eventTime: timestamp("event_time").notNull(),
+  pageId: text("page_id").notNull(),
+  postId: text("post_id").notNull(),
+  commentId: text("comment_id").notNull().unique(),
+  verb: text("verb").notNull(), // add, edit, remove
+  fromId: text("from_id"),
+  fromName: text("from_name"),
+  message: text("message"),
+  parentId: text("parent_id"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const feedReactions = pgTable("feed_reactions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  eventTime: timestamp("event_time").notNull(),
+  pageId: text("page_id").notNull(),
+  postId: text("post_id").notNull(),
+  commentId: text("comment_id"),
+  verb: text("verb").notNull(), // add, remove
+  fromId: text("from_id"),
+  fromName: text("from_name"),
+  reactionType: text("reaction_type").notNull(), // LIKE, LOVE, ANGRY, etc.
+  parentId: text("parent_id"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const feedPosts = pgTable("feed_posts", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  eventTime: timestamp("event_time").notNull(),
+  pageId: text("page_id").notNull(),
+  postId: text("post_id").notNull().unique(),
+  verb: text("verb").notNull(), // add, edit, remove
+  item: text("item"), // status, photo, video, etc.
+  message: text("message"),
+  fromId: text("from_id"),
+  fromName: text("from_name"),
+  attachmentsJson: jsonb("attachments_json"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // Extended types for API responses
 export type OrderWithDetails = Order & {
   customer?: Customer;
@@ -505,6 +578,13 @@ export const insertFacebookInteractionSchema = createInsertSchema(facebookIntera
 export const insertFacebookMessengerEventSchema = createInsertSchema(facebookMessengerEvents).omit({ id: true, createdAt: true });
 export const insertFacebookLiveEventSchema = createInsertSchema(facebookLiveEvents).omit({ id: true, createdAt: true });
 
+// PHP Compatible Insert Schemas  
+export const insertMessagesInSchema = createInsertSchema(messagesIn).omit({ id: true, createdAt: true });
+export const insertPeopleSchema = createInsertSchema(people).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertFeedCommentsSchema = createInsertSchema(feedComments).omit({ id: true, createdAt: true });
+export const insertFeedReactionsSchema = createInsertSchema(feedReactions).omit({ id: true, createdAt: true });
+export const insertFeedPostsSchema = createInsertSchema(feedPosts).omit({ id: true, createdAt: true });
+
 export type FacebookWebhookEvent = typeof facebookWebhookEvents.$inferSelect;
 export type InsertFacebookWebhookEvent = z.infer<typeof insertFacebookWebhookEventSchema>;
 
@@ -516,3 +596,19 @@ export type InsertFacebookMessengerEvent = z.infer<typeof insertFacebookMessenge
 
 export type FacebookLiveEvent = typeof facebookLiveEvents.$inferSelect;
 export type InsertFacebookLiveEvent = z.infer<typeof insertFacebookLiveEventSchema>;
+
+// PHP Compatible Types
+export type MessagesIn = typeof messagesIn.$inferSelect;
+export type InsertMessagesIn = z.infer<typeof insertMessagesInSchema>;
+
+export type People = typeof people.$inferSelect;
+export type InsertPeople = z.infer<typeof insertPeopleSchema>;
+
+export type FeedComments = typeof feedComments.$inferSelect;
+export type InsertFeedComments = z.infer<typeof insertFeedCommentsSchema>;
+
+export type FeedReactions = typeof feedReactions.$inferSelect;
+export type InsertFeedReactions = z.infer<typeof insertFeedReactionsSchema>;
+
+export type FeedPosts = typeof feedPosts.$inferSelect;
+export type InsertFeedPosts = z.infer<typeof insertFeedPostsSchema>;
