@@ -35,17 +35,18 @@ export default function MessagesPage() {
   // Fetch conversations with customer info
   const { data: conversations = [], isLoading } = useQuery<any[]>({
     queryKey: ["/api/conversations"],
-    refetchInterval: 5000, // Auto-refresh every 5 seconds
-    staleTime: 0, // Always fetch fresh data
-    cacheTime: 0, // Don't cache
+    refetchInterval: 8000, // Auto-refresh every 8 seconds (optimized)
+    staleTime: 3000, // Cache for 3 seconds to reduce duplicates
+    cacheTime: 10000, // Cache for 10 seconds
   });
 
   // Fetch messages for selected conversation
   const { data: conversationMessages = [] } = useQuery<Message[]>({
     queryKey: ["/api/conversations", selectedCustomerId, "messages"],
     enabled: !!selectedCustomerId,
-    refetchInterval: 5000, // Refresh every 5 seconds (optimized from 2s)
-    staleTime: 2000, // Cache for 2 seconds to reduce unnecessary requests
+    refetchInterval: 8000, // Refresh every 8 seconds (optimized)
+    staleTime: 4000, // Cache for 4 seconds to reduce duplicates
+    cacheTime: 15000, // Cache for 15 seconds
   });
 
   // Fetch Facebook pages
