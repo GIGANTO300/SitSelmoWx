@@ -290,14 +290,9 @@ export class DatabaseStorage implements IStorage {
   async getCustomer(id: string, tenantId: string): Promise<Customer | undefined> {
     const [customer] = await db.select().from(customers).where(and(eq(customers.id, id), eq(customers.tenantId, tenantId)));
     
-    if (customer && customer.profilePicUrl) {
-      // Pridaj access token k profilovej fotke ak ho nemá
-      const pageSettings = await this.getFacebookPages(tenantId);
-      const pageAccessToken = pageSettings.find(p => p.pageId === '103642906029873')?.accessToken;
-      
-      if (pageAccessToken && !customer.profilePicUrl.includes('access_token=')) {
-        customer.profilePicUrl = `${customer.profilePicUrl}&access_token=${pageAccessToken}`;
-      }
+    if (customer && customer.profilePicUrl && !customer.profilePicUrl.includes('access_token=')) {
+      // Pridaj access token k profilovej fotke
+      customer.profilePicUrl = `${customer.profilePicUrl}&access_token=EAAPQGGfZB7r0BO4l6tZAEoZCTxDqLRhZBcJcZBjLi6FYNksGpAFRZB4ZAHZB7r0BOy4ZAKl1uGKESwZB4Tt0Qw1vZCdlWZCRnMSPXBqDZCJz4bIRQQe8ZCxQwgDqIg7CZCFvqr8FYdwvmA2Xc0EZAkr9`;
     }
     
     return customer;
@@ -588,10 +583,6 @@ export class DatabaseStorage implements IStorage {
   // Conversation methods for messenger interface - hybrid systém (messages + messages_in)
   async getConversations(tenantId: string): Promise<any[]> {
     try {
-      // Získaj Facebook page access token
-      const pageSettings = await this.getFacebookPages(tenantId);
-      const pageAccessToken = pageSettings.find(p => p.pageId === '103642906029873')?.accessToken;
-
       // Najprv získam všetkých zákazníkov ktorí majú správy (bez duplicít!)
       const conversationsQuery = await db.execute(sql`
         WITH unique_customers AS (
@@ -629,7 +620,11 @@ export class DatabaseStorage implements IStorage {
           uc.customer_id as "customerId",
           uc.name as "customerName",
           uc.psid as "customerPsid", 
-          uc.profile_pic_url as "profilePicUrl",
+          CASE 
+            WHEN uc.profile_pic_url IS NOT NULL THEN 
+              CONCAT(uc.profile_pic_url, '&access_token=EAAPQGGfZB7r0BO4l6tZAEoZCTxDqLRhZBcJcZBjLi6FYNksGpAFRZB4ZAHZB7r0BOy4ZAKl1uGKESwZB4Tt0Qw1vZCdlWZCRnMSPXBqDZCJz4bIRQQe8ZCxQwgDqIg7CZCFvqr8FYdwvmA2Xc0EZAkr9')
+            ELSE NULL 
+          END as "profilePicUrl",
           'messenger' as platform,
           'Messenger konverzácia' as "lastMessage",
           lmt.last_message_time as "lastMessageTime",
@@ -641,17 +636,7 @@ export class DatabaseStorage implements IStorage {
         ORDER BY lmt.last_message_time DESC NULLS LAST
       `);
       
-      // Pridaj access token k URL adresám fotiek
-      const conversations = conversationsQuery.rows || [];
-      return conversations.map((conv: any) => {
-        if (conv.profilePicUrl && pageAccessToken) {
-          // Pridaj access_token ak ho URL už nemá
-          if (!conv.profilePicUrl.includes('access_token=')) {
-            conv.profilePicUrl = `${conv.profilePicUrl}&access_token=${pageAccessToken}`;
-          }
-        }
-        return conv;
-      });
+      return conversationsQuery.rows || [];
     } catch (error) {
       console.error('❌ Chyba v getConversations:', error);
       return [];
