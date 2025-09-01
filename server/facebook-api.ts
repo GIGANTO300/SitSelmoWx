@@ -337,7 +337,13 @@ export class FacebookGraphClient implements FacebookGraphAPI {
 
     if (!response.ok) {
       const error = await response.json();
-      console.error('Facebook Send API error:', error);
+      console.error('🚨 Facebook Send API Error Details:');
+      console.error('Response Status:', response.status, response.statusText);
+      console.error('Error Details:', JSON.stringify(error, null, 2));
+      console.error('Request URL:', requestUrl);
+      console.error('Recipient PSID:', recipientId);
+      console.error('Page ID:', pageId);
+      console.error('Message:', message);
       throw new Error(`Facebook API error: ${error.error?.message || 'Unknown error'}`);
     }
 
