@@ -489,7 +489,7 @@ export const messagesIn = pgTable("messages_in", {
   senderUrl: text("sender_url"),
   recipientId: text("recipient_id").notNull(),
   kind: text("kind").notNull(), // MESSAGE, ECHO, POSTBACK
-  mid: text("mid").unique(),
+  mid: text("mid"),
   text: text("text"),
   meta: jsonb("meta"),
   createdAt: timestamp("created_at").defaultNow(),

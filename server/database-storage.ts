@@ -28,7 +28,7 @@ import {
   type InsertFacebookLiveEvent,
   // PHP Compatible tables
   messagesIn, people, feedComments, feedReactions, feedPosts,
-  type InsertMessagesIn, type InsertPeople, type InsertFeedComments, 
+  type MessagesIn, type InsertMessagesIn, type InsertPeople, type InsertFeedComments, 
   type InsertFeedReactions, type InsertFeedPosts
 } from "@shared/schema";
 import { db } from "./db";
@@ -543,21 +543,121 @@ export class DatabaseStorage implements IStorage {
     return comment;
   }
 
-  // Messages (tenant-isolated)
+  // Messages (tenant-isolated) - číta z messages_in tabuľky z PHP polling systému
   async getMessages(tenantId: string): Promise<Message[]> {
-    return await db.select().from(messages).where(eq(messages.tenantId, tenantId)).orderBy(desc(messages.createdAt));
+    // Čítame z messages_in (PHP polling) a mapujeme na Message[]
+    const messagesInRows = await db.execute(sql`
+      SELECT 
+        mi.id,
+        mi.event_time,
+        mi.page_id,
+        mi.sender_id,
+        mi.sender_name,
+        mi.recipient_id,
+        mi.kind,
+        mi.mid,
+        mi.text,
+        mi.created_at,
+        c.id as customer_id,
+        c.name as customer_name,
+        c.psid as customer_psid
+      FROM messages_in mi
+      LEFT JOIN customers c ON (
+        (mi.kind = 'MESSAGE' AND c.psid = mi.sender_id) OR
+        (mi.kind = 'ECHO' AND c.psid = mi.recipient_id)
+      )
+      WHERE c.tenant_id = ${tenantId} OR c.tenant_id IS NULL
+      ORDER BY mi.event_time DESC
+    `);
+    
+    // Mapujeme PHP dáta na Node.js Message interface
+    return messagesInRows.rows.map((row: any) => ({
+      id: row.id,
+      tenantId: tenantId,
+      customerId: row.customer_id || 'unknown',
+      messageId: row.mid || row.id,
+      conversationId: `messenger_${row.customer_psid || row.sender_id}`,
+      platform: 'messenger',
+      content: row.text || '',
+      isFromCustomer: row.kind === 'MESSAGE',
+      isRead: true, // PHP systém nemá read tracking
+      createdAt: new Date(row.event_time)
+    }));
   }
 
   async getMessagesByCustomer(customerId: string, tenantId: string): Promise<Message[]> {
-    return await db
-      .select()
-      .from(messages)
-      .where(and(eq(messages.customerId, customerId), eq(messages.tenantId, tenantId)))
-      .orderBy(messages.createdAt);
+    // Získame PSID zákazníka a potom jeho správy z messages_in
+    const customer = await this.getCustomer(customerId, tenantId);
+    if (!customer?.psid) return [];
+    
+    const messagesInRows = await db.execute(sql`
+      SELECT 
+        mi.id,
+        mi.event_time,
+        mi.page_id,
+        mi.sender_id,
+        mi.sender_name,
+        mi.recipient_id,
+        mi.kind,
+        mi.mid,
+        mi.text,
+        mi.created_at
+      FROM messages_in mi
+      WHERE (
+        (mi.kind = 'MESSAGE' AND mi.sender_id = ${customer.psid}) OR
+        (mi.kind = 'ECHO' AND mi.recipient_id = ${customer.psid})
+      )
+      ORDER BY mi.event_time ASC
+    `);
+    
+    return messagesInRows.rows.map((row: any) => ({
+      id: row.id,
+      tenantId: tenantId,
+      customerId: customerId,
+      messageId: row.mid || row.id,
+      conversationId: `messenger_${customer.psid}`,
+      platform: 'messenger',
+      content: row.text || '',
+      isFromCustomer: row.kind === 'MESSAGE',
+      isRead: true,
+      createdAt: new Date(row.event_time)
+    }));
   }
 
   async getUnreadMessages(tenantId: string): Promise<Message[]> {
-    return await db.select().from(messages).where(and(eq(messages.isRead, false), eq(messages.tenantId, tenantId)));
+    // PHP systém nemá read tracking, tak vrátime všetky správy od zákazníkov
+    const messagesInRows = await db.execute(sql`
+      SELECT 
+        mi.id,
+        mi.event_time,
+        mi.page_id,
+        mi.sender_id,
+        mi.sender_name,
+        mi.recipient_id,
+        mi.kind,
+        mi.mid,
+        mi.text,
+        mi.created_at,
+        c.id as customer_id,
+        c.psid as customer_psid
+      FROM messages_in mi
+      LEFT JOIN customers c ON c.psid = mi.sender_id
+      WHERE mi.kind = 'MESSAGE' AND c.tenant_id = ${tenantId}
+      ORDER BY mi.event_time DESC
+    `);
+    
+    return messagesInRows.rows.map((row: any) => ({
+      id: row.id,
+      tenantId: tenantId,
+      customerId: row.customer_id || 'unknown',
+      messageId: row.mid || row.id,
+      conversationId: `messenger_${row.customer_psid}`,
+      platform: 'messenger',
+      content: row.text || '',
+      isFromCustomer: true,
+      isRead: false, // Markíwame ako unread
+      createdAt: new Date(row.event_time)
+    }));
   }
 
   async createMessage(insertMessage: InsertMessage): Promise<Message> {
@@ -574,32 +674,39 @@ export class DatabaseStorage implements IStorage {
     return message;
   }
 
-  // Conversation methods for messenger interface
+  // Conversation methods for messenger interface - číta z messages_in
   async getConversations(tenantId: string): Promise<any[]> {
-    // Get all conversations with last message for each customer using CTE
+    // Get all conversations with last message for each customer using messages_in
     const conversationsQuery = await db.execute(sql`
       WITH conversation_stats AS (
         SELECT 
-          m.customer_id,
+          c.id as customer_id,
           c.name as customer_name,
           c.psid as customer_psid,
           c.profile_pic_url,
-          max(m.platform) as platform,
-          max(m.created_at) as last_message_time,
+          'messenger' as platform,
+          max(mi.event_time) as last_message_time,
           count(*) as total_messages,
-          count(case when m.is_read = false and m.is_from_customer = true then 1 end) as unread_count
-        FROM messages m
-        INNER JOIN customers c ON m.customer_id = c.id
-        WHERE m.tenant_id = ${tenantId}
-        GROUP BY m.customer_id, c.name, c.psid, c.profile_pic_url
+          count(case when mi.kind = 'MESSAGE' then 1 end) as unread_count
+        FROM customers c
+        INNER JOIN messages_in mi ON (
+          (mi.kind = 'MESSAGE' AND c.psid = mi.sender_id) OR
+          (mi.kind = 'ECHO' AND c.psid = mi.recipient_id)
+        )
+        WHERE c.tenant_id = ${tenantId}
+        GROUP BY c.id, c.name, c.psid, c.profile_pic_url
       ),
       last_messages AS (
-        SELECT DISTINCT ON (customer_id) 
-          customer_id,
-          content as last_message
-        FROM messages 
-        WHERE tenant_id = ${tenantId}
-        ORDER BY customer_id, created_at DESC
+        SELECT DISTINCT ON (c.id) 
+          c.id as customer_id,
+          mi.text as last_message
+        FROM customers c
+        INNER JOIN messages_in mi ON (
+          (mi.kind = 'MESSAGE' AND c.psid = mi.sender_id) OR
+          (mi.kind = 'ECHO' AND c.psid = mi.recipient_id)
+        )
+        WHERE c.tenant_id = ${tenantId}
+        ORDER BY c.id, mi.event_time DESC
       )
       SELECT 
         cs.customer_id as "customerId",
@@ -620,15 +727,43 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getConversationHistory(customerId: string, tenantId: string, limit: number = 50): Promise<Message[]> {
-    return await db
-      .select()
-      .from(messages)
-      .where(and(
-        eq(messages.customerId, customerId), 
-        eq(messages.tenantId, tenantId)
-      ))
-      .orderBy(desc(messages.createdAt))
-      .limit(limit);
+    // Získame PSID zákazníka a potom jeho históriu správ z messages_in
+    const customer = await this.getCustomer(customerId, tenantId);
+    if (!customer?.psid) return [];
+    
+    const messagesInRows = await db.execute(sql`
+      SELECT 
+        mi.id,
+        mi.event_time,
+        mi.page_id,
+        mi.sender_id,
+        mi.sender_name,
+        mi.recipient_id,
+        mi.kind,
+        mi.mid,
+        mi.text,
+        mi.created_at
+      FROM messages_in mi
+      WHERE (
+        (mi.kind = 'MESSAGE' AND mi.sender_id = ${customer.psid}) OR
+        (mi.kind = 'ECHO' AND mi.recipient_id = ${customer.psid})
+      )
+      ORDER BY mi.event_time DESC
+      LIMIT ${limit}
+    `);
+    
+    return messagesInRows.rows.map((row: any) => ({
+      id: row.id,
+      tenantId: tenantId,
+      customerId: customerId,
+      messageId: row.mid || row.id,
+      conversationId: `messenger_${customer.psid}`,
+      platform: 'messenger',
+      content: row.text || '',
+      isFromCustomer: row.kind === 'MESSAGE',
+      isRead: true,
+      createdAt: new Date(row.event_time)
+    }));
   }
 
   async markConversationAsRead(customerId: string, tenantId: string): Promise<void> {
