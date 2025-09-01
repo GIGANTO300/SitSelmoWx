@@ -684,7 +684,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       let appsecretProof: string | undefined;
       try {
         const apiSettings = await storage.getFacebookApiSettings();
-        appsecretProof = apiSettings?.appsecretProof;
+        appsecretProof = apiSettings?.appsecretProof || undefined;
       } catch (error) {
         console.log('ℹ️ Running in tenant mode without appsecret_proof');
       }
@@ -1858,7 +1858,7 @@ async function handleTextMessage(messageEvent: any, tenantId: string, pageId: st
     pageId,
     senderId,
     senderName: customer.name || '',
-    senderPic: customer.profileImageUrl || `https://graph.facebook.com/${senderId}/picture?type=large`,
+    senderPic: customer.profilePicUrl || `https://graph.facebook.com/${senderId}/picture?type=large`,
     senderUrl: `https://facebook.com/${senderId}`,
     recipientId: pageId,
     kind: 'MESSAGE',
@@ -1873,7 +1873,7 @@ async function handleTextMessage(messageEvent: any, tenantId: string, pageId: st
     pageId,
     userId: senderId,
     fullName: customer.name || '',
-    profilePic: customer.profileImageUrl || `https://graph.facebook.com/${senderId}/picture?type=large`,
+    profilePic: customer.profilePicUrl || `https://graph.facebook.com/${senderId}/picture?type=large`,
     profileUrl: `https://facebook.com/${senderId}`,
     source: 'messaging'
   });

@@ -905,9 +905,40 @@ export class DatabaseStorage implements IStorage {
         isRead: true // Outgoing messages are considered "read"
       });
 
-      // Here you would integrate with actual messaging APIs
-      // For now, we'll simulate successful sending
-      console.log(`Sending message to ${customer.name} on ${platform}: ${message}`);
+      // REAL Facebook API integration (same as Messages page)
+      if (platform === 'messenger' || platform === 'facebook') {
+        if (!customer.psid) {
+          return { success: false, error: "Customer has no PSID for messenger" };
+        }
+        
+        // Get page settings to find page ID and token
+        const pageSettings = await this.getFacebookPages(tenantId);
+        const defaultPage = pageSettings.find(p => p.pageId === '103642906029873');
+        
+        if (!defaultPage?.accessToken) {
+          return { success: false, error: "Facebook page not configured" };
+        }
+        
+        // Import and use Facebook API
+        const { facebookAPI } = await import('./facebook-api');
+        
+        try {
+          const result = await facebookAPI.sendMessage(
+            customer.psid, 
+            message, 
+            defaultPage.pageId, 
+            tenantId
+          );
+          
+          console.log(`✅ Facebook message sent to ${customer.name}: ${message}`, result);
+        } catch (apiError: any) {
+          console.error('Facebook API send error:', apiError);
+          return { success: false, error: `Facebook API error: ${apiError.message}` };
+        }
+      } else {
+        // For other platforms (Instagram, WhatsApp, Email), simulate for now
+        console.log(`📧 ${platform.toUpperCase()} message to ${customer.name}: ${message}`);
+      }
       
       // Update customer's last contact date
       await this.updateCustomer(customerId, {
