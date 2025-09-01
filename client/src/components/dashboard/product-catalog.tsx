@@ -13,6 +13,9 @@ export default function ProductCatalog() {
 
   const { data: products = [], isLoading } = useQuery<Product[]>({
     queryKey: ["/api/products"],
+    refetchInterval: 30000, // Refresh every 30 seconds (less frequent for products)
+    staleTime: 15000, // Cache for 15 seconds
+    cacheTime: 60000, // Cache for 60 seconds
   });
 
   const filteredProducts = products

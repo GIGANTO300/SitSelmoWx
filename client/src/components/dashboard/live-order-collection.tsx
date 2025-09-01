@@ -13,10 +13,16 @@ export default function LiveOrderCollection() {
 
   const { data: activeStreams = [] } = useQuery<LiveStream[]>({
     queryKey: ["/api/live-streams/active"],
+    refetchInterval: 15000, // Refresh every 15 seconds
+    staleTime: 8000, // Cache for 8 seconds
+    cacheTime: 30000, // Cache for 30 seconds
   });
 
   const { data: comments = [] } = useQuery<CommentWithDetails[]>({
     queryKey: ["/api/social-comments/unconverted"],
+    refetchInterval: 12000, // Refresh every 12 seconds
+    staleTime: 6000, // Cache for 6 seconds
+    cacheTime: 25000, // Cache for 25 seconds
   });
 
   const recentComments = [

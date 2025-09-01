@@ -12,6 +12,9 @@ interface AnalyticsData {
 export default function StatsOverview() {
   const { data: analytics, isLoading } = useQuery<AnalyticsData>({
     queryKey: ["/api/analytics/dashboard"],
+    refetchInterval: 10000, // Refresh every 10 seconds
+    staleTime: 5000, // Cache for 5 seconds
+    cacheTime: 20000, // Cache for 20 seconds
   });
 
   const stats = [

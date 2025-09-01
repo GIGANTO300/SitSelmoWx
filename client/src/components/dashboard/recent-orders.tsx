@@ -25,6 +25,9 @@ const statusLabels = {
 export default function RecentOrders() {
   const { data: orders = [], isLoading } = useQuery<OrderWithDetails[]>({
     queryKey: ["/api/orders"],
+    refetchInterval: 10000, // Refresh every 10 seconds
+    staleTime: 5000, // Cache for 5 seconds
+    cacheTime: 20000, // Cache for 20 seconds
   });
 
   const recentOrders = orders

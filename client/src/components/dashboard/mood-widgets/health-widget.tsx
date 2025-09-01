@@ -38,6 +38,9 @@ interface HealthData {
 export default function HealthWidget() {
   const { data: health, isLoading } = useQuery<HealthData>({
     queryKey: ["/api/analytics/system-health"],
+    refetchInterval: 15000, // Refresh every 15 seconds
+    staleTime: 8000, // Cache for 8 seconds
+    cacheTime: 30000, // Cache for 30 seconds
   });
 
   if (isLoading) {

@@ -27,6 +27,9 @@ interface PerformanceData {
 export default function PerformanceWidget() {
   const { data: performance, isLoading } = useQuery<PerformanceData>({
     queryKey: ["/api/analytics/performance"],
+    refetchInterval: 20000, // Refresh every 20 seconds
+    staleTime: 10000, // Cache for 10 seconds
+    cacheTime: 40000, // Cache for 40 seconds
   });
 
   if (isLoading) {
