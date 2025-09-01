@@ -44,7 +44,8 @@ export default function MessagesPage() {
   const { data: conversationMessages = [] } = useQuery<Message[]>({
     queryKey: ["/api/conversations", selectedCustomerId, "messages"],
     enabled: !!selectedCustomerId,
-    refetchInterval: 2000, // Auto-refresh every 2 seconds when conversation is open
+    refetchInterval: 5000, // Refresh every 5 seconds (optimized from 2s)
+    staleTime: 2000, // Cache for 2 seconds to reduce unnecessary requests
   });
 
   // Fetch Facebook pages
