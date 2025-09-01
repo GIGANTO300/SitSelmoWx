@@ -275,10 +275,15 @@ class FacebookPollingService {
         await this.ensureCustomerExists(fromId, fromName);
         // Aktualizovať meno ak je to generické a máme reálne meno
         await this.updateCustomerNameIfGeneric(fromId, fromName);
-        // Aktualizovať profilovú fotku iba ak ešte nemá žiadnu fotku
+        // Aktualizovať profilovú fotku iba ak ešte nemá platné Facebook foto
         const customer = await storage.getCustomerByPsid(fromId, this.TENANT_ID);
-        if (customer && (!customer.profilePicUrl || customer.profilePicUrl === '/profile-pics/default-avatar.svg')) {
-          if (fromName !== 'Facebook User' && !fromName.includes('Messenger User')) {
+        if (customer) {
+          const needsPhoto = !customer.profilePicUrl || 
+                           customer.profilePicUrl === '/profile-pics/default-avatar.svg' ||
+                           customer.profilePicUrl.includes('graph.facebook.com'); // Staré neplatné URL
+          
+          if (needsPhoto && fromName !== 'Facebook User' && !fromName.includes('Messenger User')) {
+            console.log(`🔍 Pokúšam sa získať fotku pre ${fromName} (${fromId})`);
             await this.updateCustomerWithProfile(fromId, fromName, accessToken);
           }
         }
