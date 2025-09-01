@@ -308,7 +308,13 @@ export class FacebookGraphClient implements FacebookGraphAPI {
     const accessToken = await this.getPageAccessToken(pageId, tenantId);
     
     // Get app secret to compute appsecret_proof dynamically
+    console.log('🔍 Loading Facebook API settings...');
     const apiSettings = await storage.getFacebookApiSettings();
+    console.log('🔍 API Settings loaded:', { 
+      hasSettings: !!apiSettings, 
+      hasAppSecret: !!apiSettings?.appSecret,
+      appSecretPreview: apiSettings?.appSecret ? apiSettings.appSecret.substring(0, 8) + '...' : 'MISSING'
+    });
     
     // Oficiálny Facebook API formát podľa dokumentácie
     const requestUrl = `https://graph.facebook.com/v19.0/${pageId}/messages`;
@@ -325,6 +331,8 @@ export class FacebookGraphClient implements FacebookGraphAPI {
       const appsecretProof = crypto.createHmac('sha256', apiSettings.appSecret).update(accessToken).digest('hex');
       formData.append('appsecret_proof', appsecretProof);
       console.log('🔐 Using computed appsecret_proof for enhanced security');
+    } else {
+      console.log('⚠️ No app_secret found in apiSettings:', apiSettings);
     }
 
     const response = await fetch(requestUrl, {

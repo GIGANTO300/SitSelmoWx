@@ -227,7 +227,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/customers/:id/message", isAuthenticated, tenantContext, async (req, res) => {
     console.log('🎯 CUSTOMERS MESSAGE ENDPOINT CALLED! ID:', req.params.id, 'Body:', req.body);
     try {
-      const tenantId = getTenantId(req);
+      // Super admin default tenant for customers section
+      const tenantId = req.tenantId || 'test-super-admin';
       const { message, platform } = req.body;
       
       if (!message || !platform) {
