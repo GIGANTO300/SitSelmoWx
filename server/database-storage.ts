@@ -574,11 +574,12 @@ export class DatabaseStorage implements IStorage {
     return message;
   }
 
-  // Conversation methods for messenger interface - pôvodný systém
+  // Conversation methods for messenger interface - hybrid systém (messages + messages_in)
   async getConversations(tenantId: string): Promise<any[]> {
-    // Get all conversations with last message for each customer using CTE
+    // Get all conversations with last message for each customer using CTE from both tables
     const conversationsQuery = await db.execute(sql`
       WITH conversation_stats AS (
+        -- Node.js messages (pôvodný systém)
         SELECT 
           m.customer_id,
           c.name as customer_name,
@@ -592,13 +593,68 @@ export class DatabaseStorage implements IStorage {
         INNER JOIN customers c ON m.customer_id = c.id
         WHERE m.tenant_id = ${tenantId}
         GROUP BY m.customer_id, c.name, c.psid, c.profile_pic_url
+        
+        UNION ALL
+        
+        -- Polling messages (nový systém) - grupované podľa zákazníka
+        SELECT 
+          c.id as customer_id,
+          c.name as customer_name,
+          c.psid as customer_psid,
+          c.profile_pic_url,
+          'messenger' as platform,
+          max(mi.event_time) as last_message_time,
+          count(*) as total_messages,
+          count(case when mi.kind = 'MESSAGE' then 1 end) as unread_count
+        FROM messages_in mi
+        INNER JOIN customers c ON mi.sender_id = c.psid OR mi.recipient_id = c.psid
+        WHERE c.tenant_id = ${tenantId}
+        GROUP BY c.id, c.name, c.psid, c.profile_pic_url
+      ),
+      aggregated_stats AS (
+        SELECT 
+          customer_id,
+          customer_name,
+          customer_psid,
+          profile_pic_url,
+          max(platform) as platform,
+          max(last_message_time) as last_message_time,
+          sum(total_messages) as total_messages,
+          sum(unread_count) as unread_count
+        FROM conversation_stats
+        GROUP BY customer_id, customer_name, customer_psid, profile_pic_url
       ),
       last_messages AS (
+        -- Posledné správy z messages tabuľky
         SELECT DISTINCT ON (customer_id) 
           customer_id,
-          content as last_message
+          content as last_message,
+          created_at
         FROM messages 
         WHERE tenant_id = ${tenantId}
+        ORDER BY customer_id, created_at DESC
+      ),
+      last_messages_in AS (
+        -- Posledné správy z messages_in tabuľky
+        SELECT DISTINCT ON (c.id) 
+          c.id as customer_id,
+          mi.text as last_message,
+          mi.event_time as created_at
+        FROM messages_in mi
+        INNER JOIN customers c ON mi.sender_id = c.psid OR mi.recipient_id = c.psid
+        WHERE c.tenant_id = ${tenantId}
+        ORDER BY c.id, mi.event_time DESC
+      ),
+      combined_last_messages AS (
+        SELECT customer_id, last_message, created_at FROM last_messages
+        UNION ALL  
+        SELECT customer_id, last_message, created_at FROM last_messages_in
+      ),
+      final_last_messages AS (
+        SELECT DISTINCT ON (customer_id)
+          customer_id,
+          last_message
+        FROM combined_last_messages
         ORDER BY customer_id, created_at DESC
       )
       SELECT 
@@ -607,12 +663,12 @@ export class DatabaseStorage implements IStorage {
         cs.customer_psid as "customerPsid",
         cs.profile_pic_url as "profilePicUrl",
         cs.platform,
-        lm.last_message as "lastMessage",
+        COALESCE(lm.last_message, 'Nová konverzácia') as "lastMessage",
         cs.last_message_time as "lastMessageTime",
         cs.unread_count as "unreadCount",
         cs.total_messages as "totalMessages"
-      FROM conversation_stats cs
-      LEFT JOIN last_messages lm ON cs.customer_id = lm.customer_id
+      FROM aggregated_stats cs
+      LEFT JOIN final_last_messages lm ON cs.customer_id = lm.customer_id
       ORDER BY cs.last_message_time DESC
     `);
     
