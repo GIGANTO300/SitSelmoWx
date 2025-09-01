@@ -272,6 +272,8 @@ class FacebookPollingService {
       // 2. Vytvoriť/aktualizovať zákazníka ak nie je page
       if (!isFromPage) {
         await this.ensureCustomerExists(fromId, fromName);
+        // Aktualizovať meno ak je to generické a máme reálne meno
+        await this.updateCustomerNameIfGeneric(fromId, fromName);
       }
 
       // 3. Vložiť správu do messages_in tabuľky (ON CONFLICT automaticky preskočí duplicity)
@@ -375,6 +377,30 @@ class FacebookPollingService {
       }
     } catch (error) {
       console.error('❌ Chyba pri vytváraní zákazníka:', error);
+    }
+  }
+
+  /**
+   * Aktualizuje generické meno zákazníka na reálne meno z Facebook API
+   */
+  private async updateCustomerNameIfGeneric(psid: string, realName: string): Promise<void> {
+    try {
+      // Preskočiť ak je meno stále generické alebo prázdne
+      if (!realName || realName.includes('Messenger User') || realName.includes('Facebook User') || realName.includes('Giganto')) {
+        return;
+      }
+
+      // Aktualizovať len ak má zákazník generické meno
+      await db.execute(sql`
+        UPDATE customers 
+        SET name = ${realName}
+        WHERE psid = ${psid} 
+          AND (name LIKE 'Messenger User%' OR name LIKE 'Facebook User%' OR name = '')
+      `);
+
+    } catch (error) {
+      // Tichý error - nie je kritický
+      console.log(`ℹ️ Nezdarila sa aktualizácia mena pre ${psid}: ${realName}`);
     }
   }
 
