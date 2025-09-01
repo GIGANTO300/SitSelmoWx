@@ -350,7 +350,7 @@ class FacebookPollingService {
       const existingCustomer = await storage.getCustomerByPsid(psid, this.TENANT_ID);
       
       if (!existingCustomer) {
-        // Vytvoriť nového zákazníka
+        // Vytvoriť nového zákazníka s ON CONFLICT ochranou
         const customerData = {
           tenantId: this.TENANT_ID,
           name: name,
@@ -361,8 +361,17 @@ class FacebookPollingService {
           profilePicUrl: null
         };
 
-        await storage.createCustomer(customerData);
-        console.log(`👤 Vytvorený nový zákazník: ${name} (${psid})`);
+        try {
+          await storage.createCustomer(customerData);
+          console.log(`👤 Vytvorený nový zákazník: ${name} (${psid})`);
+        } catch (duplicateError: any) {
+          // Ignoruj duplicate constraint errory
+          if (duplicateError?.code === '23505') {
+            // Zákazník už existuje (paralelné vytvorenie), pokračuj
+            return;
+          }
+          throw duplicateError;
+        }
       }
     } catch (error) {
       console.error('❌ Chyba pri vytváraní zákazníka:', error);
