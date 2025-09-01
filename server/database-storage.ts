@@ -290,9 +290,11 @@ export class DatabaseStorage implements IStorage {
   async getCustomer(id: string, tenantId: string): Promise<Customer | undefined> {
     const [customer] = await db.select().from(customers).where(and(eq(customers.id, id), eq(customers.tenantId, tenantId)));
     
-    if (customer && customer.profilePicUrl && !customer.profilePicUrl.includes('access_token=')) {
-      // Pridaj access token k profilovej fotke
-      customer.profilePicUrl = `${customer.profilePicUrl}&access_token=EAAPQGGfZB7r0BO4l6tZAEoZCTxDqLRhZBcJcZBjLi6FYNksGpAFRZB4ZAHZB7r0BOy4ZAKl1uGKESwZB4Tt0Qw1vZCdlWZCRnMSPXBqDZCJz4bIRQQe8ZCxQwgDqIg7CZCFvqr8FYdwvmA2Xc0EZAkr9`;
+    if (customer) {
+      // Nastav default avatar ak nie je žiadna fotka
+      if (!customer.profilePicUrl) {
+        customer.profilePicUrl = '/profile-pics/default-avatar.svg';
+      }
     }
     
     return customer;
@@ -620,11 +622,7 @@ export class DatabaseStorage implements IStorage {
           uc.customer_id as "customerId",
           uc.name as "customerName",
           uc.psid as "customerPsid", 
-          CASE 
-            WHEN uc.profile_pic_url IS NOT NULL THEN 
-              CONCAT(uc.profile_pic_url, '&access_token=EAAPQGGfZB7r0BO4l6tZAEoZCTxDqLRhZBcJcZBjLi6FYNksGpAFRZB4ZAHZB7r0BOy4ZAKl1uGKESwZB4Tt0Qw1vZCdlWZCRnMSPXBqDZCJz4bIRQQe8ZCxQwgDqIg7CZCFvqr8FYdwvmA2Xc0EZAkr9')
-            ELSE NULL 
-          END as "profilePicUrl",
+          COALESCE(uc.profile_pic_url, '/profile-pics/default-avatar.svg') as "profilePicUrl",
           'messenger' as platform,
           'Messenger konverzácia' as "lastMessage",
           lmt.last_message_time as "lastMessageTime",
