@@ -241,7 +241,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       res.json({ message: "Message sent successfully" });
     } catch (error) {
-      res.status(500).json({ message: "Failed to send message" });
+      console.error('Error in message sending endpoint:', error);
+      res.status(500).json({ message: "Failed to send message", error: error instanceof Error ? error.message : 'Unknown error' });
     }
   });
 
