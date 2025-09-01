@@ -327,7 +327,7 @@ export class FacebookGraphClient implements FacebookGraphAPI {
     
     // Compute appsecret_proof dynamically for security (HMAC-SHA256 of access_token with app_secret)
     if (apiSettings?.appSecret) {
-      const crypto = require('crypto');
+      const crypto = await import('crypto');
       const appsecretProof = crypto.createHmac('sha256', apiSettings.appSecret).update(accessToken).digest('hex');
       formData.append('appsecret_proof', appsecretProof);
       console.log('🔐 Using computed appsecret_proof for enhanced security');
