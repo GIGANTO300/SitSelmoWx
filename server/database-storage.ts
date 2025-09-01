@@ -693,12 +693,27 @@ export class DatabaseStorage implements IStorage {
       }));
     }
 
-    // 5. Spojím oba zoznamy a zoradím chronologicky (najnovšie prvé)
-    const allMessages = [...nodeMessages, ...phpMessages]
+    // 5. Spojím oba zoznamy a deduplikujem podľa messageId/mid
+    const allMessages = [...nodeMessages, ...phpMessages];
+    
+    // Deduplikácia - ak má správa rovnaký messageId, zobraz len novšiu verziu
+    const messageMap = new Map<string, Message>();
+    
+    for (const message of allMessages) {
+      const key = message.messageId || message.id;
+      const existing = messageMap.get(key);
+      
+      if (!existing || message.createdAt > existing.createdAt) {
+        messageMap.set(key, message);
+      }
+    }
+    
+    // 6. Zoradím chronologicky (najnovšie prvé) a obmedzím počet
+    const deduplicatedMessages = Array.from(messageMap.values())
       .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
       .slice(0, limit);
 
-    return allMessages;
+    return deduplicatedMessages;
   }
 
   async markConversationAsRead(customerId: string, tenantId: string): Promise<void> {
