@@ -307,7 +307,7 @@ export class FacebookGraphClient implements FacebookGraphAPI {
   async sendMessage(recipientId: string, message: string, pageId: string, tenantId: string = 'test-super-admin'): Promise<{ message_id: string }> {
     const accessToken = await this.getPageAccessToken(pageId, tenantId);
     
-    // Get appsecret_proof from database for security
+    // Get app secret to compute appsecret_proof dynamically
     const apiSettings = await storage.getFacebookApiSettings();
     
     // Oficiálny Facebook API formát podľa dokumentácie
@@ -319,9 +319,12 @@ export class FacebookGraphClient implements FacebookGraphAPI {
     formData.append('message', JSON.stringify({ text: message }));
     formData.append('access_token', accessToken);
     
-    // Add appsecret_proof for server security (Facebook requirement)
-    if (apiSettings?.appsecretProof) {
-      formData.append('appsecret_proof', apiSettings.appsecretProof);
+    // Compute appsecret_proof dynamically for security (HMAC-SHA256 of access_token with app_secret)
+    if (apiSettings?.appSecret) {
+      const crypto = require('crypto');
+      const appsecretProof = crypto.createHmac('sha256', apiSettings.appSecret).update(accessToken).digest('hex');
+      formData.append('appsecret_proof', appsecretProof);
+      console.log('🔐 Using computed appsecret_proof for enhanced security');
     }
 
     const response = await fetch(requestUrl, {
