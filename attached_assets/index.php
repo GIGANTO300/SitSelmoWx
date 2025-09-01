@@ -429,7 +429,8 @@ foreach($entries as $entry){
 /* ====== FORWARD TO NEXUS NODE.JS WEBHOOK ====== */
 // Forward data to Node.js webhook for processing
 try {
-    $nexus_webhook_url = "https://" . ($_SERVER['HTTP_HOST'] ?? 'localhost') . "/api/facebook/webhook";
+    $nexus_webhook_url = "https://" . ($_SERVER['HTTP_HOST'] ?? 'localhost') . ":5000/api/facebook/webhook";
+    log_line("NEXUS_FORWARD: Sending to " . $nexus_webhook_url);
     
     $headers = array_merge($_SERVER, [
         'HTTP_CONTENT_TYPE' => 'application/json',
