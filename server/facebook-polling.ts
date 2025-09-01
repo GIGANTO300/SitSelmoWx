@@ -274,18 +274,16 @@ class FacebookPollingService {
         await this.ensureCustomerExists(fromId, fromName);
       }
 
-      // 3. Skontrolovať či správa už existuje
-      const exists = await this.messageExists(message.id);
-      if (exists) {
-        return; // Správa už existuje, preskočíme
-      }
-
-      // 4. Vložiť správu do messages_in tabuľky
+      // 3. Vložiť správu do messages_in tabuľky (ON CONFLICT automaticky preskočí duplicity)
       await this.insertMessageToDatabase(message, fromId, fromName, recipientId, isFromPage);
 
       console.log(`✅ Vložená správa: ${fromName} -> ${message.message?.substring(0, 50)}...`);
 
-    } catch (error) {
+    } catch (error: any) {
+      // Ignoruj duplicate key errory - správy už existujú  
+      if (error?.code === '23505' && error?.constraint === 'messages_in_mid_unique') {
+        return; // Tichý preskočí
+      }
       console.error('❌ Chyba pri spracovaní správy:', error);
     }
   }
@@ -328,9 +326,16 @@ class FacebookPollingService {
           ${eventTime}, ${this.PAGE_ID}, ${senderId}, ${senderName}, ${recipientId},
           ${kind}, ${message.id}, ${messageText}, ${JSON.stringify(message)}, NOW()
         )
+        ON CONFLICT (mid) DO NOTHING
       `);
 
-    } catch (error) {
+    } catch (error: any) {
+      // Ignoruj duplicate key errory - správy už existujú
+      if (error?.code === '23505' && error?.constraint === 'messages_in_mid_unique') {
+        // Tichý preskočí - duplikát už existuje v DB
+        return;
+      }
+      
       console.error('❌ Chyba pri vkladaní správy do DB:', error);
       throw error;
     }
