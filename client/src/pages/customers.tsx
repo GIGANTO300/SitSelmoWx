@@ -907,8 +907,12 @@ export default function Customers() {
                         {customer.psid && (
                           <div className="flex items-center space-x-1 text-xs text-muted-foreground mt-1">
                             <MessageSquare className="h-3 w-3" />
-                            <span>
-                              PSID: {customer.psid.substring(0, 8)}...
+                            <span 
+                              className="cursor-pointer hover:text-blue-600 font-mono select-all"
+                              title={`Celé PSID: ${customer.psid}`}
+                              onClick={() => navigator.clipboard.writeText(customer.psid)}
+                            >
+                              PSID: {customer.psid}
                             </span>
                           </div>
                         )}
