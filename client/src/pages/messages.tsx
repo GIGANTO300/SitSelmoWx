@@ -55,6 +55,19 @@ export default function MessagesPage() {
     queryKey: ["/api/instagram/accounts"],
   });
 
+  // Auto-select page if only one exists
+  useEffect(() => {
+    if (pages.length === 1 && !selectedPage) {
+      const firstPage = pages[0];
+      setSelectedPage(`facebook-${firstPage.id}`);
+    }
+  }, [pages, selectedPage]);
+
+  // Get current page info for display
+  const currentPageInfo = selectedPage 
+    ? pages.find(p => `facebook-${p.id}` === selectedPage)
+    : null;
+
   // Send message mutation
   const sendMessageMutation = useMutation({
     mutationFn: async (data: {
@@ -169,24 +182,36 @@ export default function MessagesPage() {
                 </div>
               </div>
               
-              {/* Platform Selection */}
-              <div className="p-3 border-b border-gray-200 dark:border-gray-700">
-                <Select value={selectedPage} onValueChange={setSelectedPage}>
-                  <SelectTrigger className="h-8 text-xs">
-                    <SelectValue placeholder="Vyberte stránku" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {pages.map((page: any) => (
-                      <SelectItem key={`facebook-${page.id}`} value={`facebook-${page.id}`}>
-                        <div className="flex items-center space-x-2">
-                          <Facebook className="h-3 w-3 text-blue-600" />
-                          <span className="text-xs">{page.name}</span>
-                        </div>
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+              {/* Platform Selection - Only show if multiple pages */}
+              {pages.length > 1 && (
+                <div className="p-3 border-b border-gray-200 dark:border-gray-700">
+                  <Select value={selectedPage} onValueChange={setSelectedPage}>
+                    <SelectTrigger className="h-8 text-xs">
+                      <SelectValue placeholder="Vyberte stránku" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {pages.map((page: any) => (
+                        <SelectItem key={`facebook-${page.id}`} value={`facebook-${page.id}`}>
+                          <div className="flex items-center space-x-2">
+                            <Facebook className="h-3 w-3 text-blue-600" />
+                            <span className="text-xs">{page.name}</span>
+                          </div>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+              
+              {/* Page Name Display - Show for single page or when page is selected */}
+              {((pages.length === 1 && selectedPage) || currentPageInfo) && (
+                <div className="p-3 border-b border-gray-200 dark:border-gray-700">
+                  <div className="flex items-center space-x-2 text-xs text-gray-600 dark:text-gray-400">
+                    <Facebook className="h-3 w-3 text-blue-600" />
+                    <span className="font-medium">{currentPageInfo?.name || pages[0]?.name}</span>
+                  </div>
+                </div>
+              )}
               
               {/* Conversations */}
               <ScrollArea className="flex-1">

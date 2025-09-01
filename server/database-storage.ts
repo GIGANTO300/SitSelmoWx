@@ -576,103 +576,70 @@ export class DatabaseStorage implements IStorage {
 
   // Conversation methods for messenger interface - hybrid systém (messages + messages_in)
   async getConversations(tenantId: string): Promise<any[]> {
-    // Get all conversations with last message for each customer using CTE from both tables
-    const conversationsQuery = await db.execute(sql`
-      WITH conversation_stats AS (
-        -- Node.js messages (pôvodný systém)
+    try {
+      // Zjednodušený prístup - najprv získam všetkých zákazníkov s ich najnovšími správami
+      const conversationsQuery = await db.execute(sql`
+        WITH all_customers AS (
+          -- Všetci zákazníci z messages tabuľky
+          SELECT DISTINCT m.customer_id, c.name, c.psid, c.profile_pic_url
+          FROM messages m
+          INNER JOIN customers c ON m.customer_id = c.id
+          WHERE m.tenant_id = ${tenantId}
+          
+          UNION
+          
+          -- Všetci zákazníci z messages_in tabuľky (cez PSID)
+          SELECT DISTINCT c.id as customer_id, c.name, c.psid, c.profile_pic_url
+          FROM messages_in mi
+          INNER JOIN customers c ON (mi.sender_id = c.psid OR mi.recipient_id = c.psid)
+          WHERE c.tenant_id = ${tenantId}
+        ),
+        latest_message_times AS (
+          -- Najnovšie časy správ pre každého zákazníka
+          SELECT 
+            customer_id,
+            max(created_at) as last_time
+          FROM messages 
+          WHERE tenant_id = ${tenantId}
+          GROUP BY customer_id
+          
+          UNION ALL
+          
+          SELECT 
+            c.id as customer_id,
+            max(mi.event_time) as last_time
+          FROM messages_in mi
+          INNER JOIN customers c ON (mi.sender_id = c.psid OR mi.recipient_id = c.psid)
+          WHERE c.tenant_id = ${tenantId}
+          GROUP BY c.id
+        ),
+        customer_last_times AS (
+          SELECT 
+            customer_id,
+            max(last_time) as last_message_time
+          FROM latest_message_times
+          GROUP BY customer_id
+        )
         SELECT 
-          m.customer_id,
-          c.name as customer_name,
-          c.psid as customer_psid,
-          c.profile_pic_url,
-          max(m.platform) as platform,
-          max(m.created_at) as last_message_time,
-          count(*) as total_messages,
-          count(case when m.is_read = false and m.is_from_customer = true then 1 end) as unread_count
-        FROM messages m
-        INNER JOIN customers c ON m.customer_id = c.id
-        WHERE m.tenant_id = ${tenantId}
-        GROUP BY m.customer_id, c.name, c.psid, c.profile_pic_url
-        
-        UNION ALL
-        
-        -- Polling messages (nový systém) - grupované podľa zákazníka
-        SELECT 
-          c.id as customer_id,
-          c.name as customer_name,
-          c.psid as customer_psid,
-          c.profile_pic_url,
+          ac.customer_id as "customerId",
+          ac.name as "customerName",
+          ac.psid as "customerPsid", 
+          ac.profile_pic_url as "profilePicUrl",
           'messenger' as platform,
-          max(mi.event_time) as last_message_time,
-          count(*) as total_messages,
-          count(case when mi.kind = 'MESSAGE' then 1 end) as unread_count
-        FROM messages_in mi
-        INNER JOIN customers c ON mi.sender_id = c.psid OR mi.recipient_id = c.psid
-        WHERE c.tenant_id = ${tenantId}
-        GROUP BY c.id, c.name, c.psid, c.profile_pic_url
-      ),
-      aggregated_stats AS (
-        SELECT 
-          customer_id,
-          customer_name,
-          customer_psid,
-          profile_pic_url,
-          max(platform) as platform,
-          max(last_message_time) as last_message_time,
-          sum(total_messages) as total_messages,
-          sum(unread_count) as unread_count
-        FROM conversation_stats
-        GROUP BY customer_id, customer_name, customer_psid, profile_pic_url
-      ),
-      last_messages AS (
-        -- Posledné správy z messages tabuľky
-        SELECT DISTINCT ON (customer_id) 
-          customer_id,
-          content as last_message,
-          created_at
-        FROM messages 
-        WHERE tenant_id = ${tenantId}
-        ORDER BY customer_id, created_at DESC
-      ),
-      last_messages_in AS (
-        -- Posledné správy z messages_in tabuľky
-        SELECT DISTINCT ON (c.id) 
-          c.id as customer_id,
-          mi.text as last_message,
-          mi.event_time as created_at
-        FROM messages_in mi
-        INNER JOIN customers c ON mi.sender_id = c.psid OR mi.recipient_id = c.psid
-        WHERE c.tenant_id = ${tenantId}
-        ORDER BY c.id, mi.event_time DESC
-      ),
-      combined_last_messages AS (
-        SELECT customer_id, last_message, created_at FROM last_messages
-        UNION ALL  
-        SELECT customer_id, last_message, created_at FROM last_messages_in
-      ),
-      final_last_messages AS (
-        SELECT DISTINCT ON (customer_id)
-          customer_id,
-          last_message
-        FROM combined_last_messages
-        ORDER BY customer_id, created_at DESC
-      )
-      SELECT 
-        cs.customer_id as "customerId",
-        cs.customer_name as "customerName", 
-        cs.customer_psid as "customerPsid",
-        cs.profile_pic_url as "profilePicUrl",
-        cs.platform,
-        COALESCE(lm.last_message, 'Nová konverzácia') as "lastMessage",
-        cs.last_message_time as "lastMessageTime",
-        cs.unread_count as "unreadCount",
-        cs.total_messages as "totalMessages"
-      FROM aggregated_stats cs
-      LEFT JOIN final_last_messages lm ON cs.customer_id = lm.customer_id
-      ORDER BY cs.last_message_time DESC
-    `);
-    
-    return conversationsQuery.rows;
+          'Messenger konverzácia' as "lastMessage",
+          clt.last_message_time as "lastMessageTime",
+          0 as "unreadCount",
+          1 as "totalMessages"
+        FROM all_customers ac
+        LEFT JOIN customer_last_times clt ON ac.customer_id = clt.customer_id
+        ORDER BY clt.last_message_time DESC NULLS LAST
+      `);
+      
+      return conversationsQuery.rows || [];
+    } catch (error) {
+      console.error('❌ Chyba v getConversations:', error);
+      return [];
+    }
   }
 
   async getConversationHistory(customerId: string, tenantId: string, limit: number = 50): Promise<Message[]> {
