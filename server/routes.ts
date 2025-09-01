@@ -844,6 +844,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Messenger/Conversations API endpoints
   app.get('/api/conversations', isAuthenticated, tenantContext, async (req, res) => {
     try {
+      // Disable cache in development
+      if (process.env.NODE_ENV === 'development') {
+        res.set('Cache-Control', 'no-cache, no-store, must-revalidate');
+        res.set('Pragma', 'no-cache');
+        res.set('Expires', '0');
+      }
+      
       const tenantId = req.tenantId || 'test-super-admin';
       const conversations = await storage.getConversations(tenantId);
       res.json(conversations);
@@ -855,6 +862,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/conversations/:customerId/messages', isAuthenticated, tenantContext, async (req, res) => {
     try {
+      // Disable cache in development
+      if (process.env.NODE_ENV === 'development') {
+        res.set('Cache-Control', 'no-cache, no-store, must-revalidate');
+        res.set('Pragma', 'no-cache');
+        res.set('Expires', '0');
+      }
+      
       const { customerId } = req.params;
       const tenantId = req.tenantId || 'test-super-admin';
       const limit = parseInt(req.query.limit as string) || 50;
