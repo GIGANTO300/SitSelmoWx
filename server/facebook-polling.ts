@@ -50,7 +50,7 @@ interface FacebookMessage {
 class FacebookPollingService {
   private isRunning = false;
   private intervalId: NodeJS.Timeout | null = null;
-  private readonly POLL_INTERVAL = 2000; // 2 sekundy
+  private readonly POLL_INTERVAL = 5000; // 5 sekúnd
   private readonly PAGE_ID = '103642906029873';
   private readonly TENANT_ID = 'test-super-admin';
   private readonly APP_SECRET = '2eeb77748671f9acfb83cb589467ea8b'; // Facebook App Secret
@@ -275,9 +275,12 @@ class FacebookPollingService {
         await this.ensureCustomerExists(fromId, fromName);
         // Aktualizovať meno ak je to generické a máme reálne meno
         await this.updateCustomerNameIfGeneric(fromId, fromName);
-        // Aktualizovať profilovú fotku iba ak je meno reálne (nový systém)
-        if (fromName !== 'Facebook User' && !fromName.includes('Messenger User')) {
-          await this.updateCustomerWithProfile(fromId, fromName, accessToken);
+        // Aktualizovať profilovú fotku iba ak ešte nemá žiadnu fotku
+        const customer = await storage.getCustomerByPsid(fromId, this.TENANT_ID);
+        if (customer && (!customer.profilePicUrl || customer.profilePicUrl === '/profile-pics/default-avatar.svg')) {
+          if (fromName !== 'Facebook User' && !fromName.includes('Messenger User')) {
+            await this.updateCustomerWithProfile(fromId, fromName, accessToken);
+          }
         }
       }
 
