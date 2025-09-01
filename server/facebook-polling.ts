@@ -196,7 +196,7 @@ class FacebookPollingService {
 
       // Spracujem každú správu
       for (const message of messages) {
-        await this.processMessage(message, conversation);
+        await this.processMessage(message, conversation, accessToken);
       }
 
     } catch (error) {
@@ -255,7 +255,7 @@ class FacebookPollingService {
   /**
    * Spracuje jednu správu a vloží ju do messages_in tabuľky
    */
-  private async processMessage(message: FacebookMessage, conversation: FacebookConversation): Promise<void> {
+  private async processMessage(message: FacebookMessage, conversation: FacebookConversation, accessToken: string): Promise<void> {
     try {
       // 1. Určím kto je odosielateľ a príjemca
       const fromId = message.from.id;
@@ -276,7 +276,7 @@ class FacebookPollingService {
         // Aktualizovať meno ak je to generické a máme reálne meno
         await this.updateCustomerNameIfGeneric(fromId, fromName);
         // Aktualizovať profilovú fotku ak je meno reálne
-        await this.updateCustomerProfilePicture(fromId, fromName);
+        await this.updateCustomerWithProfile(fromId, fromName, accessToken);
       }
 
       // 3. Vložiť správu do messages_in tabuľky (ON CONFLICT automaticky preskočí duplicity)
@@ -435,6 +435,64 @@ class FacebookPollingService {
     } catch (error) {
       // Tichý error - nie je kritický
       console.log(`ℹ️ Nezdarila sa aktualizácia fotky pre ${psid}: ${realName}`);
+    }
+  }
+
+  /**
+   * Aktualizuje zákazníka pomocou User Profile API s access tokenом
+   */
+  private async updateCustomerWithProfile(psid: string, customerName: string, accessToken: string): Promise<void> {
+    try {
+      if (customerName === 'Facebook User') {
+        console.log(`⏭️ Preskakujem generického zákazníka: ${customerName}`);
+        return;
+      }
+
+      // Zavolaj User Profile API priamo
+      const profile = await this.getUserProfileDirect(psid, accessToken);
+      
+      if (profile && profile.profile_pic) {
+        // Aktualizujem zákazníka v databáze
+        const existingCustomer = await storage.getCustomerByPsid(psid, this.TENANT_ID);
+        if (existingCustomer) {
+          await storage.updateCustomer(existingCustomer.id, {
+            profilePicUrl: profile.profile_pic
+          }, this.TENANT_ID);
+          
+          console.log(`📷 Nová fotka cez User Profile API: ${customerName} -> ${profile.profile_pic}`);
+        }
+      }
+    } catch (error) {
+      console.log(`⚠️ User Profile API chyba pre ${psid}: ${error}`);
+    }
+  }
+
+  /**
+   * Získa profil používateľa priamo cez User Profile API  
+   */
+  private async getUserProfileDirect(psid: string, accessToken: string): Promise<any> {
+    try {
+      const url = `https://graph.facebook.com/v2.6/${psid}`;
+      
+      // Vygeneruj appsecret_proof pre bezpečnosť
+      const appsecretProof = await this.generateAppSecretProof(accessToken);
+      
+      const params = new URLSearchParams({
+        fields: 'first_name,last_name,profile_pic',
+        access_token: accessToken,
+        appsecret_proof: appsecretProof
+      });
+
+      const response = await fetch(`${url}?${params}`);
+      const data = await response.json();
+
+      if (data.error) {
+        throw new Error(`Facebook API error: ${data.error.message}`);
+      }
+
+      return data;
+    } catch (error) {
+      throw error;
     }
   }
 
