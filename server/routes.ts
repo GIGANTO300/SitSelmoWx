@@ -1155,7 +1155,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/facebook/webhook', async (req, res) => {
     try {
-      console.log('Facebook webhook event received:', JSON.stringify(req.body, null, 2));
+      console.log('🎯 FACEBOOK WEBHOOK POST EVENT RECEIVED!');
+      console.log('📥 Request body:', JSON.stringify(req.body, null, 2));
+      console.log('📋 Headers:', JSON.stringify(req.headers, null, 2));
       
       // Validate webhook signature for security (as per Facebook documentation)
       const signature = req.headers['x-hub-signature-256'] as string;
