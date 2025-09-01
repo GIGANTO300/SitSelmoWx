@@ -1,0 +1,88 @@
+[gigantomoda@node6878 ~]$ clear
+[gigantomoda@node6878 ~]$ cat -n /home/gigantomoda/facebookapi/realtime_import.php
+     1  <?php
+     2  $db_config = json_decode(file_get_contents('/home/gigantomoda/facebookapi/config/db_webhook.json'), true);
+     3  $db = new mysqli($db_config['host'], $db_config['username'], $db_config['password'], $db_config['database']);
+     4
+     5  $PAGE_TOKEN = json_decode(file_get_contents("/home/gigantomoda/facebookapi/config/page_tokens/page_token_103642906029873.json"), true)["access_token"];
+     6  $PROOF = json_decode(file_get_contents("/home/gigantomoda/facebookapi/config/appsecret_proof_103642906029873.json"), true)["appsecret_proof"];
+     7
+     8  echo "\n=== REAL-TIME MESSENGER MONITOR ===\n";
+     9  echo "Showing only NEW messages from NOW\n";
+    10  echo "====================================\n\n";
+    11
+    12  $start_time = time();
+    13  $seen = [];
+    14
+    15  while(true) {
+    16      // Stiahni len najnovšie konverzácie
+    17      $url = "https://graph.facebook.com/v23.0/103642906029873/conversations?fields=messages.limit(1){message,from,created_time,id},participants,updated_time&access_token=$PAGE_TOKEN&appsecret_proof=$PROOF&limit=10";
+    18
+    19      $ch = curl_init($url);
+    20      curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+    21      curl_setopt($ch, CURLOPT_TIMEOUT, 3);
+    22      $result = curl_exec($ch);
+    23      curl_close($ch);
+    24
+    25      $convs = json_decode($result, true);
+    26
+    27      if (isset($convs['data'])) {
+    28          foreach($convs['data'] as $conv) {
+    29              // Získaj meno zákazníka
+    30              $customer_name = '';
+    31              $customer_id = '';
+    32              foreach($conv['participants']['data'] ?? [] as $p) {
+    33                  if($p['id'] != '103642906029873') {
+    34                      $customer_id = $p['id'];
+    35                      $customer_name = $p['name'] ?? 'Unknown';
+    36                      break;
+    37                  }
+    38              }
+    39
+    40              $messages = $conv['messages']['data'] ?? [];
+    41
+    42              foreach($messages as $msg) {
+    43                  // Skip ak už videné
+    44                  if(isset($seen[$msg['id']])) continue;
+    45
+    46                  // Skip ak správa je staršia ako start scriptu
+    47                  $msg_time = strtotime($msg['created_time']);
+    48                  if($msg_time < $start_time) continue;
+    49
+    50                  // Nová správa!
+    51                  $seen[$msg['id']] = true;
+    52
+    53                  $sender = $msg['from']['id'];
+    54                  $sender_name = $msg['from']['name'] ?? '';
+    55                  $full_text = $msg['message'] ?? '';
+    56
+    57                  echo "\n" . str_repeat("=", 60) . "\n";
+    58                  echo date('H:i:s') . " - NOVÁ SPRÁVA!\n";
+    59
+    60                  if($sender == '103642906029873') {
+    61                      echo "SMER: >>> Giganto Móda -> $customer_name\n";
+    62                  } else {
+    63                      echo "SMER: <<< $sender_name -> Giganto Móda\n";
+    64                      echo "ID: $sender\n";
+    65                      echo "FOTO: https://graph.facebook.com/$sender/picture?type=large\n";
+    66                  }
+    67
+    68                  echo "SPRÁVA:\n";
+    69                  echo $full_text . "\n";
+    70                  echo str_repeat("=", 60) . "\n";
+    71
+    72                  // Ulož do DB
+    73                  $stmt = $db->prepare("INSERT IGNORE INTO messages_in (event_time,page_id,sender_id,sender_name,recipient_id,kind,mid,text) VALUES (?,?,?,?,?,?,?,?)");
+    74                  $time = date('Y-m-d H:i:s', $msg_time);
+    75                  $page = '103642906029873';
+    76                  $kind = ($sender == $page) ? 'ECHO' : 'MESSAGE';
+    77                  $recipient = ($sender == $page) ? $customer_id : $page;
+    78                  $stmt->bind_param("ssssssss", $time, $page, $sender, $sender_name, $recipient, $kind, $msg['id'], $full_text);
+    79                  $stmt->execute();
+    80              }
+    81          }
+    82      }
+    83
+    84      sleep(2); // Kontrola každé 2 sekundy
+    85  }
+[gigantomoda@node6878 ~]$
