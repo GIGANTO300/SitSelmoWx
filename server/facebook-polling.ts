@@ -272,7 +272,7 @@ class FacebookPollingService {
 
       // 2. Vytvoriť/aktualizovať zákazníka ak nie je page
       if (!isFromPage) {
-        console.log(`👤 Spracovávam zákazníka: ${fromName} (${fromId})`);
+        console.log(`👤 Spracovávam zákazníka: ${fromName} (${fromId}) - msgId: ${message.id}`);
         await this.ensureCustomerExists(fromId, fromName);
         // Aktualizovať meno ak je to generické a máme reálne meno
         await this.updateCustomerNameIfGeneric(fromId, fromName);
@@ -283,13 +283,13 @@ class FacebookPollingService {
                            customer.profilePicUrl === '/profile-pics/default-avatar.svg' ||
                            customer.profilePicUrl.includes('graph.facebook.com'); // Staré neplatné URL
           
-          console.log(`📸 ${fromName}: fotka=${customer.profilePicUrl?.substring(0,50)}..., needsPhoto=${needsPhoto}`);
+          console.log(`📸 ${fromName}: fotka=${customer.profilePicUrl?.substring(0,50)}..., needsPhoto=${needsPhoto}, msgId=${message.id}`);
           
           if (needsPhoto && fromName !== 'Facebook User' && !fromName.includes('Messenger User')) {
-            console.log(`🔍 Pokúšam sa získať fotku pre ${fromName} (${fromId})`);
+            console.log(`🔍 Pokúšam sa získať fotku pre ${fromName} (${fromId}) - msgId: ${message.id}`);
             await this.updateCustomerWithProfile(fromId, fromName, accessToken);
           } else {
-            console.log(`⏭️ Preskakujem fotku pre ${fromName}: needsPhoto=${needsPhoto}, validName=${fromName !== 'Facebook User' && !fromName.includes('Messenger User')}`);
+            console.log(`⏭️ Preskakujem fotku pre ${fromName}: needsPhoto=${needsPhoto}, validName=${fromName !== 'Facebook User' && !fromName.includes('Messenger User')}, msgId=${message.id}`);
           }
         } else {
           console.log(`❌ Zákazník ${fromName} nebol nájdený v databáze`);
