@@ -577,62 +577,53 @@ export class DatabaseStorage implements IStorage {
   // Conversation methods for messenger interface - hybrid systém (messages + messages_in)
   async getConversations(tenantId: string): Promise<any[]> {
     try {
-      // Zjednodušený prístup - najprv získam všetkých zákazníkov s ich najnovšími správami
+      // Najprv získam všetkých zákazníkov ktorí majú správy (bez duplicít!)
       const conversationsQuery = await db.execute(sql`
-        WITH all_customers AS (
-          -- Všetci zákazníci z messages tabuľky
-          SELECT DISTINCT m.customer_id, c.name, c.psid, c.profile_pic_url
-          FROM messages m
-          INNER JOIN customers c ON m.customer_id = c.id
-          WHERE m.tenant_id = ${tenantId}
-          
-          UNION
-          
-          -- Všetci zákazníci z messages_in tabuľky (cez PSID)
+        WITH unique_customers AS (
+          -- Všetci zákazníci ktorí majú správy v akejkoľvek tabuľke (DISTINCT na customer_id)
           SELECT DISTINCT c.id as customer_id, c.name, c.psid, c.profile_pic_url
-          FROM messages_in mi
-          INNER JOIN customers c ON (mi.sender_id = c.psid OR mi.recipient_id = c.psid)
+          FROM customers c
           WHERE c.tenant_id = ${tenantId}
+          AND (
+            -- Má správy v messages tabuľke
+            EXISTS (SELECT 1 FROM messages m WHERE m.customer_id = c.id AND m.tenant_id = ${tenantId})
+            OR
+            -- Má správy v messages_in tabuľke  
+            EXISTS (SELECT 1 FROM messages_in mi WHERE (mi.sender_id = c.psid OR mi.recipient_id = c.psid))
+          )
         ),
         latest_message_times AS (
-          -- Najnovšie časy správ pre každého zákazníka
+          -- Najnovšie časy správ pre každého zákazníka z OBOCH tabuliek
           SELECT 
-            customer_id,
-            max(created_at) as last_time
-          FROM messages 
-          WHERE tenant_id = ${tenantId}
-          GROUP BY customer_id
-          
-          UNION ALL
-          
-          SELECT 
-            c.id as customer_id,
-            max(mi.event_time) as last_time
-          FROM messages_in mi
-          INNER JOIN customers c ON (mi.sender_id = c.psid OR mi.recipient_id = c.psid)
-          WHERE c.tenant_id = ${tenantId}
-          GROUP BY c.id
+            uc.customer_id,
+            GREATEST(
+              COALESCE((SELECT max(m.created_at) FROM messages m WHERE m.customer_id = uc.customer_id AND m.tenant_id = ${tenantId}), '1970-01-01'::timestamp),
+              COALESCE((SELECT max(mi.event_time) FROM messages_in mi WHERE (mi.sender_id = uc.psid OR mi.recipient_id = uc.psid)), '1970-01-01'::timestamp)
+            ) as last_message_time
+          FROM unique_customers uc
         ),
-        customer_last_times AS (
+        message_counts AS (
+          -- Počet správ z oboch tabuliek
           SELECT 
-            customer_id,
-            max(last_time) as last_message_time
-          FROM latest_message_times
-          GROUP BY customer_id
+            uc.customer_id,
+            COALESCE((SELECT COUNT(*) FROM messages m WHERE m.customer_id = uc.customer_id AND m.tenant_id = ${tenantId}), 0) +
+            COALESCE((SELECT COUNT(*) FROM messages_in mi WHERE (mi.sender_id = uc.psid OR mi.recipient_id = uc.psid)), 0) as total_messages
+          FROM unique_customers uc
         )
         SELECT 
-          ac.customer_id as "customerId",
-          ac.name as "customerName",
-          ac.psid as "customerPsid", 
-          ac.profile_pic_url as "profilePicUrl",
+          uc.customer_id as "customerId",
+          uc.name as "customerName",
+          uc.psid as "customerPsid", 
+          uc.profile_pic_url as "profilePicUrl",
           'messenger' as platform,
           'Messenger konverzácia' as "lastMessage",
-          clt.last_message_time as "lastMessageTime",
+          lmt.last_message_time as "lastMessageTime",
           0 as "unreadCount",
-          1 as "totalMessages"
-        FROM all_customers ac
-        LEFT JOIN customer_last_times clt ON ac.customer_id = clt.customer_id
-        ORDER BY clt.last_message_time DESC NULLS LAST
+          mc.total_messages as "totalMessages"
+        FROM unique_customers uc
+        LEFT JOIN latest_message_times lmt ON uc.customer_id = lmt.customer_id
+        LEFT JOIN message_counts mc ON uc.customer_id = mc.customer_id
+        ORDER BY lmt.last_message_time DESC NULLS LAST
       `);
       
       return conversationsQuery.rows || [];
