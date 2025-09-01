@@ -892,25 +892,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: 'Message content is required' });
       }
 
-      // Get customer info
-      const customer = await storage.getCustomer(customerId, tenantId);
-      if (!customer || !customer.psid) {
-        return res.status(404).json({ message: 'Customer not found or no PSID' });
-      }
-
-      // Send message via Facebook API using our official implementation
-      try {
-        const fbResponse = await facebookAPI.sendMessage(customer.psid, content, '103642906029873', tenantId);
-        console.log('Facebook message sent successfully:', fbResponse.message_id);
-      } catch (apiError) {
-        console.error('Facebook API error:', apiError);
-        return res.status(500).json({ message: 'Failed to send message via Facebook API' });
-      }
-
-      // Store message in database
-      const message = await storage.createOutgoingMessage(customerId, content, tenantId);
+      // Use the unified sendMessageToCustomer method to avoid duplication
+      const result = await storage.sendMessageToCustomer(customerId, content, 'messenger', tenantId);
       
-      res.json({ message: 'Message sent successfully', data: message });
+      if (!result.success) {
+        return res.status(400).json({ message: result.error });
+      }
+
+      // sendMessageToCustomer already creates the database record, no need to duplicate
+      res.json({ message: 'Message sent successfully' });
     } catch (error) {
       console.error('Error sending message:', error);
       res.status(500).json({ message: 'Failed to send message' });
