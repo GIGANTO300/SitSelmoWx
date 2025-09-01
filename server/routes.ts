@@ -225,6 +225,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Individual customer messaging
   app.post("/api/customers/:id/message", isAuthenticated, tenantContext, async (req, res) => {
+    console.log('🎯 CUSTOMERS MESSAGE ENDPOINT CALLED! ID:', req.params.id, 'Body:', req.body);
     try {
       const tenantId = getTenantId(req);
       const { message, platform } = req.body;
@@ -866,6 +867,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   app.post('/api/conversations/:customerId/messages', isAuthenticated, tenantContext, async (req, res) => {
+    console.log('💬 MESSAGES ENDPOINT CALLED! CustomerID:', req.params.customerId, 'Body:', req.body);
     try {
       const { customerId } = req.params;
       const { content } = req.body;
