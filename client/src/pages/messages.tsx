@@ -36,6 +36,8 @@ export default function MessagesPage() {
   const { data: conversations = [], isLoading } = useQuery<any[]>({
     queryKey: ["/api/conversations"],
     refetchInterval: 5000, // Auto-refresh every 5 seconds
+    staleTime: 0, // Always fetch fresh data
+    cacheTime: 0, // Don't cache
   });
 
   // Fetch messages for selected conversation
