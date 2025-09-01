@@ -910,7 +910,7 @@ export default function Customers() {
                             <span 
                               className="cursor-pointer hover:text-blue-600 font-mono select-all"
                               title={`Celé PSID: ${customer.psid}`}
-                              onClick={() => navigator.clipboard.writeText(customer.psid)}
+                              onClick={() => navigator.clipboard.writeText(customer.psid || '')}
                             >
                               PSID: {customer.psid}
                             </span>

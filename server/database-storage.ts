@@ -897,9 +897,12 @@ export class DatabaseStorage implements IStorage {
       await this.createMessage({
         tenantId: tenantId,
         customerId: customerId,
+        messageId: crypto.randomUUID(),
+        conversationId: `${platform}_${customerId}`,
         content: message,
         platform: platform,
-        isFromCustomer: false
+        isFromCustomer: false,
+        isRead: true // Outgoing messages are considered "read"
       });
 
       // Here you would integrate with actual messaging APIs
