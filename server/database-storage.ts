@@ -301,22 +301,22 @@ export class DatabaseStorage implements IStorage {
       {
         id: '1',
         code: 'DRESS001',
-        name: 'Elegantné večerné šaty',
-        description: 'Sofistikované čierne koktejlové šaty s elegantnou siluetou. Ideálne pre večerné podujatia a špeciálne príležitosti.',
+        name: '🔥 Elegantné večerné šaty',
+        description: '🖤 Sofistikované čierne koktejlové šaty s elegantnou siluetou. Ideálne pre večerné podujatia a špeciálne príležitosti.',
         price: 89.99,
         stock: 25,
-        imageUrl: '/attached_assets/generated_images/Černé_koktejlové_šaty_0ceabd6a.png',
+        imageUrl: '/product-images/Černé_koktejlové_šaty_0ceabd6a.png',
         tenantId,
         createdAt: new Date()
       },
       {
         id: '2', 
         code: 'DRESS002',
-        name: 'Letné kvetinové šaty',
-        description: 'Krásne letné šaty s jemným kvetinovým vzorom. Pohodlné a štýlové pre každodenné nosenie.',
+        name: '☀️ Červené letné šaty',
+        description: '🌹 Žiarivé červené šaty s kvetinovým vzorom. Perfektné na letné oslavy a romantické stretnutia.',
         price: 54.99,
         stock: 18,
-        imageUrl: '/attached_assets/generated_images/Kvetinová_blúzka_3fe39e7f.png',
+        imageUrl: '/product-images/Červené_letné_šaty_f3de6e22.png',
         tenantId,
         createdAt: new Date()
       },
@@ -324,11 +324,11 @@ export class DatabaseStorage implements IStorage {
       {
         id: '3',
         code: 'BLOUSE001',
-        name: 'Kvetinová blúzka',
-        description: 'Elegantná blúzka s jemným kvetinovým vzorom. Materiál je príjemný na dotyk a priedušný.',
+        name: '🌸 Kvetinová vintage blúzka',
+        description: '🌼 Elegantná blúzka s jemným kvetinovým vzorom v vintage štýle. Materiál je príjemný na dotyk a priedušný.',
         price: 32.99,
         stock: 42,
-        imageUrl: '/attached_assets/generated_images/Kvetinová_blúzka_3fe39e7f.png',
+        imageUrl: '/product-images/Kvetinová_blúzka_3fe39e7f.png',
         tenantId,
         createdAt: new Date()
       },
@@ -336,11 +336,11 @@ export class DatabaseStorage implements IStorage {
       {
         id: '4',
         code: 'JEANS001',
-        name: 'Dámske džínsy slim fit',
-        description: 'Štýlové džínsy s vysokým pásom a moderným slim fit strihom. Kvalitná denimová tkanina.',
+        name: '👖 Dámske módne džínsy',
+        description: '💪 Trendové dámske džínsy s perfektnym strihom. Vyrobené z prémiového denimu s elastanom pre maximálne pohodlie.',
         price: 67.99,
         stock: 35,
-        imageUrl: '/attached_assets/generated_images/Dámske_džínsy_5ac66457.png',
+        imageUrl: '/product-images/Dámske_džínsy_5ac66457.png',
         tenantId,
         createdAt: new Date()
       },
@@ -348,11 +348,11 @@ export class DatabaseStorage implements IStorage {
       {
         id: '5',
         code: 'COAT001',
-        name: 'Elegantný trench kabát',
-        description: 'Nadčasový trench kabát v béžovej farbe. Perfektný na jesenné dni a elegantné príležitosti.',
+        name: '❄️ Béžový zimný kabát',
+        description: '🍂 Elegantný béžový kabát na zimnú sezónu. Teplý, pohodlný a štýlový. Dostupný vo viacerých veľkostiach.',
         price: 129.99,
         stock: 12,
-        imageUrl: '/attached_assets/generated_images/Béžový_kabát_70f3d233.png',
+        imageUrl: '/product-images/Béžový_kabát_70f3d233.png',
         tenantId,
         createdAt: new Date()
       },
@@ -364,7 +364,7 @@ export class DatabaseStorage implements IStorage {
         description: 'Štýlová kožená kabelka s minimalistickým dizajnom. Ideálna na každodenné používanie.',
         price: 78.99,
         stock: 28,
-        imageUrl: '/attached_assets/generated_images/Hnedá_kabelka_301407f0.png',
+        imageUrl: '/product-images/Hnedá_kabelka_301407f0.png',
         tenantId,
         createdAt: new Date()
       },
@@ -376,7 +376,7 @@ export class DatabaseStorage implements IStorage {
         description: 'Elegantná hodvábna blúzka ideálna do práce. Klasický strih s guličkovými gombíkmi.',
         price: 89.99,
         stock: 15,
-        imageUrl: '/attached_assets/generated_images/Biela_hodvábna_blúzka_ea7948dc.png',
+        imageUrl: '/product-images/Biela_hodvábna_blúzka_ea7948dc.png',
         tenantId,
         createdAt: new Date()
       },
@@ -387,7 +387,7 @@ export class DatabaseStorage implements IStorage {
         description: 'Moderná čierna kožená bunda v biker štýle. Perfektná pre streetwear outfity.',
         price: 156.99,
         stock: 8,
-        imageUrl: '/attached_assets/generated_images/Čierna_kožená_bunda_92bb685a.png',
+        imageUrl: '/product-images/Čierna_kožená_bunda_92bb685a.png',
         tenantId,
         createdAt: new Date()
       },
@@ -398,7 +398,7 @@ export class DatabaseStorage implements IStorage {
         description: 'Profesionálne čierne nohavice s vysokým pásom. Ideálne do kancelárie.',
         price: 45.99,
         stock: 32,
-        imageUrl: '/attached_assets/generated_images/Čierne_nohavice_a3a1cecb.png',
+        imageUrl: '/product-images/Čierne_nohavice_a3a1cecb.png',
         tenantId,
         createdAt: new Date()
       },
@@ -409,7 +409,7 @@ export class DatabaseStorage implements IStorage {
         description: 'Jemný zlatý set náhrdelníka a náušníc. Minimalistický dizajn pre každodenné nosenie.',
         price: 124.99,
         stock: 12,
-        imageUrl: '/attached_assets/generated_images/Zlatý_šperk_set_5d29c4bc.png',
+        imageUrl: '/product-images/Zlatý_šperk_set_5d29c4bc.png',
         tenantId,
         createdAt: new Date()
       },
@@ -420,7 +420,7 @@ export class DatabaseStorage implements IStorage {
         description: 'Žiarivé červené šaty s kvetinovým vzorom. Perfektné na letné oslavy.',
         price: 64.99,
         stock: 22,
-        imageUrl: '/attached_assets/generated_images/Červené_letné_šaty_f3de6e22.png',
+        imageUrl: '/product-images/Červené_letné_šaty_f3de6e22.png',
         tenantId,
         createdAt: new Date()
       }
