@@ -293,6 +293,15 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Products (tenant-isolated)
+  async getProduct(id: string, tenantId: string): Promise<Product | undefined> {
+    console.log("🔍 getProduct called with id:", id, "tenantId:", tenantId);
+    // Najdi produkt v demo produktoch
+    const allProducts = await this.getProducts(tenantId);
+    const product = allProducts.find(p => p.id === id);
+    console.log("🎯 Found product:", product?.name || "Not found");
+    return product;
+  }
+
   async getProducts(tenantId: string): Promise<Product[]> {
     console.log("🔍 getProducts called with tenantId:", tenantId);
     // Demo produkty s reálnymi cenami a fotkami
@@ -430,13 +439,13 @@ export class DatabaseStorage implements IStorage {
     return demoProducts as Product[];
   }
 
-  async getProduct(id: string, tenantId: string): Promise<Product | undefined> {
-    const [product] = await db.select().from(products).where(and(eq(products.id, id), eq(products.tenantId, tenantId)));
-    return product;
-  }
+  // getProduct už implementovaná vyššie
 
   async getProductByCode(code: string, tenantId: string): Promise<Product | undefined> {
-    const [product] = await db.select().from(products).where(and(eq(products.code, code), eq(products.tenantId, tenantId)));
+    console.log("🔍 getProductByCode called with code:", code, "tenantId:", tenantId);
+    const allProducts = await this.getProducts(tenantId);
+    const product = allProducts.find(p => p.code === code);
+    console.log("🎯 Found product by code:", product?.name || "Not found");
     return product;
   }
 
