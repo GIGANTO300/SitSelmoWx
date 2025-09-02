@@ -108,7 +108,7 @@ Preferred communication style: Simple, everyday language (Slovak).
 
 # Known Issues & Solutions
 
-## Duplicate Message Sending to Facebook Messenger
+## Duplicate Message Sending to Facebook Messenger ✅ RESOLVED
 
 **Problem**: Messages sent from dashboard appeared twice in real Facebook Messenger and UI
 **Root Cause**: Two different API endpoints (`/api/customers/:id/message` and `/api/conversations/:customerId/messages`) both called Facebook API separately
@@ -117,3 +117,15 @@ Preferred communication style: Simple, everyday language (Slovak).
 2. Fixed deduplicated display in UI with content-based deduplification (2-minute window)
 3. Added messageId generation for outgoing messages to prevent database duplicates
 **Files affected**: `server/routes.ts`, `server/database-storage.ts`
+
+## Message Synchronization Issues ✅ RESOLVED
+
+**Problem**: New messages from phone reached server but didn't update in dashboard UI
+**Root Cause**: Faulty deduplication logic using `content + customer + direction` as Map key - duplicate content overwrote existing messages
+**Critical Issue**: If user sent "Test" twice, second message replaced first one in deduplication Map
+**Solution**: 
+1. Changed deduplication from content-based to messageId-based as primary key
+2. Reduced fallback deduplication window from 2 minutes to 30 seconds
+3. Only fallback to content-based deduplication for messages without messageId
+**Files affected**: `server/database-storage.ts`
+**Key Learning**: Always use unique identifiers (messageId) for deduplication, never content-based keys for real-time messaging

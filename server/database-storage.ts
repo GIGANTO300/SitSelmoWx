@@ -700,17 +700,6 @@ export class DatabaseStorage implements IStorage {
     // Deduplikácia - použijem messageId ako primárny kľúč
     const messageMap = new Map<string, Message>();
     
-    // DEBUG pre Michal Banom
-    if (customer.customerName === 'Michal Banom') {
-      console.log(`🔍 DEBUG getConversationHistory: Processing ${allMessages.length} messages for Michal`);
-      console.log('🔍 DEBUG: Latest 3 messages:', allMessages.slice(0, 3).map(m => ({
-        id: m.id,
-        content: m.content.substring(0, 20),
-        createdAt: m.createdAt,
-        isFromCustomer: m.isFromCustomer,
-        messageId: m.messageId
-      })));
-    }
     
     for (const message of allMessages) {
       // Primárny kľúč: messageId (ak existuje) alebo fallback na id
@@ -751,11 +740,6 @@ export class DatabaseStorage implements IStorage {
       
       // Pridaj správu
       messageMap.set(primaryKey, message);
-    }
-    
-    // DEBUG pre Michal Banom
-    if (customer.customerName === 'Michal Banom') {
-      console.log(`🔍 DEBUG: After deduplication: ${messageMap.size} messages for Michal`);
     }
     
     // 6. Zoradím chronologicky (najnovšie prvé) a obmedzím počet
