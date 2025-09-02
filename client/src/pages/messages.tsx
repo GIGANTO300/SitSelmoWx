@@ -30,7 +30,7 @@ export default function MessagesPage() {
     id: string;
     file: File;
     uploadURL?: string;
-    type: 'image' | 'file';
+    type: 'image' | 'file' | 'video';
     preview?: string;
   }>>([]);
 
@@ -139,12 +139,16 @@ export default function MessagesPage() {
     setIsUploading(true);
     
     try {
-      const newAttachments = [];
+      const newAttachments: Array<{id: string, file: File, uploadURL: string, type: 'file'}> = [];
       
       // Spracuj všetky vybrané súbory
       for (const file of files) {
+        console.log('🚀 Starting upload for file:', file.name, file.type, file.size);
+        
         const formData = new FormData();
         formData.append('file', file);
+        
+        console.log('📤 Making fetch request to /api/upload/messenger with credentials');
         
         const uploadResponse = await fetch('/api/upload/messenger', {
           method: 'POST',
@@ -152,18 +156,26 @@ export default function MessagesPage() {
           credentials: 'include'
         });
         
+        console.log('📨 Upload response status:', uploadResponse.status, uploadResponse.statusText);
+        console.log('📨 Upload response headers:', Object.fromEntries(uploadResponse.headers.entries()));
+        
         if (!uploadResponse.ok) {
-          throw new Error(`Upload failed for ${file.name}`);
+          const errorText = await uploadResponse.text();
+          console.error('❌ Upload response not OK:', errorText);
+          throw new Error(`Upload failed for ${file.name}: ${uploadResponse.status} ${errorText}`);
         }
         
-        const { uploadURL } = await uploadResponse.json();
+        const responseData = await uploadResponse.json();
+        console.log('✅ Upload response data:', responseData);
+        
+        const { uploadURL } = responseData;
         
         // Pridaj do pending attachments
         const newAttachment = {
           id: Math.random().toString(36).substr(2, 9),
           file,
           uploadURL,
-          type: 'file' as const
+          type: 'file' as 'file'
         };
         
         newAttachments.push(newAttachment);
@@ -198,12 +210,16 @@ export default function MessagesPage() {
     setIsUploading(true);
     
     try {
-      const newAttachments = [];
+      const newAttachments: Array<{id: string, file: File, uploadURL: string, type: 'image' | 'video', preview: string}> = [];
       
       // Spracuj všetky vybrané súbory
       for (const file of files) {
+        console.log('🖼️ Starting image/video upload for file:', file.name, file.type, file.size);
+        
         const formData = new FormData();
         formData.append('file', file);
+        
+        console.log('📤 Making fetch request to /api/upload/messenger with credentials');
         
         const uploadResponse = await fetch('/api/upload/messenger', {
           method: 'POST',
@@ -211,11 +227,19 @@ export default function MessagesPage() {
           credentials: 'include'
         });
         
+        console.log('📨 Upload response status:', uploadResponse.status, uploadResponse.statusText);
+        console.log('📨 Upload response headers:', Object.fromEntries(uploadResponse.headers.entries()));
+        
         if (!uploadResponse.ok) {
-          throw new Error(`Upload failed for ${file.name}`);
+          const errorText = await uploadResponse.text();
+          console.error('❌ Upload response not OK:', errorText);
+          throw new Error(`Upload failed for ${file.name}: ${uploadResponse.status} ${errorText}`);
         }
         
-        const { uploadURL } = await uploadResponse.json();
+        const responseData = await uploadResponse.json();
+        console.log('✅ Upload response data:', responseData);
+        
+        const { uploadURL } = responseData;
         
         // Urč typ súboru
         const fileType = file.type.startsWith('video/') ? 'video' : 'image';
@@ -228,7 +252,7 @@ export default function MessagesPage() {
           id: Math.random().toString(36).substr(2, 9),
           file,
           uploadURL,
-          type: fileType as const,
+          type: fileType as 'image' | 'video',
           preview
         };
         
