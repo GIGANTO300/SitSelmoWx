@@ -8,6 +8,7 @@ import NotFound from "@/pages/not-found";
 import Landing from "@/pages/landing";
 import Home from "@/pages/home";
 import Products from "@/pages/products";
+import ProductEdit from "@/pages/product-edit";
 import Orders from "@/pages/orders";
 import Customers from "@/pages/customers";
 import LiveStreams from "@/pages/live-streams";
@@ -31,6 +32,7 @@ function Router() {
         <>
           <Route path="/" component={Home} />
           <Route path="/products" component={Products} />
+          <Route path="/products/:id/edit" component={ProductEdit} />
           <Route path="/categories" component={Categories} />
           <Route path="/attributes" component={Attributes} />
           <Route path="/orders" component={Orders} />
