@@ -696,16 +696,29 @@ export class DatabaseStorage implements IStorage {
     // 5. Spojím oba zoznamy a deduplikujem podľa messageId/mid
     const allMessages = [...nodeMessages, ...phpMessages];
     
-    // Deduplikácia - ak má správa rovnaký messageId, zobraz len novšiu verziu
+    // Deduplikácia - použijem content + customer + platform ako klúč pre duplikáty
     const messageMap = new Map<string, Message>();
     
     for (const message of allMessages) {
-      const key = message.messageId || message.id;
-      const existing = messageMap.get(key);
+      // Pre podobné správy použijem content-based deduplikáciu
+      const contentKey = `${message.customerId}_${message.content.trim()}_${message.isFromCustomer}`;
+      const timeKey = message.messageId || message.id;
       
-      if (!existing || message.createdAt > existing.createdAt) {
-        messageMap.set(key, message);
+      // Preferujem messageId, ale ak je obsah rovnaký a čas blízky (5 minút), považujem za duplikát
+      const existing = messageMap.get(contentKey);
+      if (existing && message.content.trim() === existing.content.trim()) {
+        const timeDiff = Math.abs(message.createdAt.getTime() - existing.createdAt.getTime());
+        if (timeDiff < 5 * 60 * 1000) { // 5 minút
+          // Nechaj novšiu verziu
+          if (message.createdAt > existing.createdAt) {
+            messageMap.set(contentKey, message);
+          }
+          continue;
+        }
       }
+      
+      // Ak nie je duplikát podľa obsahu, pridaj
+      messageMap.set(timeKey, message);
     }
     
     // 6. Zoradím chronologicky (najnovšie prvé) a obmedzím počet
@@ -742,7 +755,8 @@ export class DatabaseStorage implements IStorage {
       platform: 'messenger' as const,
       isFromCustomer: false,
       isRead: true,
-      conversationId: `messenger_${customer.psid}`
+      conversationId: `messenger_${customer.psid}`,
+      messageId: crypto.randomUUID() // Generuj jedinečný messageId pre deduplikáciu
     };
 
     const [message] = await db.insert(messages).values(messageData).returning();
