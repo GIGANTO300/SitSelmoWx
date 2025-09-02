@@ -113,6 +113,17 @@ export default function TestUpload() {
       console.log('📤 FormData details:', formData);
       console.log('📤 FormData entries:', Array.from(formData.entries()));
       
+      // Najprv otestujeme server connectivity
+      console.log('🔔 Testing server ping...');
+      try {
+        const pingResponse = await fetch('/api/test-ping');
+        const pingData = await pingResponse.json();
+        console.log('🔔 Server ping successful:', pingData);
+      } catch (pingError) {
+        console.error('🔔 Server ping failed:', pingError);
+        throw new Error('Server is not reachable');
+      }
+
       // Najprv skúsime test endpoint bez auth
       console.log('📤 Testing auth-free endpoint first...');
       try {

@@ -944,6 +944,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Simple ping test
+  app.get('/api/test-ping', (req, res) => {
+    console.log('🔔 PING TEST ENDPOINT CALLED!');
+    res.json({ message: 'Server is working!', timestamp: new Date().toISOString() });
+  });
+
   // Test endpoint (no auth)
   app.post('/api/test-upload', upload.single('file'), async (req, res) => {
     console.log('🧪 TEST UPLOAD ENDPOINT CALLED!');
