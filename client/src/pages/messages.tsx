@@ -16,6 +16,7 @@ import { Separator } from "@/components/ui/separator";
 import type { Message, Customer } from "@shared/schema";
 import { MessageCircle, Send, Facebook, Instagram, Paperclip, Image, CheckCheck, Check, Clock, Phone, VideoIcon, MoreVertical, Search, Smile } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { ObjectUploader } from "@/components/ObjectUploader";
 
 export default function MessagesPage() {
   const { toast } = useToast();
@@ -37,7 +38,7 @@ export default function MessagesPage() {
     queryKey: ["/api/conversations"],
     refetchInterval: 8000, // Auto-refresh every 8 seconds (optimized)
     staleTime: 3000, // Cache for 3 seconds to reduce duplicates
-    cacheTime: 10000, // Cache for 10 seconds
+    gcTime: 10000, // Cache for 10 seconds (gcTime replaces cacheTime in v5)
   });
 
   // Fetch messages for selected conversation
@@ -46,7 +47,7 @@ export default function MessagesPage() {
     enabled: !!selectedCustomerId,
     refetchInterval: 8000, // Refresh every 8 seconds (optimized)
     staleTime: 4000, // Cache for 4 seconds to reduce duplicates
-    cacheTime: 15000, // Cache for 15 seconds
+    gcTime: 15000, // Cache for 15 seconds (gcTime replaces cacheTime in v5)
   });
 
   // Fetch Facebook pages
@@ -120,7 +121,7 @@ export default function MessagesPage() {
     ? conversations.find((c: any) => c.customerId === selectedCustomerId)
     : null;
 
-  const customerMessages: Message[] = conversationMessages || [];
+  const customerMessages: any[] = conversationMessages || [];
 
   const handleSendMessage = () => {
     if (!selectedCustomerId || !newMessage.trim()) return;
@@ -409,12 +410,97 @@ export default function MessagesPage() {
                   <div className="p-4 border-t border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
                     <div className="flex items-end space-x-3">
                       <div className="flex space-x-2">
-                        <Button size="sm" variant="ghost" className="h-8 w-8 p-0">
+                        <ObjectUploader
+                          maxNumberOfFiles={1}
+                          maxFileSize={10485760}
+                          onGetUploadParameters={async () => {
+                            const response = await apiRequest('/api/upload/messenger', {
+                              method: 'POST'
+                            });
+                            return { method: 'PUT' as const, url: response.uploadURL };
+                          }}
+                          onComplete={async (result) => {
+                            if (result.successful.length > 0) {
+                              const uploadedFile = result.successful[0];
+                              const attachmentUrl = uploadedFile.uploadURL;
+                              
+                              try {
+                                await apiRequest(`/api/customers/${selectedCustomerId}/attachment`, {
+                                  method: 'POST',
+                                  body: {
+                                    attachmentUrl,
+                                    attachmentType: 'file',
+                                    platform: 'messenger'
+                                  }
+                                });
+                                
+                                // Refresh messages
+                                queryClient.invalidateQueries({ queryKey: ["/api/conversations", selectedCustomerId, "messages"] });
+                                
+                                toast({
+                                  title: "Súbor odoslaný",
+                                  description: "Príloha bola úspešne odoslaná zákazníkovi",
+                                });
+                              } catch (error) {
+                                console.error('Error sending attachment:', error);
+                                toast({
+                                  title: "Chyba",
+                                  description: "Nepodarilo sa odoslať prílohu",
+                                  variant: "destructive",
+                                });
+                              }
+                            }
+                          }}
+                          buttonClassName="h-8 w-8 p-0"
+                        >
                           <Paperclip className="h-4 w-4" />
-                        </Button>
-                        <Button size="sm" variant="ghost" className="h-8 w-8 p-0">
+                        </ObjectUploader>
+                        
+                        <ObjectUploader
+                          maxNumberOfFiles={1}
+                          maxFileSize={10485760}
+                          onGetUploadParameters={async () => {
+                            const response = await apiRequest('/api/upload/messenger', {
+                              method: 'POST'
+                            });
+                            return { method: 'PUT' as const, url: response.uploadURL };
+                          }}
+                          onComplete={async (result) => {
+                            if (result.successful.length > 0) {
+                              const uploadedFile = result.successful[0];
+                              const attachmentUrl = uploadedFile.uploadURL;
+                              
+                              try {
+                                await apiRequest(`/api/customers/${selectedCustomerId}/attachment`, {
+                                  method: 'POST',
+                                  body: {
+                                    attachmentUrl,
+                                    attachmentType: 'image',
+                                    platform: 'messenger'
+                                  }
+                                });
+                                
+                                // Refresh messages
+                                queryClient.invalidateQueries({ queryKey: ["/api/conversations", selectedCustomerId, "messages"] });
+                                
+                                toast({
+                                  title: "Obrázok odoslaný",
+                                  description: "Obrázok bol úspešne odoslaný zákazníkovi",
+                                });
+                              } catch (error) {
+                                console.error('Error sending image:', error);
+                                toast({
+                                  title: "Chyba",
+                                  description: "Nepodarilo sa odoslať obrázok",
+                                  variant: "destructive",
+                                });
+                              }
+                            }
+                          }}
+                          buttonClassName="h-8 w-8 p-0"
+                        >
                           <Image className="h-4 w-4" />
-                        </Button>
+                        </ObjectUploader>
                       </div>
                       <div className="flex-1 relative">
                         <Input

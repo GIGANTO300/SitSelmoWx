@@ -16,10 +16,36 @@ import { facebookAPI } from "./facebook-api";
 import { z } from "zod";
 import { setupAuth, isAuthenticated } from "./replitAuth";
 import { tenantContext, setUserRole, getTenantId } from "./tenant-middleware";
+import multer from 'multer';
+import { ObjectStorageService } from "./objectStorage";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware setup
   await setupAuth(app);
+  
+  // Multer setup for file uploads
+  const upload = multer({
+    storage: multer.memoryStorage(),
+    limits: {
+      fileSize: 10 * 1024 * 1024, // 10MB limit
+    },
+    fileFilter: (req, file, cb) => {
+      // Allow all common attachment types
+      const allowedTypes = [
+        'image/jpeg', 'image/png', 'image/gif', 'image/webp',
+        'video/mp4', 'video/mpeg', 'video/quicktime',
+        'audio/mpeg', 'audio/wav', 'audio/mp3',
+        'application/pdf', 'application/msword', 
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'text/plain', 'application/zip'
+      ];
+      if (allowedTypes.includes(file.mimetype)) {
+        cb(null, true);
+      } else {
+        cb(new Error('Unsupported file type'));
+      }
+    }
+  });
   
   // Super admin middleware - iba pre super_admin
   const requireSuperAdmin = (req: any, res: any, next: any) => {
@@ -220,6 +246,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(customer);
     } catch (error) {
       res.status(500).json({ message: "Failed to update customer" });
+    }
+  });
+
+  // Individual customer attachment sending
+  app.post("/api/customers/:id/attachment", isAuthenticated, tenantContext, async (req, res) => {
+    console.log('📎 ATTACHMENT ENDPOINT CALLED! ID:', req.params.id, 'Body:', req.body);
+    try {
+      // Super admin default tenant for customers section
+      const tenantId = req.tenantId || 'test-super-admin';
+      const { attachmentUrl, attachmentType, platform } = req.body;
+      
+      if (!attachmentUrl || !attachmentType) {
+        return res.status(400).json({ message: "attachmentUrl and attachmentType are required" });
+      }
+
+      const result = await storage.sendAttachmentToCustomer(req.params.id, attachmentUrl, attachmentType, tenantId);
+      
+      if (!result.success) {
+        return res.status(400).json({ message: result.error });
+      }
+
+      res.json({ message: "Attachment sent successfully" });
+    } catch (error) {
+      console.error('Error in attachment sending endpoint:', error);
+      res.status(500).json({ message: "Failed to send attachment", error: error instanceof Error ? error.message : 'Unknown error' });
     }
   });
 
@@ -878,6 +929,65 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error('Error fetching conversation history:', error);
       res.status(500).json({ message: 'Failed to fetch messages' });
+    }
+  });
+
+  // Upload endpoint for attachments
+  app.post('/api/objects/upload', isAuthenticated, tenantContext, async (req, res) => {
+    try {
+      const objectStorageService = new ObjectStorageService();
+      const uploadURL = await objectStorageService.getObjectEntityUploadURL();
+      res.json({ uploadURL });
+    } catch (error) {
+      console.error('Error getting upload URL:', error);
+      res.status(500).json({ error: 'Failed to get upload URL' });
+    }
+  });
+
+  // Send attachment endpoint
+  app.post('/api/conversations/:customerId/messages/attachment', isAuthenticated, tenantContext, upload.single('file'), async (req, res) => {
+    console.log('📎 ATTACHMENT ENDPOINT CALLED! CustomerID:', req.params.customerId);
+    try {
+      const { customerId } = req.params;
+      const { attachmentType } = req.body;
+      const tenantId = req.tenantId || 'test-super-admin';
+
+      if (!req.file) {
+        return res.status(400).json({ message: 'No file uploaded' });
+      }
+
+      // Get customer with psid
+      const customer = await storage.getCustomer(customerId, tenantId);
+      if (!customer) {
+        return res.status(404).json({ message: 'Customer not found' });
+      }
+
+      // Upload file to object storage
+      const objectStorageService = new ObjectStorageService();
+      const attachmentUrl = await objectStorageService.uploadFileForMessenger(
+        req.file.buffer,
+        req.file.originalname,
+        req.file.mimetype
+      );
+
+      // Determine attachment type
+      let fbAttachmentType: 'image' | 'file' | 'video' | 'audio' = 'file';
+      if (req.file.mimetype.startsWith('image/')) fbAttachmentType = 'image';
+      else if (req.file.mimetype.startsWith('video/')) fbAttachmentType = 'video';
+      else if (req.file.mimetype.startsWith('audio/')) fbAttachmentType = 'audio';
+
+      // Send via Facebook Messenger
+      const result = await storage.sendAttachmentToCustomer(
+        customerId,
+        attachmentUrl,
+        fbAttachmentType,
+        tenantId
+      );
+
+      res.json({ success: true, attachmentUrl, result });
+    } catch (error) {
+      console.error('Error sending attachment:', error);
+      res.status(500).json({ message: 'Failed to send attachment' });
     }
   });
 

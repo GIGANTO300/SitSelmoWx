@@ -137,6 +137,7 @@ export interface IStorage {
   // Bulk Messaging & Campaigns (tenant-isolated)
   sendBulkMessage(tenantId: string, message: string, platforms: string[], targetTags?: string[]): Promise<{ success: boolean; sentCount: number; errors: string[] }>;
   sendMessageToCustomer(customerId: string, message: string, platform: string, tenantId: string): Promise<{ success: boolean; error?: string }>;
+  sendAttachmentToCustomer(customerId: string, attachmentUrl: string, attachmentType: 'image' | 'file' | 'video' | 'audio', tenantId: string): Promise<{ success: boolean; error?: string }>;
 
   // Facebook API Global Settings (super admin only)
   getFacebookApiSettings(): Promise<FacebookApiSettings | undefined>;
@@ -1054,6 +1055,71 @@ export class DatabaseStorage implements IStorage {
       return { success: true };
     } catch (error) {
       return { success: false, error: `Failed to send message: ${error}` };
+    }
+  }
+
+  async sendAttachmentToCustomer(customerId: string, attachmentUrl: string, attachmentType: 'image' | 'file' | 'video' | 'audio', tenantId: string): Promise<{ success: boolean; error?: string }> {
+    try {
+      const customer = await this.getCustomer(customerId, tenantId);
+      if (!customer) {
+        return { success: false, error: "Customer not found" };
+      }
+
+      if (!customer.allowsMessaging) {
+        return { success: false, error: "Customer does not allow messaging" };
+      }
+
+      if (!customer.psid) {
+        return { success: false, error: "Customer has no PSID for messenger" };
+      }
+      
+      // Get page settings to find page ID and token
+      const pageSettings = await this.getFacebookPages(tenantId);
+      const defaultPage = pageSettings.find(p => p.pageId === '103642906029873');
+      
+      if (!defaultPage?.accessToken) {
+        return { success: false, error: "Facebook page not configured" };
+      }
+      
+      // Import and use Facebook API
+      const { facebookAPI } = await import('./facebook-api');
+      
+      try {
+        const result = await facebookAPI.sendMessageWithAttachment(
+          customer.psid, 
+          attachmentUrl,
+          attachmentType,
+          defaultPage.pageId, 
+          tenantId
+        );
+        
+        console.log(`📎 Facebook attachment sent to ${customer.name}: ${attachmentType} - ${attachmentUrl}`, result);
+        
+        // Create a message record for the attachment
+        await this.createMessage({
+          tenantId: tenantId,
+          customerId: customerId,
+          messageId: crypto.randomUUID(),
+          conversationId: `messenger_${customerId}`,
+          content: `[${attachmentType.toUpperCase()} ATTACHMENT] ${attachmentUrl}`,
+          platform: 'messenger',
+          isFromCustomer: false,
+          isRead: true // Outgoing messages are considered "read"
+        });
+        
+      } catch (apiError: any) {
+        console.error('Facebook API attachment send error:', apiError);
+        return { success: false, error: `Facebook API error: ${apiError.message}` };
+      }
+      
+      // Update customer's last contact date
+      await this.updateCustomer(customerId, {
+        lastContactDate: new Date()
+      }, tenantId);
+
+      return { success: true };
+    } catch (error) {
+      return { success: false, error: `Failed to send attachment: ${error}` };
     }
   }
 

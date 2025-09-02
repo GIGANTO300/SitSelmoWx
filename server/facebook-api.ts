@@ -23,6 +23,7 @@ export interface FacebookGraphAPI {
   
   // Messages
   sendMessage(recipientId: string, message: string, pageId: string): Promise<{ message_id: string }>;
+  sendMessageWithAttachment(recipientId: string, attachmentUrl: string, attachmentType: 'image' | 'file' | 'video' | 'audio', pageId: string): Promise<{ message_id: string }>;
   getConversations(pageId: string): Promise<FacebookConversation[]>;
   getMessages(conversationId: string): Promise<FacebookMessage[]>;
   
@@ -83,6 +84,20 @@ export interface FacebookMessage {
     data: Array<{
       name: string;
       id: string;
+    }>
+  };
+  attachments?: {
+    data: Array<{
+      id: string;
+      mime_type: string;
+      name: string;
+      size: number;
+      file_url?: string;
+      image_data?: {
+        url: string;
+        width: number;
+        height: number;
+      };
     }>
   };
 }
@@ -370,6 +385,90 @@ export class FacebookGraphClient implements FacebookGraphAPI {
       console.error('Recipient PSID:', recipientId);
       console.error('Page ID:', pageId);
       console.error('Message:', message);
+      throw new Error(`Facebook API error: ${error.error?.message || 'Unknown error'}`);
+    }
+
+    return await response.json();
+  }
+
+  // Send message with attachment
+  async sendMessageWithAttachment(recipientId: string, attachmentUrl: string, attachmentType: 'image' | 'file' | 'video' | 'audio', pageId: string, tenantId: string = 'test-super-admin'): Promise<{ message_id: string }> {
+    const accessToken = await this.getPageAccessToken(pageId, tenantId);
+    
+    console.log('🔍 Loading Facebook API settings for attachment...');
+    const apiSettings = await storage.getFacebookApiSettings();
+    
+    const requestUrl = `https://graph.facebook.com/v19.0/${pageId}/messages`;
+    
+    const formData = new URLSearchParams();
+    formData.append('recipient', JSON.stringify({ id: recipientId }));
+    formData.append('messaging_type', 'RESPONSE');
+    
+    // Build attachment payload based on type
+    let attachmentPayload;
+    if (attachmentType === 'image') {
+      attachmentPayload = {
+        type: 'image',
+        payload: {
+          url: attachmentUrl,
+          is_reusable: true
+        }
+      };
+    } else if (attachmentType === 'video') {
+      attachmentPayload = {
+        type: 'video',
+        payload: {
+          url: attachmentUrl,
+          is_reusable: true
+        }
+      };
+    } else if (attachmentType === 'audio') {
+      attachmentPayload = {
+        type: 'audio',
+        payload: {
+          url: attachmentUrl,
+          is_reusable: true
+        }
+      };
+    } else {
+      // file/document
+      attachmentPayload = {
+        type: 'file',
+        payload: {
+          url: attachmentUrl,
+          is_reusable: true
+        }
+      };
+    }
+    
+    formData.append('message', JSON.stringify({ 
+      attachment: attachmentPayload 
+    }));
+    formData.append('access_token', accessToken);
+    
+    // Compute appsecret_proof for security
+    if (apiSettings?.appSecret) {
+      const crypto = await import('crypto');
+      const appsecretProof = crypto.createHmac('sha256', apiSettings.appSecret).update(accessToken).digest('hex');
+      formData.append('appsecret_proof', appsecretProof);
+      console.log('🔐 Using computed appsecret_proof for attachment upload');
+    }
+
+    const response = await fetch(requestUrl, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
+      body: formData,
+    });
+
+    if (!response.ok) {
+      const error = await response.json();
+      console.error('🚨 Facebook Attachment Send API Error:');
+      console.error('Response Status:', response.status, response.statusText);
+      console.error('Error Details:', JSON.stringify(error, null, 2));
+      console.error('Attachment URL:', attachmentUrl);
+      console.error('Attachment Type:', attachmentType);
       throw new Error(`Facebook API error: ${error.error?.message || 'Unknown error'}`);
     }
 
