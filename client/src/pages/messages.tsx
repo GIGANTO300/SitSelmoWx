@@ -147,13 +147,10 @@ export default function MessagesPage() {
       const { uploadURL } = await uploadResponse.json();
       
       // Odošli attachment cez Messenger API
-      await apiRequest(`/api/customers/${selectedCustomerId}/attachment`, {
-        method: 'POST',
-        body: {
-          attachmentUrl: uploadURL,
-          attachmentType: 'file',
-          platform: 'messenger'
-        }
+      await apiRequest('POST', `/api/customers/${selectedCustomerId}/attachment`, {
+        attachmentUrl: uploadURL,
+        attachmentType: 'file',
+        platform: 'messenger'
       });
       
       // Refresh správy
@@ -202,13 +199,10 @@ export default function MessagesPage() {
       const { uploadURL } = await uploadResponse.json();
       
       // Odošli obrázok cez Messenger API
-      await apiRequest(`/api/customers/${selectedCustomerId}/attachment`, {
-        method: 'POST',
-        body: {
-          attachmentUrl: uploadURL,
-          attachmentType: 'image',
-          platform: 'messenger'
-        }
+      await apiRequest('POST', `/api/customers/${selectedCustomerId}/attachment`, {
+        attachmentUrl: uploadURL,
+        attachmentType: 'image',
+        platform: 'messenger'
       });
       
       // Refresh správy
