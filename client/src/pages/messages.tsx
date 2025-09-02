@@ -53,9 +53,9 @@ export default function MessagesPage() {
   const { data: conversationMessages = [] } = useQuery<Message[]>({
     queryKey: ["/api/conversations", selectedCustomerId, "messages"],
     enabled: !!selectedCustomerId,
-    refetchInterval: 8000, // Refresh every 8 seconds (optimized)
-    staleTime: 4000, // Cache for 4 seconds to reduce duplicates
-    gcTime: 15000, // Cache for 15 seconds (gcTime replaces cacheTime in v5)
+    refetchInterval: 3000, // Refresh every 3 seconds for faster sync
+    staleTime: 1000, // Keep fresh for only 1 second
+    gcTime: 10000, // Cache for 10 seconds
   });
 
   // Fetch Facebook pages
@@ -97,9 +97,16 @@ export default function MessagesPage() {
       return response.json();
     },
     onSuccess: () => {
+      console.log('✅ Message sent successfully, invalidating cache for customer:', selectedCustomerId);
       setNewMessage("");
+      
+      // Invalidate both conversation list and specific messages
       queryClient.invalidateQueries({ queryKey: ["/api/conversations"] });
       queryClient.invalidateQueries({ queryKey: ["/api/conversations", selectedCustomerId, "messages"] });
+      
+      // Force refetch immediately
+      queryClient.refetchQueries({ queryKey: ["/api/conversations", selectedCustomerId, "messages"] });
+      
       toast({
         title: "Správa odoslaná",
         description: "Správa bola úspešne odoslaná zákazníkovi",
