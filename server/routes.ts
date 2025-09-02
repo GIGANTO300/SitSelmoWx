@@ -180,6 +180,135 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Product Categories (PrestaShop-inspired) - tenant-isolated
+  app.get("/api/categories", isAuthenticated, tenantContext, async (req, res) => {
+    try {
+      const tenantId = getTenantId(req);
+      const categories = await storage.getProductCategories(tenantId);
+      res.json(categories);
+    } catch (error) {
+      console.error('Error fetching categories:', error);
+      res.status(500).json({ message: "Failed to fetch categories" });
+    }
+  });
+
+  app.get("/api/categories/:id", isAuthenticated, tenantContext, async (req, res) => {
+    try {
+      const tenantId = getTenantId(req);
+      const category = await storage.getProductCategory(req.params.id, tenantId);
+      if (!category) {
+        return res.status(404).json({ message: "Category not found" });
+      }
+      res.json(category);
+    } catch (error) {
+      console.error('Error fetching category:', error);
+      res.status(500).json({ message: "Failed to fetch category" });
+    }
+  });
+
+  app.post("/api/categories", isAuthenticated, tenantContext, async (req, res) => {
+    try {
+      const tenantId = getTenantId(req);
+      const categoryData = { ...req.body, tenantId };
+      
+      // Set default position if not provided
+      if (!categoryData.position) {
+        categoryData.position = 0;
+      }
+      
+      const category = await storage.createProductCategory(categoryData);
+      res.status(201).json(category);
+    } catch (error) {
+      console.error('Error creating category:', error);
+      res.status(500).json({ message: "Failed to create category" });
+    }
+  });
+
+  app.put("/api/categories/:id", isAuthenticated, tenantContext, async (req, res) => {
+    try {
+      const tenantId = getTenantId(req);
+      const updateData = req.body;
+      const category = await storage.updateProductCategory(req.params.id, updateData, tenantId);
+      if (!category) {
+        return res.status(404).json({ message: "Category not found" });
+      }
+      res.json(category);
+    } catch (error) {
+      console.error('Error updating category:', error);
+      res.status(500).json({ message: "Failed to update category" });
+    }
+  });
+
+  app.delete("/api/categories/:id", isAuthenticated, tenantContext, async (req, res) => {
+    try {
+      const tenantId = getTenantId(req);
+      const deleted = await storage.deleteProductCategory(req.params.id, tenantId);
+      if (!deleted) {
+        return res.status(404).json({ message: "Category not found" });
+      }
+      res.json({ message: "Category deleted successfully" });
+    } catch (error) {
+      console.error('Error deleting category:', error);
+      res.status(500).json({ message: "Failed to delete category" });
+    }
+  });
+
+  // Attribute Groups (PrestaShop-inspired) - tenant-isolated
+  app.get("/api/attribute-groups", isAuthenticated, tenantContext, async (req, res) => {
+    try {
+      const tenantId = getTenantId(req);
+      const groups = await storage.getAttributeGroups(tenantId);
+      res.json(groups);
+    } catch (error) {
+      console.error('Error fetching attribute groups:', error);
+      res.status(500).json({ message: "Failed to fetch attribute groups" });
+    }
+  });
+
+  app.post("/api/attribute-groups", isAuthenticated, tenantContext, async (req, res) => {
+    try {
+      const tenantId = getTenantId(req);
+      const groupData = { ...req.body, tenantId };
+      const group = await storage.createAttributeGroup(groupData);
+      res.status(201).json(group);
+    } catch (error) {
+      console.error('Error creating attribute group:', error);
+      res.status(500).json({ message: "Failed to create attribute group" });
+    }
+  });
+
+  // Attributes (PrestaShop-inspired) - tenant-isolated  
+  app.get("/api/attributes", isAuthenticated, tenantContext, async (req, res) => {
+    try {
+      const tenantId = getTenantId(req);
+      const { groupId } = req.query;
+      
+      let attributes;
+      if (groupId) {
+        attributes = await storage.getAttributesByGroup(groupId as string, tenantId);
+      } else {
+        attributes = await storage.getAttributes(tenantId);
+      }
+      
+      res.json(attributes);
+    } catch (error) {
+      console.error('Error fetching attributes:', error);
+      res.status(500).json({ message: "Failed to fetch attributes" });
+    }
+  });
+
+  app.post("/api/attributes", isAuthenticated, tenantContext, async (req, res) => {
+    try {
+      const tenantId = getTenantId(req);
+      const attributeData = { ...req.body, tenantId };
+      const attribute = await storage.createAttribute(attributeData);
+      res.status(201).json(attribute);
+    } catch (error) {
+      console.error('Error creating attribute:', error);
+      res.status(500).json({ message: "Failed to create attribute" });
+    }
+  });
+
   // Customers
   app.get("/api/customers", isAuthenticated, setUserRole, async (req: any, res) => {
     try {

@@ -161,7 +161,7 @@ export const productCategories = pgTable("product_categories", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
   
-  parentId: varchar("parent_id").references(() => productCategories.id), // Self-referencing for hierarchy
+  parentId: varchar("parent_id"), // Self-referencing for hierarchy
   
   // Category info
   name: text("name").notNull(),

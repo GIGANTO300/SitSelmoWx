@@ -11,7 +11,9 @@ import {
   type FacebookPost, type InsertFacebookPost,
   type FacebookPageSettings, type InsertFacebookPageSettings,
   type FacebookApiSettings, type InsertFacebookApiSettings,
-  users, tenants, subscriptions, products, customers, orders, liveStreams, socialComments, messages, facebookPosts, facebookPageSettings, facebookApiSettings
+  users, tenants, subscriptions, products, customers, orders, liveStreams, socialComments, messages, facebookPosts, facebookPageSettings, facebookApiSettings,
+  // PrestaShop-inspired e-commerce tables
+  productCategories, attributeGroups, attributes, productCombinations, productImages, productFeatures, featureValues
 } from "@shared/schema";
 import {
   facebookWebhookEvents,
@@ -116,6 +118,47 @@ export interface IStorage {
   createFacebookPage(page: InsertFacebookPageSettings): Promise<FacebookPageSettings>;
   updateFacebookPage(id: string, page: Partial<FacebookPageSettings>, tenantId: string): Promise<FacebookPageSettings | undefined>;
   deleteFacebookPage(id: string, tenantId: string): Promise<boolean>;
+
+  // Product Categories (tenant-isolated)
+  getProductCategories(tenantId: string): Promise<any[]>;
+  getProductCategory(id: string, tenantId: string): Promise<any | undefined>;
+  createProductCategory(category: any): Promise<any>;
+  updateProductCategory(id: string, category: any, tenantId: string): Promise<any | undefined>;
+  deleteProductCategory(id: string, tenantId: string): Promise<boolean>;
+
+  // Attribute Groups (tenant-isolated)
+  getAttributeGroups(tenantId: string): Promise<any[]>;
+  getAttributeGroup(id: string, tenantId: string): Promise<any | undefined>;
+  createAttributeGroup(group: any): Promise<any>;
+  updateAttributeGroup(id: string, group: any, tenantId: string): Promise<any | undefined>;
+  deleteAttributeGroup(id: string, tenantId: string): Promise<boolean>;
+
+  // Attributes (tenant-isolated)
+  getAttributes(tenantId: string): Promise<any[]>;
+  getAttributesByGroup(groupId: string, tenantId: string): Promise<any[]>;
+  createAttribute(attribute: any): Promise<any>;
+  updateAttribute(id: string, attribute: any, tenantId: string): Promise<any | undefined>;
+  deleteAttribute(id: string, tenantId: string): Promise<boolean>;
+
+  // Product Combinations (tenant-isolated)
+  getProductCombinations(tenantId: string): Promise<any[]>;
+  getCombinationsByProduct(productId: string, tenantId: string): Promise<any[]>;
+  createProductCombination(combination: any): Promise<any>;
+  updateProductCombination(id: string, combination: any, tenantId: string): Promise<any | undefined>;
+  deleteProductCombination(id: string, tenantId: string): Promise<boolean>;
+
+  // Product Images (tenant-isolated)
+  getProductImages(tenantId: string): Promise<any[]>;
+  getImagesByProduct(productId: string, tenantId: string): Promise<any[]>;
+  createProductImage(image: any): Promise<any>;
+  updateProductImage(id: string, image: any, tenantId: string): Promise<any | undefined>;
+  deleteProductImage(id: string, tenantId: string): Promise<boolean>;
+
+  // Product Features (tenant-isolated)
+  getProductFeatures(tenantId: string): Promise<any[]>;
+  getFeatureValues(featureId: string, tenantId: string): Promise<any[]>;
+  createProductFeature(feature: any): Promise<any>;
+  createFeatureValue(value: any): Promise<any>;
 
   // Super Admin Analytics (cross-tenant aggregated data)
   getAggregatedAnalytics(): Promise<{
@@ -1279,6 +1322,252 @@ export class DatabaseStorage implements IStorage {
     // This will be called to sync conversations from Facebook API
     // Implementation will fetch conversations using Facebook API and store them
     console.log(`Syncing conversations for tenant ${tenantId}, page ${pageId}`);
+  }
+
+  // Product Categories (tenant-isolated) - PrestaShop-inspired
+  async getProductCategories(tenantId: string): Promise<any[]> {
+    return await db
+      .select()
+      .from(productCategories)
+      .where(eq(productCategories.tenantId, tenantId))
+      .orderBy(productCategories.position, productCategories.name);
+  }
+
+  async getProductCategory(id: string, tenantId: string): Promise<any | undefined> {
+    const [category] = await db
+      .select()
+      .from(productCategories)
+      .where(and(eq(productCategories.id, id), eq(productCategories.tenantId, tenantId)));
+    return category;
+  }
+
+  async createProductCategory(categoryData: any): Promise<any> {
+    const [category] = await db
+      .insert(productCategories)
+      .values({
+        ...categoryData,
+        dateAdd: new Date(),
+        dateUpd: new Date(),
+      })
+      .returning();
+    return category;
+  }
+
+  async updateProductCategory(id: string, categoryUpdate: any, tenantId: string): Promise<any | undefined> {
+    const [category] = await db
+      .update(productCategories)
+      .set({ ...categoryUpdate, dateUpd: new Date() })
+      .where(and(eq(productCategories.id, id), eq(productCategories.tenantId, tenantId)))
+      .returning();
+    return category;
+  }
+
+  async deleteProductCategory(id: string, tenantId: string): Promise<boolean> {
+    const result = await db
+      .delete(productCategories)
+      .where(and(eq(productCategories.id, id), eq(productCategories.tenantId, tenantId)));
+    return (result.rowCount ?? 0) > 0;
+  }
+
+  // Attribute Groups (tenant-isolated) - PrestaShop-inspired
+  async getAttributeGroups(tenantId: string): Promise<any[]> {
+    return await db
+      .select()
+      .from(attributeGroups)
+      .where(eq(attributeGroups.tenantId, tenantId))
+      .orderBy(attributeGroups.position, attributeGroups.name);
+  }
+
+  async getAttributeGroup(id: string, tenantId: string): Promise<any | undefined> {
+    const [group] = await db
+      .select()
+      .from(attributeGroups)
+      .where(and(eq(attributeGroups.id, id), eq(attributeGroups.tenantId, tenantId)));
+    return group;
+  }
+
+  async createAttributeGroup(groupData: any): Promise<any> {
+    const [group] = await db
+      .insert(attributeGroups)
+      .values(groupData)
+      .returning();
+    return group;
+  }
+
+  async updateAttributeGroup(id: string, groupUpdate: any, tenantId: string): Promise<any | undefined> {
+    const [group] = await db
+      .update(attributeGroups)
+      .set(groupUpdate)
+      .where(and(eq(attributeGroups.id, id), eq(attributeGroups.tenantId, tenantId)))
+      .returning();
+    return group;
+  }
+
+  async deleteAttributeGroup(id: string, tenantId: string): Promise<boolean> {
+    const result = await db
+      .delete(attributeGroups)
+      .where(and(eq(attributeGroups.id, id), eq(attributeGroups.tenantId, tenantId)));
+    return (result.rowCount ?? 0) > 0;
+  }
+
+  // Attributes (tenant-isolated) - PrestaShop-inspired
+  async getAttributes(tenantId: string): Promise<any[]> {
+    return await db
+      .select()
+      .from(attributes)
+      .where(eq(attributes.tenantId, tenantId))
+      .orderBy(attributes.position, attributes.name);
+  }
+
+  async getAttributesByGroup(groupId: string, tenantId: string): Promise<any[]> {
+    return await db
+      .select()
+      .from(attributes)
+      .where(and(eq(attributes.attributeGroupId, groupId), eq(attributes.tenantId, tenantId)))
+      .orderBy(attributes.position, attributes.name);
+  }
+
+  async createAttribute(attributeData: any): Promise<any> {
+    const [attribute] = await db
+      .insert(attributes)
+      .values(attributeData)
+      .returning();
+    return attribute;
+  }
+
+  async updateAttribute(id: string, attributeUpdate: any, tenantId: string): Promise<any | undefined> {
+    const [attribute] = await db
+      .update(attributes)
+      .set(attributeUpdate)
+      .where(and(eq(attributes.id, id), eq(attributes.tenantId, tenantId)))
+      .returning();
+    return attribute;
+  }
+
+  async deleteAttribute(id: string, tenantId: string): Promise<boolean> {
+    const result = await db
+      .delete(attributes)
+      .where(and(eq(attributes.id, id), eq(attributes.tenantId, tenantId)));
+    return (result.rowCount ?? 0) > 0;
+  }
+
+  // Product Combinations (tenant-isolated) - PrestaShop-inspired
+  async getProductCombinations(tenantId: string): Promise<any[]> {
+    return await db
+      .select()
+      .from(productCombinations)
+      .where(eq(productCombinations.tenantId, tenantId))
+      .orderBy(productCombinations.dateAdd);
+  }
+
+  async getCombinationsByProduct(productId: string, tenantId: string): Promise<any[]> {
+    return await db
+      .select()
+      .from(productCombinations)
+      .where(and(eq(productCombinations.productId, productId), eq(productCombinations.tenantId, tenantId)))
+      .orderBy(productCombinations.defaultOn, productCombinations.dateAdd);
+  }
+
+  async createProductCombination(combinationData: any): Promise<any> {
+    const [combination] = await db
+      .insert(productCombinations)
+      .values({
+        ...combinationData,
+        dateAdd: new Date(),
+        dateUpd: new Date(),
+      })
+      .returning();
+    return combination;
+  }
+
+  async updateProductCombination(id: string, combinationUpdate: any, tenantId: string): Promise<any | undefined> {
+    const [combination] = await db
+      .update(productCombinations)
+      .set({ ...combinationUpdate, dateUpd: new Date() })
+      .where(and(eq(productCombinations.id, id), eq(productCombinations.tenantId, tenantId)))
+      .returning();
+    return combination;
+  }
+
+  async deleteProductCombination(id: string, tenantId: string): Promise<boolean> {
+    const result = await db
+      .delete(productCombinations)
+      .where(and(eq(productCombinations.id, id), eq(productCombinations.tenantId, tenantId)));
+    return (result.rowCount ?? 0) > 0;
+  }
+
+  // Product Images (tenant-isolated) - PrestaShop-inspired
+  async getProductImages(tenantId: string): Promise<any[]> {
+    return await db
+      .select()
+      .from(productImages)
+      .where(eq(productImages.tenantId, tenantId))
+      .orderBy(productImages.position);
+  }
+
+  async getImagesByProduct(productId: string, tenantId: string): Promise<any[]> {
+    return await db
+      .select()
+      .from(productImages)
+      .where(and(eq(productImages.productId, productId), eq(productImages.tenantId, tenantId)))
+      .orderBy(productImages.position);
+  }
+
+  async createProductImage(imageData: any): Promise<any> {
+    const [image] = await db
+      .insert(productImages)
+      .values(imageData)
+      .returning();
+    return image;
+  }
+
+  async updateProductImage(id: string, imageUpdate: any, tenantId: string): Promise<any | undefined> {
+    const [image] = await db
+      .update(productImages)
+      .set(imageUpdate)
+      .where(and(eq(productImages.id, id), eq(productImages.tenantId, tenantId)))
+      .returning();
+    return image;
+  }
+
+  async deleteProductImage(id: string, tenantId: string): Promise<boolean> {
+    const result = await db
+      .delete(productImages)
+      .where(and(eq(productImages.id, id), eq(productImages.tenantId, tenantId)));
+    return (result.rowCount ?? 0) > 0;
+  }
+
+  // Product Features (tenant-isolated) - PrestaShop-inspired
+  async getProductFeatures(tenantId: string): Promise<any[]> {
+    return await db
+      .select()
+      .from(productFeatures)
+      .where(eq(productFeatures.tenantId, tenantId))
+      .orderBy(productFeatures.position, productFeatures.name);
+  }
+
+  async getFeatureValues(featureId: string, tenantId: string): Promise<any[]> {
+    return await db
+      .select()
+      .from(featureValues)
+      .where(and(eq(featureValues.featureId, featureId), eq(featureValues.tenantId, tenantId)))
+      .orderBy(featureValues.position, featureValues.value);
+  }
+
+  async createProductFeature(featureData: any): Promise<any> {
+    const [feature] = await db
+      .insert(productFeatures)
+      .values(featureData)
+      .returning();
+    return feature;
+  }
+
+  async createFeatureValue(valueData: any): Promise<any> {
+    const [value] = await db
+      .insert(featureValues)
+      .values(valueData)
+      .returning();
+    return value;
   }
 
   // PHP Compatible Webhook Methods (presne ako v PHP systéme)

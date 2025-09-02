@@ -17,6 +17,7 @@ import Settings from "@/pages/settings";
 import FacebookApiSettings from "@/pages/facebook-api-settings";
 import AdminTenants from "@/pages/admin-tenants";
 import AdminTenantDetail from "@/pages/admin-tenant-detail";
+import Categories from "@/pages/categories";
 
 function Router() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -29,6 +30,7 @@ function Router() {
         <>
           <Route path="/" component={Home} />
           <Route path="/products" component={Products} />
+          <Route path="/categories" component={Categories} />
           <Route path="/orders" component={Orders} />
           <Route path="/customers" component={Customers} />
           <Route path="/live-streams" component={LiveStreams} />
