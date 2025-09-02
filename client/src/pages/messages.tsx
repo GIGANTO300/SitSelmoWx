@@ -25,6 +25,13 @@ export default function MessagesPage() {
   const [messageType, setMessageType] = useState<'text' | 'image' | 'template'>('text');
   const [showAttachments, setShowAttachments] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
+  const [pendingAttachments, setPendingAttachments] = useState<Array<{
+    id: string;
+    file: File;
+    uploadURL?: string;
+    type: 'image' | 'file';
+    preview?: string;
+  }>>([]);
 
   // Auto-scroll to bottom when new messages arrive
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -123,15 +130,15 @@ export default function MessagesPage() {
 
   const customerMessages: any[] = conversationMessages || [];
 
-  // Funkcia pre upload súborov cez Messenger API
+  // Funkcia pre pripravu súborov (iba upload, nepošle)
   const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    if (!file || !selectedCustomerId || isUploading) return;
+    if (!file || isUploading) return;
     
     setIsUploading(true);
     
     try {
-      // Nahraj súbor na server
+      // Nahraj súbor na server (ale ešte nepošli)
       const formData = new FormData();
       formData.append('file', file);
       
@@ -146,26 +153,26 @@ export default function MessagesPage() {
       
       const { uploadURL } = await uploadResponse.json();
       
-      // Odošli attachment cez Messenger API
-      await apiRequest('POST', `/api/customers/${selectedCustomerId}/attachment`, {
-        attachmentUrl: uploadURL,
-        attachmentType: 'file',
-        platform: 'messenger'
-      });
+      // Pridaj do pending attachments
+      const newAttachment = {
+        id: Math.random().toString(36).substr(2, 9),
+        file,
+        uploadURL,
+        type: 'file' as const
+      };
       
-      // Refresh správy
-      queryClient.invalidateQueries({ queryKey: ["/api/conversations", selectedCustomerId, "messages"] });
+      setPendingAttachments(prev => [...prev, newAttachment]);
       
       toast({
-        title: "✅ Súbor odoslaný",
-        description: `${file.name} bol úspešne odoslaný zákazníkovi`,
+        title: "✅ Súbor pripravený",
+        description: `${file.name} je pripravený na odoslanie`,
       });
       
     } catch (error) {
       console.error('Upload error:', error);
       toast({
-        title: "❌ Chyba pri odosielaní",
-        description: "Súbor sa nepodarilo nahrať a odoslať",
+        title: "❌ Chyba pri nahrávaní",
+        description: "Súbor sa nepodarilo nahrať",
         variant: "destructive",
       });
     } finally {
@@ -175,15 +182,15 @@ export default function MessagesPage() {
     }
   };
 
-  // Funkcia pre upload obrázkov cez Messenger API  
+  // Funkcia pre pripravu obrázkov (iba upload, nepošle)
   const handleImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    if (!file || !selectedCustomerId || isUploading) return;
+    if (!file || isUploading) return;
     
     setIsUploading(true);
     
     try {
-      // Nahraj obrázok na server
+      // Nahraj obrázok na server (ale ešte nepošli)
       const formData = new FormData();
       formData.append('file', file);
       
@@ -198,26 +205,30 @@ export default function MessagesPage() {
       
       const { uploadURL } = await uploadResponse.json();
       
-      // Odošli obrázok cez Messenger API
-      await apiRequest('POST', `/api/customers/${selectedCustomerId}/attachment`, {
-        attachmentUrl: uploadURL,
-        attachmentType: 'image',
-        platform: 'messenger'
-      });
+      // Vytvor preview pre obrázok
+      const preview = URL.createObjectURL(file);
       
-      // Refresh správy
-      queryClient.invalidateQueries({ queryKey: ["/api/conversations", selectedCustomerId, "messages"] });
+      // Pridaj do pending attachments
+      const newAttachment = {
+        id: Math.random().toString(36).substr(2, 9),
+        file,
+        uploadURL,
+        type: 'image' as const,
+        preview
+      };
+      
+      setPendingAttachments(prev => [...prev, newAttachment]);
       
       toast({
-        title: "✅ Obrázok odoslaný",
-        description: `${file.name} bol úspešne odoslaný zákazníkovi`,
+        title: "✅ Obrázok pripravený",
+        description: `${file.name} je pripravený na odoslanie`,
       });
       
     } catch (error) {
       console.error('Upload error:', error);
       toast({
-        title: "❌ Chyba pri odosielaní",
-        description: "Obrázok sa nepodarilo nahrať a odoslať",
+        title: "❌ Chyba pri nahrávaní",
+        description: "Obrázok sa nepodarilo nahrať",
         variant: "destructive",
       });
     } finally {
@@ -227,8 +238,8 @@ export default function MessagesPage() {
     }
   };
 
-  const handleSendMessage = () => {
-    if (!selectedCustomerId || !newMessage.trim()) return;
+  const handleSendMessage = async () => {
+    if (!selectedCustomerId || (!newMessage.trim() && pendingAttachments.length === 0)) return;
     if (!selectedPage) {
       toast({
         title: "Chyba",
@@ -238,12 +249,49 @@ export default function MessagesPage() {
       return;
     }
     
-    sendMessageMutation.mutate({
-      customerId: selectedCustomerId,
-      content: newMessage.trim(),
-      platform: selectedPage.includes('instagram') ? 'instagram' : 'facebook',
-      pageId: selectedPage,
-      messageType,
+    try {
+      // Ak máme attachments, pošli ich najprv
+      for (const attachment of pendingAttachments) {
+        await apiRequest('POST', `/api/customers/${selectedCustomerId}/attachment`, {
+          attachmentUrl: attachment.uploadURL,
+          attachmentType: attachment.type,
+          platform: 'messenger'
+        });
+      }
+      
+      // Ak máme textovú správu, pošli ju
+      if (newMessage.trim()) {
+        sendMessageMutation.mutate({
+          customerId: selectedCustomerId,
+          content: newMessage.trim(),
+          platform: selectedPage.includes('instagram') ? 'instagram' : 'facebook',
+          pageId: selectedPage,
+          messageType,
+        });
+      }
+      
+      // Vyčisti pending attachments a správu
+      setPendingAttachments([]);
+      setNewMessage('');
+      
+      // Refresh správy
+      queryClient.invalidateQueries({ queryKey: ["/api/conversations", selectedCustomerId, "messages"] });
+      
+    } catch (error) {
+      console.error('Error sending message with attachments:', error);
+      toast({
+        title: "❌ Chyba pri odosielaní",
+        description: "Správa sa nepodarila odoslať",
+        variant: "destructive",
+      });
+    }
+  };
+  
+  // Funkcia pre odstránenie attachment-u
+  const removeAttachment = (attachmentId: string) => {
+    setPendingAttachments(prev => {
+      const updated = prev.filter(att => att.id !== attachmentId);
+      return updated;
     });
   };
 
@@ -257,6 +305,11 @@ export default function MessagesPage() {
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [conversationMessages]);
+  
+  // Clear pending attachments when switching conversations
+  useEffect(() => {
+    setPendingAttachments([]);
+  }, [selectedCustomerId]);
 
   return (
     <div className="min-h-screen flex">
@@ -512,6 +565,48 @@ export default function MessagesPage() {
                   
                   {/* Message Input */}
                   <div className="p-4 border-t border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
+                    {/* Pending Attachments Preview */}
+                    {pendingAttachments.length > 0 && (
+                      <div className="mb-3">
+                        <div className="text-xs text-gray-500 mb-2">Pripravené na odoslanie:</div>
+                        <div className="flex flex-wrap gap-2">
+                          {pendingAttachments.map((attachment) => (
+                            <div key={attachment.id} className="relative">
+                              {attachment.type === 'image' ? (
+                                <div className="relative">
+                                  <img 
+                                    src={attachment.preview} 
+                                    alt={attachment.file.name}
+                                    className="h-16 w-16 object-cover rounded-lg border border-gray-200"
+                                  />
+                                  <button
+                                    onClick={() => removeAttachment(attachment.id)}
+                                    className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full h-5 w-5 flex items-center justify-center text-xs hover:bg-red-600"
+                                    data-testid={`button-remove-attachment-${attachment.id}`}
+                                  >
+                                    ×
+                                  </button>
+                                </div>
+                              ) : (
+                                <div className="relative bg-gray-100 dark:bg-gray-700 px-3 py-2 rounded-lg border border-gray-200 flex items-center space-x-2">
+                                  <Paperclip className="h-4 w-4 text-gray-500" />
+                                  <span className="text-sm text-gray-700 dark:text-gray-300 truncate max-w-[100px]">
+                                    {attachment.file.name}
+                                  </span>
+                                  <button
+                                    onClick={() => removeAttachment(attachment.id)}
+                                    className="bg-red-500 text-white rounded-full h-4 w-4 flex items-center justify-center text-xs hover:bg-red-600 ml-2"
+                                    data-testid={`button-remove-attachment-${attachment.id}`}
+                                  >
+                                    ×
+                                  </button>
+                                </div>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                     <div className="flex items-end space-x-3">
                       <div className="flex space-x-2">
                         {/* Skryté file input pre súbory */}
@@ -584,7 +679,7 @@ export default function MessagesPage() {
                       </div>
                       <Button
                         onClick={handleSendMessage}
-                        disabled={!newMessage.trim() || sendMessageMutation.isPending}
+                        disabled={(!newMessage.trim() && pendingAttachments.length === 0) || sendMessageMutation.isPending}
                         className="h-10 w-10 rounded-full bg-blue-500 hover:bg-blue-600 text-white p-0"
                         data-testid="button-send-message"
                       >
