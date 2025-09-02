@@ -47,16 +47,20 @@ export default function MessagesPage() {
     refetchInterval: 8000, // Auto-refresh every 8 seconds (optimized)
     staleTime: 3000, // Cache for 3 seconds to reduce duplicates
     gcTime: 10000, // Cache for 10 seconds (gcTime replaces cacheTime in v5)
-    onSuccess: (data) => {
-      console.log('🔍 FRONTEND DEBUG: Conversations loaded:', data?.length);
-      const michalConversation = data?.find(c => c.customerName?.includes('Michal'));
+  });
+
+  // Debug conversations when data changes
+  useEffect(() => {
+    if (conversations && conversations.length > 0) {
+      console.log('🔍 FRONTEND DEBUG: Conversations loaded:', conversations.length);
+      const michalConversation = conversations.find((c: any) => c.customerName?.includes('Michal'));
       if (michalConversation) {
         console.log('🔍 FRONTEND DEBUG: Found Michal:', michalConversation.customerName, 'CustomerId:', michalConversation.customerId);
       } else {
         console.log('🔍 FRONTEND DEBUG: Michal not found in conversations');
       }
     }
-  });
+  }, [conversations]);
 
   // Fetch messages for selected conversation
   const { data: conversationMessages = [] } = useQuery<Message[]>({
@@ -65,13 +69,22 @@ export default function MessagesPage() {
     refetchInterval: 3000, // Refresh every 3 seconds for faster sync
     staleTime: 1000, // Keep fresh for only 1 second
     gcTime: 10000, // Cache for 10 seconds
-    onSuccess: (data) => {
-      console.log('🔍 FRONTEND DEBUG: Messages loaded for customer:', selectedCustomerId, 'Count:', data?.length);
-    },
-    onError: (error) => {
-      console.error('🔍 FRONTEND DEBUG: Error loading messages:', error);
-    }
   });
+
+  // Debug messages when data changes
+  useEffect(() => {
+    if (selectedCustomerId && conversationMessages) {
+      console.log('🔍 FRONTEND DEBUG: Messages loaded for customer:', selectedCustomerId, 'Count:', conversationMessages.length);
+      if (conversationMessages.length > 0) {
+        const lastMessage = conversationMessages[conversationMessages.length - 1];
+        console.log('🔍 FRONTEND DEBUG: Last message:', {
+          content: lastMessage.content.substring(0, 20),
+          createdAt: lastMessage.createdAt,
+          isFromCustomer: lastMessage.isFromCustomer
+        });
+      }
+    }
+  }, [selectedCustomerId, conversationMessages]);
 
   // Fetch Facebook pages
   const { data: pages = [] } = useQuery<any[]>({
