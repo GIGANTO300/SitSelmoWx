@@ -198,6 +198,170 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // 🎆 MEGA endpoint na vytvorenie vzorowych produktov s vygenerovanými fotkami
+  app.post("/api/products/create-samples", isAuthenticated, tenantContext, async (req, res) => {
+    try {
+      const tenantId = getTenantId(req);
+      
+      const sampleProducts = [
+        {
+          name: "Elegantné večerné šaty",
+          description: "Krásne čierne koktejlové šaty pre elegantné večery a špeciálne príležitosti. Vyrobené z kvalitného materiálu s dokonalým strihom.",
+          shortDescription: "Čierne koktejlové šaty - elegancia v každom detaile",
+          reference: "LIVE001",
+          price: "89.99",
+          livePrice: "79.99",
+          liveCode: "ELEGANCE89",
+          livePromo: "🎆 LIVE AKCIA - UŠETRÍTE 10€!",
+          stockQuantity: 15,
+          images: ["/Černé_koktejlové_šaty_0ceabd6a.png"],
+          active: true,
+          available: true
+        },
+        {
+          name: "Letné červené šaty",
+          description: "Vzdušné letné šaty v nádhernej červenej farbe. Ideálne na letné dni, dovolenky či romantické stretnutia.",
+          shortDescription: "Červené letné šaty - pohoda a štýl v jednom",
+          reference: "LIVE002", 
+          price: "54.99",
+          livePrice: "49.99",
+          liveCode: "SUMMER54",
+          livePromo: "☀️ LETNÁ ZĽAVA - POSLEDNÉ KUSY!",
+          stockQuantity: 8,
+          images: ["/Červené_letné_šaty_f3de6e22.png"],
+          active: true,
+          available: true
+        },
+        {
+          name: "Biela hodvábna blúzka",
+          description: "Luxusná biela blúzka z pravého hodvábu. Univerzálny kúsok do každého šatníka - vhodná do práce aj na spoločenské príležitosti.",
+          shortDescription: "Hodvábna blúzka - luxus a pohodlie",
+          reference: "LIVE003",
+          price: "67.99",
+          livePrice: "59.99",
+          liveCode: "SILK67",
+          livePromo: "✨ HODVÁBNY LUXUS - EXKLUZÍVNA CENA!",
+          stockQuantity: 12,
+          images: ["/Biela_hodvábna_blúzka_ea7948dc.png"],
+          active: true,
+          available: true
+        },
+        {
+          name: "Kvetinová vintage blúzka",
+          description: "Romantická blúzka s kvetinovým vzorom v vintage štýle. Dokonalé pre milovníčky retro módy a jemnej elegancie.",
+          shortDescription: "Kvetinová blúzka - vintage krása",
+          reference: "LIVE004",
+          price: "43.99",
+          livePrice: "39.99",
+          liveCode: "FLOWER43",
+          livePromo: "🌸 KVETINOVÁ SEZÓNA - ŠPECIÁLNA CENA!",
+          stockQuantity: 20,
+          images: ["/Kvetinová_blúzka_3fe39e7f.png"],
+          active: true,
+          available: true
+        },
+        {
+          name: "Čierna kožená bunda",
+          description: "Štýlová čierna kožená bunda z kvalitnej eko-kože. Nadčasový kúsok, ktorý nikdy nevyjde z módy. Perfektná na každú sezónu.",
+          shortDescription: "Kožená bunda - rebel v každom z nás",
+          reference: "LIVE005",
+          price: "129.99",
+          livePrice: "119.99",
+          liveCode: "LEATHER129",
+          livePromo: "🖤 ROCK ŠTÝL - MEGA ZĽAVA!",
+          stockQuantity: 6,
+          images: ["/Čierna_kožená_bunda_92bb685a.png"],
+          active: true,
+          available: true
+        },
+        {
+          name: "Béžový zimný kabát",
+          description: "Elegantný béžový kabát na zimnú sezónu. Teplý, pohodlný a štýlový. Dostupný vo viacerých veľkostiach.",
+          shortDescription: "Zimný kabát - teplo a elegancia",
+          reference: "LIVE006",
+          price: "156.99",
+          livePrice: "139.99",
+          liveCode: "WINTER156",
+          livePromo: "❄️ ZIMNÁ VÝPREDAJ - UŠETRÍTE 17€!",
+          stockQuantity: 4,
+          images: ["/Béžový_kabát_70f3d233.png"],
+          active: true,
+          available: true
+        },
+        {
+          name: "Dámske módne džínsy",
+          description: "Trendové dámske džínsy s perfektným strihom. Vyrobené z prémiového denimu s elastanom pre maximálne pohodlie.",
+          shortDescription: "Džínsy - klasika ktorá nevyšla z módy",
+          reference: "LIVE007",
+          price: "76.99",
+          livePrice: "69.99",
+          liveCode: "JEANS76",
+          livePromo: "👖 DENIMOVÁ HORÚČKA - TOP CENA!",
+          stockQuantity: 18,
+          images: ["/Dámske_džínsy_5ac66457.png"],
+          active: true,
+          available: true
+        },
+        {
+          name: "Čierne elegantné nohavice",
+          description: "Univerzálne čierne nohavice vhodné do práce aj na spoločenské príležitosti. Skvelý strih, ktorý zvýrazní vašu postavu.",
+          shortDescription: "Čierne nohavice - elegancia pre každý deň",
+          reference: "LIVE008",
+          price: "52.99",
+          livePrice: "47.99",
+          liveCode: "BLACK52",
+          livePromo: "🖤 ČIERNA MÁGIA - EXKLUZÍVNA CENA!",
+          stockQuantity: 14,
+          images: ["/Čierne_nohavice_a3a1cecb.png"],
+          active: true,
+          available: true
+        },
+        {
+          name: "Hnedá kožená kabelka",
+          description: "Luxusná hnedá kabelka z pravej kože. Priestranná, praktická a elegantná. Ideálny doplnok k vášmu outfitu.",
+          shortDescription: "Kožená kabelka - štýl a funkčnosť",
+          reference: "LIVE009",
+          price: "98.99",
+          livePrice: "89.99",
+          liveCode: "BAG98",
+          livePromo: "👜 KABELKOVÁ MÁNIA - SUPER CENA!",
+          stockQuantity: 9,
+          images: ["/Hnedá_kabelka_301407f0.png"],
+          active: true,
+          available: true
+        },
+        {
+          name: "Zlatý šperk set",
+          description: "Luxusný set zlatých šperkov - náhrdelník a náušnice. Vyrobené z kvalitného materiálu s pozlátením. Dodajú vášmu outfitu eleganciu.",
+          shortDescription: "Zlaté šperky - lesk a krása",
+          reference: "LIVE010",
+          price: "87.99",
+          livePrice: "79.99",
+          liveCode: "GOLD87",
+          livePromo: "✨ ZLATÁ HORÚČKA - LIMITOVANÁ EDÍCIA!",
+          stockQuantity: 11,
+          images: ["/Zlatý_šperk_set_5d29c4bc.png"],
+          active: true,
+          available: true
+        }
+      ];
+
+      const createdProducts = [];
+      for (const productData of sampleProducts) {
+        const product = await storage.createProduct(productData, tenantId);
+        createdProducts.push(product);
+      }
+
+      res.json({
+        message: "🎆 BRUTÁLNE! Vytvorených ${createdProducts.length} vzorových produktov s fotkami!",
+        products: createdProducts
+      });
+    } catch (error) {
+      console.error("Error creating sample products:", error);
+      res.status(500).json({ error: "Failed to create sample products" });
+    }
+  });
+
   // 📋 Get customers for messenger sharing dropdown
   app.get("/api/customers", isAuthenticated, tenantContext, async (req, res) => {
     try {
@@ -219,17 +383,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Serve product images
+  // Serve product images (object storage + generated images fallback)
   app.get("/product-images/:imagePath(*)", async (req, res) => {
     try {
       const objectStorageService = new ObjectStorageService();
       const objectFile = await objectStorageService.getObjectEntityFile(`/product-images/${req.params.imagePath}`);
       await objectStorageService.downloadObject(objectFile, res);
     } catch (error) {
-      console.error("Error serving product image:", error);
+      // Fallback to generated images in attached_assets
       if (error instanceof ObjectNotFoundError) {
+        const imagePath = req.params.imagePath;
+        const generatedImagePath = `attached_assets/generated_images/${imagePath}`;
+        
+        try {
+          const fs = await import('fs');
+          const path = await import('path');
+          
+          if (fs.existsSync(generatedImagePath)) {
+            return res.sendFile(path.resolve(generatedImagePath));
+          }
+        } catch (fallbackError) {
+          console.log("No fallback image found:", fallbackError);
+        }
+        
         return res.status(404).json({ error: "Image not found" });
       }
+      console.error("Error serving product image:", error);
       return res.status(500).json({ error: "Failed to serve image" });
     }
   });
