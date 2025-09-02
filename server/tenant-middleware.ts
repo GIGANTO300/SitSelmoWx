@@ -115,6 +115,10 @@ export function getTenantId(req: any): string {
     // Super admin must specify tenant via query param for tenant-specific operations
     const tenantId = req.query.tenantId as string;
     if (!tenantId) {
+      // For demo/development, use default tenant
+      if (process.env.NODE_ENV === 'development') {
+        return 'demo-tenant';
+      }
       throw new Error("Super admin must specify tenantId query parameter");
     }
     return tenantId;
