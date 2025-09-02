@@ -25,6 +25,7 @@ export default function MessagesPage() {
   const [messageType, setMessageType] = useState<'text' | 'image' | 'template'>('text');
   const [showAttachments, setShowAttachments] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
   const [pendingAttachments, setPendingAttachments] = useState<Array<{
     id: string;
     file: File;
@@ -326,6 +327,17 @@ export default function MessagesPage() {
     setPendingAttachments([]);
   }, [selectedCustomerId]);
 
+  // Filter conversations based on search term
+  const filteredConversations = conversations.filter((conversation: any) => {
+    if (!searchTerm.trim()) return true;
+    
+    const searchLower = searchTerm.toLowerCase();
+    const customerNameMatch = conversation.customerName?.toLowerCase().includes(searchLower);
+    const lastMessageMatch = conversation.lastMessage?.toLowerCase().includes(searchLower);
+    
+    return customerNameMatch || lastMessageMatch;
+  });
+
   return (
     <div className="min-h-screen flex">
       <Sidebar />
@@ -354,7 +366,10 @@ export default function MessagesPage() {
                   <Search className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
                   <Input 
                     placeholder="Hľadať v Messenger" 
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
                     className="pl-10 bg-gray-100 dark:bg-gray-700 border-0 focus:ring-2 focus:ring-blue-500"
+                    data-testid="input-search-messages"
                   />
                 </div>
               </div>
@@ -396,17 +411,18 @@ export default function MessagesPage() {
                   <div className="flex items-center justify-center py-8">
                     <div className="text-sm text-gray-500">Načítavam konverzácie...</div>
                   </div>
-                ) : conversations.length === 0 ? (
+                ) : filteredConversations.length === 0 ? (
                   <div className="flex flex-col items-center justify-center py-12 px-4">
                     <MessageCircle className="h-12 w-12 text-gray-300 mb-4" />
                     <div className="text-sm text-gray-500 text-center">
-                      Žiadne konverzácie.
-                      <br />Správy sa zobrazia keď vám zákazníci napíšu.
+                      {searchTerm ? `Žiadne výsledky pre "${searchTerm}"` : "Žiadne konverzácie."}
+                      <br />
+                      {!searchTerm && "Správy sa zobrazia keď vám zákazníci napíšu."}
                     </div>
                   </div>
                 ) : (
                   <div className="space-y-0">
-                    {conversations.map((conversation: any) => {
+                    {filteredConversations.map((conversation: any) => {
                       const isSelected = selectedCustomerId === conversation.customerId;
                       const timeAgo = conversation.lastMessageTime 
                         ? new Date(conversation.lastMessageTime).toLocaleTimeString('sk', { hour: '2-digit', minute: '2-digit' })

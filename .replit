@@ -39,7 +39,7 @@ localPort = 5000
 externalPort = 80
 
 [agent]
-integrations = ["javascript_object_storage==1.0.0", "javascript_log_in_with_replit==1.0.0", "javascript_database==1.0.0"]
+integrations = ["javascript_log_in_with_replit==1.0.0", "javascript_object_storage==1.0.0", "javascript_database==1.0.0"]
 
 [objectStorage]
 defaultBucketID = "replit-objstore-e3090b21-509b-47c6-86c7-a04d5c50bd41"
