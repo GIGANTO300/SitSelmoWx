@@ -944,6 +944,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Test endpoint (no auth)
+  app.post('/api/test-upload', upload.single('file'), async (req, res) => {
+    console.log('🧪 TEST UPLOAD ENDPOINT CALLED!');
+    try {
+      if (!req.file) {
+        console.log('🧪 No file in request');
+        return res.status(400).json({ message: 'No file uploaded' });
+      }
+      
+      console.log('🧪 File received:', {
+        filename: req.file.originalname,
+        mimetype: req.file.mimetype,
+        size: req.file.size
+      });
+      
+      res.json({ 
+        message: 'Test upload successful',
+        filename: req.file.originalname,
+        size: req.file.size,
+        mimetype: req.file.mimetype
+      });
+    } catch (error) {
+      console.error('🧪 Test upload error:', error);
+      res.status(500).json({ message: 'Test upload failed' });
+    }
+  });
+
   // Upload file for Messenger (returns upload URL)
   app.post('/api/upload/messenger', isAuthenticated, upload.single('file'), async (req, res) => {
     console.log('📤 MESSENGER UPLOAD ENDPOINT CALLED!');

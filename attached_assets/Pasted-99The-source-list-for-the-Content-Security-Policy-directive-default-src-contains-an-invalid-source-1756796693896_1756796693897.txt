@@ -1,0 +1,348 @@
+99The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.Understand this error
+js?id=AW-11411994397:128 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+Nc @ js?id=AW-11411994397:128Understand this error
+js?id=AW-11411994397:128 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+Nc @ js?id=AW-11411994397:128Understand this error
+js?id=AW-11411994397:530 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+q @ js?id=AW-11411994397:530Understand this error
+stripe.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+value @ stripe.js:1Understand this error
+recaptcha__sk.js:509 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+(anonymous) @ recaptcha__sk.js:509Understand this error
+recaptcha__sk.js:495 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+(anonymous) @ recaptcha__sk.js:495Understand this error
+recaptcha__sk.js:495 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+(anonymous) @ recaptcha__sk.js:495Understand this error
+stripe.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+value @ stripe.js:1Understand this error
+framework-3a1928e6e5eb0c38.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+e @ framework-3a1928e6e5eb0c38.js:1Understand this error
+framework-3a1928e6e5eb0c38.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+e @ framework-3a1928e6e5eb0c38.js:1Understand this error
+framework-3a1928e6e5eb0c38.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+e @ framework-3a1928e6e5eb0c38.js:1Understand this error
+framework-3a1928e6e5eb0c38.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+e @ framework-3a1928e6e5eb0c38.js:1Understand this error
+framework-3a1928e6e5eb0c38.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+e @ framework-3a1928e6e5eb0c38.js:1Understand this error
+framework-3a1928e6e5eb0c38.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+e @ framework-3a1928e6e5eb0c38.js:1Understand this error
+framework-3a1928e6e5eb0c38.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+e @ framework-3a1928e6e5eb0c38.js:1Understand this error
+framework-3a1928e6e5eb0c38.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+e @ framework-3a1928e6e5eb0c38.js:1Understand this error
+framework-3a1928e6e5eb0c38.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+e @ framework-3a1928e6e5eb0c38.js:1Understand this error
+framework-3a1928e6e5eb0c38.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+e @ framework-3a1928e6e5eb0c38.js:1Understand this error
+framework-3a1928e6e5eb0c38.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+e @ framework-3a1928e6e5eb0c38.js:1Understand this error
+framework-3a1928e6e5eb0c38.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+e @ framework-3a1928e6e5eb0c38.js:1Understand this error
+framework-3a1928e6e5eb0c38.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+e @ framework-3a1928e6e5eb0c38.js:1Understand this error
+framework-3a1928e6e5eb0c38.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+e @ framework-3a1928e6e5eb0c38.js:1Understand this error
+framework-3a1928e6e5eb0c38.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+e @ framework-3a1928e6e5eb0c38.js:1Understand this error
+framework-3a1928e6e5eb0c38.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+e @ framework-3a1928e6e5eb0c38.js:1Understand this error
+framework-3a1928e6e5eb0c38.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+e @ framework-3a1928e6e5eb0c38.js:1Understand this error
+framework-3a1928e6e5eb0c38.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+e @ framework-3a1928e6e5eb0c38.js:1Understand this error
+framework-3a1928e6e5eb0c38.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+e @ framework-3a1928e6e5eb0c38.js:1Understand this error
+framework-3a1928e6e5eb0c38.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+e @ framework-3a1928e6e5eb0c38.js:1Understand this error
+framework-3a1928e6e5eb0c38.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+e @ framework-3a1928e6e5eb0c38.js:1Understand this error
+framework-3a1928e6e5eb0c38.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+e @ framework-3a1928e6e5eb0c38.js:1Understand this error
+framework-3a1928e6e5eb0c38.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+e @ framework-3a1928e6e5eb0c38.js:1Understand this error
+framework-3a1928e6e5eb0c38.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+e @ framework-3a1928e6e5eb0c38.js:1Understand this error
+recaptcha__sk.js:509 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+(anonymous) @ recaptcha__sk.js:509Understand this error
+recaptcha__sk.js:495 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+(anonymous) @ recaptcha__sk.js:495Understand this error
+recaptcha__sk.js:495 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+(anonymous) @ recaptcha__sk.js:495Understand this error
+framework-3a1928e6e5eb0c38.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+e @ framework-3a1928e6e5eb0c38.js:1Understand this error
+framework-3a1928e6e5eb0c38.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+e @ framework-3a1928e6e5eb0c38.js:1Understand this error
+framework-3a1928e6e5eb0c38.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+e @ framework-3a1928e6e5eb0c38.js:1Understand this error
+framework-3a1928e6e5eb0c38.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+e @ framework-3a1928e6e5eb0c38.js:1Understand this error
+framework-3a1928e6e5eb0c38.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+e @ framework-3a1928e6e5eb0c38.js:1Understand this error
+framework-3a1928e6e5eb0c38.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+e @ framework-3a1928e6e5eb0c38.js:1Understand this error
+framework-3a1928e6e5eb0c38.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+e @ framework-3a1928e6e5eb0c38.js:1Understand this error
+framework-3a1928e6e5eb0c38.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+e @ framework-3a1928e6e5eb0c38.js:1Understand this error
+framework-3a1928e6e5eb0c38.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+e @ framework-3a1928e6e5eb0c38.js:1Understand this error
+framework-3a1928e6e5eb0c38.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+e @ framework-3a1928e6e5eb0c38.js:1Understand this error
+framework-3a1928e6e5eb0c38.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+e @ framework-3a1928e6e5eb0c38.js:1Understand this error
+framework-3a1928e6e5eb0c38.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+e @ framework-3a1928e6e5eb0c38.js:1Understand this error
+framework-3a1928e6e5eb0c38.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+e @ framework-3a1928e6e5eb0c38.js:1Understand this error
+framework-3a1928e6e5eb0c38.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+e @ framework-3a1928e6e5eb0c38.js:1Understand this error
+framework-3a1928e6e5eb0c38.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+e @ framework-3a1928e6e5eb0c38.js:1Understand this error
+framework-3a1928e6e5eb0c38.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+e @ framework-3a1928e6e5eb0c38.js:1Understand this error
+framework-3a1928e6e5eb0c38.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+e @ framework-3a1928e6e5eb0c38.js:1Understand this error
+framework-3a1928e6e5eb0c38.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+e @ framework-3a1928e6e5eb0c38.js:1Understand this error
+framework-3a1928e6e5eb0c38.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+e @ framework-3a1928e6e5eb0c38.js:1Understand this error
+framework-3a1928e6e5eb0c38.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+e @ framework-3a1928e6e5eb0c38.js:1Understand this error
+framework-3a1928e6e5eb0c38.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+e @ framework-3a1928e6e5eb0c38.js:1Understand this error
+framework-3a1928e6e5eb0c38.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+e @ framework-3a1928e6e5eb0c38.js:1Understand this error
+recaptcha__sk.js:509 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+(anonymous) @ recaptcha__sk.js:509Understand this error
+recaptcha__sk.js:495 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+(anonymous) @ recaptcha__sk.js:495Understand this error
+recaptcha__sk.js:495 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+(anonymous) @ recaptcha__sk.js:495Understand this error
+framework-3a1928e6e5eb0c38.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+e @ framework-3a1928e6e5eb0c38.js:1Understand this error
+framework-3a1928e6e5eb0c38.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+e @ framework-3a1928e6e5eb0c38.js:1Understand this error
+framework-3a1928e6e5eb0c38.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+e @ framework-3a1928e6e5eb0c38.js:1Understand this error
+framework-3a1928e6e5eb0c38.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+e @ framework-3a1928e6e5eb0c38.js:1Understand this error
+framework-3a1928e6e5eb0c38.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+e @ framework-3a1928e6e5eb0c38.js:1Understand this error
+framework-3a1928e6e5eb0c38.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+e @ framework-3a1928e6e5eb0c38.js:1Understand this error
+framework-3a1928e6e5eb0c38.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+e @ framework-3a1928e6e5eb0c38.js:1Understand this error
+framework-3a1928e6e5eb0c38.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+e @ framework-3a1928e6e5eb0c38.js:1Understand this error
+framework-3a1928e6e5eb0c38.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+e @ framework-3a1928e6e5eb0c38.js:1Understand this error
+framework-3a1928e6e5eb0c38.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+e @ framework-3a1928e6e5eb0c38.js:1Understand this error
+framework-3a1928e6e5eb0c38.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+e @ framework-3a1928e6e5eb0c38.js:1Understand this error
+framework-3a1928e6e5eb0c38.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+e @ framework-3a1928e6e5eb0c38.js:1Understand this error
+framework-3a1928e6e5eb0c38.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+e @ framework-3a1928e6e5eb0c38.js:1Understand this error
+framework-3a1928e6e5eb0c38.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+e @ framework-3a1928e6e5eb0c38.js:1Understand this error
+framework-3a1928e6e5eb0c38.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+e @ framework-3a1928e6e5eb0c38.js:1Understand this error
+framework-3a1928e6e5eb0c38.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+e @ framework-3a1928e6e5eb0c38.js:1Understand this error
+recaptcha__sk.js:509 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+(anonymous) @ recaptcha__sk.js:509Understand this error
+recaptcha__sk.js:495 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+(anonymous) @ recaptcha__sk.js:495Understand this error
+recaptcha__sk.js:495 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+(anonymous) @ recaptcha__sk.js:495Understand this error
+framework-3a1928e6e5eb0c38.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+e @ framework-3a1928e6e5eb0c38.js:1Understand this error
+framework-3a1928e6e5eb0c38.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+e @ framework-3a1928e6e5eb0c38.js:1Understand this error
+framework-3a1928e6e5eb0c38.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+e @ framework-3a1928e6e5eb0c38.js:1Understand this error
+framework-3a1928e6e5eb0c38.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+e @ framework-3a1928e6e5eb0c38.js:1Understand this error
+framework-3a1928e6e5eb0c38.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+e @ framework-3a1928e6e5eb0c38.js:1Understand this error
+framework-3a1928e6e5eb0c38.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+e @ framework-3a1928e6e5eb0c38.js:1Understand this error
+framework-3a1928e6e5eb0c38.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+e @ framework-3a1928e6e5eb0c38.js:1Understand this error
+framework-3a1928e6e5eb0c38.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+e @ framework-3a1928e6e5eb0c38.js:1Understand this error
+framework-3a1928e6e5eb0c38.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+e @ framework-3a1928e6e5eb0c38.js:1Understand this error
+framework-3a1928e6e5eb0c38.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+e @ framework-3a1928e6e5eb0c38.js:1Understand this error
+framework-3a1928e6e5eb0c38.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+e @ framework-3a1928e6e5eb0c38.js:1Understand this error
+framework-3a1928e6e5eb0c38.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+e @ framework-3a1928e6e5eb0c38.js:1Understand this error
+recaptcha__sk.js:509 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+(anonymous) @ recaptcha__sk.js:509Understand this error
+recaptcha__sk.js:495 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+(anonymous) @ recaptcha__sk.js:495Understand this error
+recaptcha__sk.js:495 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+(anonymous) @ recaptcha__sk.js:495Understand this error
+framework-3a1928e6e5eb0c38.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+e @ framework-3a1928e6e5eb0c38.js:1Understand this error
+framework-3a1928e6e5eb0c38.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+e @ framework-3a1928e6e5eb0c38.js:1Understand this error
+framework-3a1928e6e5eb0c38.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+e @ framework-3a1928e6e5eb0c38.js:1Understand this error
+framework-3a1928e6e5eb0c38.js:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.
+e @ framework-3a1928e6e5eb0c38.js:1Understand this error
+The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.Understand this error
+99The Content-Security-Policy directive 'default-src' contains 'report-uri' as a source expression. Did you want to add it as a directive and forget a semicolon?Understand this error
+99The source list for Content Security Policy directive 'default-src' contains a source with an invalid path: '/api/4509669501698048/security/?sentry_key=7eb3d90eb4660416caf507087367e67e'. The query component, including the '?', will be ignored.Understand this error
+SitSelmoWx:1 The source list for the Content Security Policy directive 'default-src' contains an invalid source: ''unsafe-dynamic''. It will be ignored.Understand this error
+SitSelmoWx:1 The Content-Security-Policy directive 'default-src' contains 'report-uri' as a source expression. Did you want to add it as a directive and forget a semicolon?Understand this error
+SitSelmoWx:1 The source list for Content Security Policy directive 'default-src' contains a source with an invalid path: '/api/4509669501698048/security/?sentry_key=7eb3d90eb4660416caf507087367e67e'. The query component, including the '?', will be ignored.Understand this error
+_app-79c4884e7591986f.js:38 
+      /////////////////////
+   ///////////////////////////
+  ////////@@@@@@@//////////////
+  ////////@@@@@@@//////////////
+  ////////@@@@@@@//////////////        Curious and driven?
+  ///////////////@@@@@@@///////        Work with us!
+  ///////////////@@@@@@@///////
+  ///////////////@@@@@@@///////        https://join.replit.com/hack.with.us
+  ////////@@@@@@@//////////////
+  ////////@@@@@@@//////////////
+  ////////@@@@@@#//////////////
+   ///////////////////////////
+      /////////////////////
+      
+_app-79c4884e7591986f.js:38 [LaunchDarkly] LaunchDarkly client initialized
+SitSelmoWx:1 Banner not shown: beforeinstallpromptevent.preventDefault() called. The page must call beforeinstallpromptevent.prompt() to show the banner.
+82Error while parsing the 'sandbox' attribute: 'allow-downloads-without-user-activation' is an invalid sandbox flag.Understand this error
+framework-3a1928e6e5eb0c38.js:1 Unrecognized feature: 'ambient-light-sensor'.
+_ @ framework-3a1928e6e5eb0c38.js:1Understand this warning
+framework-3a1928e6e5eb0c38.js:1 Unrecognized feature: 'battery'.
+_ @ framework-3a1928e6e5eb0c38.js:1Understand this warning
+framework-3a1928e6e5eb0c38.js:1 Unrecognized feature: 'execution-while-not-rendered'.
+_ @ framework-3a1928e6e5eb0c38.js:1Understand this warning
+framework-3a1928e6e5eb0c38.js:1 Unrecognized feature: 'execution-while-out-of-viewport'.
+_ @ framework-3a1928e6e5eb0c38.js:1Understand this warning
+framework-3a1928e6e5eb0c38.js:1 Unrecognized feature: 'layout-animations'.
+_ @ framework-3a1928e6e5eb0c38.js:1Understand this warning
+framework-3a1928e6e5eb0c38.js:1 Unrecognized feature: 'legacy-image-formats'.
+_ @ framework-3a1928e6e5eb0c38.js:1Understand this warning
+framework-3a1928e6e5eb0c38.js:1 Unrecognized feature: 'navigation-override'.
+_ @ framework-3a1928e6e5eb0c38.js:1Understand this warning
+framework-3a1928e6e5eb0c38.js:1 Unrecognized feature: 'oversized-images'.
+_ @ framework-3a1928e6e5eb0c38.js:1Understand this warning
+framework-3a1928e6e5eb0c38.js:1 Unrecognized feature: 'publickey-credentials'.
+_ @ framework-3a1928e6e5eb0c38.js:1Understand this warning
+framework-3a1928e6e5eb0c38.js:1 Unrecognized feature: 'speaker-selection'.
+_ @ framework-3a1928e6e5eb0c38.js:1Understand this warning
+framework-3a1928e6e5eb0c38.js:1 Unrecognized feature: 'unoptimized-images'.
+_ @ framework-3a1928e6e5eb0c38.js:1Understand this warning
+framework-3a1928e6e5eb0c38.js:1 Unrecognized feature: 'unsized-media'.
+_ @ framework-3a1928e6e5eb0c38.js:1Understand this warning
+framework-3a1928e6e5eb0c38.js:1 Unrecognized feature: 'pointer-lock'.
+_ @ framework-3a1928e6e5eb0c38.js:1Understand this warning
+framework-3a1928e6e5eb0c38.js:1 Allow attribute will take precedence over 'allowfullscreen'.
+_ @ framework-3a1928e6e5eb0c38.js:1Understand this warning
+framework-3a1928e6e5eb0c38.js:1 Allow attribute will take precedence over 'allowpaymentrequest'.
+_ @ framework-3a1928e6e5eb0c38.js:1Understand this warning
+5stallwart.build.js:1 stallwart: failed ping 1
+attached_assets/Screenshot_55_1756772804208.png:1  Failed to load resource: the server responded with a status of 404 ()Understand this error
+stallwart.build.js:1 stallwart: failed ping 1
+r.stripe.com/b:1  Failed to load resource: net::ERR_NETWORK_IO_SUSPENDEDUnderstand this error
+r.stripe.com/b:1  Failed to load resource: net::ERR_NETWORK_IO_SUSPENDEDUnderstand this error
+6504-867c0e0b562f7074.js:1 WebSocket connection to 'wss://eval.kirk.platform.replit.com/wsv2/v2.public.Q2dZSXhaell4UVlTQmdqa3VOakZCaUlFYTJseWF6QUFPdjRCQ2lRME16WTVaVE0zTWkxaFl6ZGxMVFE1WkRFdE9HTmxNQzB3TWpZelpEWmxObVExTkdZU0EyNXBlQm9XY21Wd2JHbDBMWEpsY0d3dFptbHNaWE10YTJseWF5SUtVMmwwVTJWc2JXOVhlQ29MWjJsbllXNTBiMjF2WkdGQ1Rnb1hjbVZ3YkdsMExYSmxjR3d0WW14dlkydHpMV3RwY21zU0ZYSmxjR3hwZEMxeVpYQnNMVzFsZEdFdGEybHlheG9jY21Wd2JHbDBMVzFoY21kaGNtbHVaUzFpYkc5amEzTXRhMmx5YTBvSENPckJxeFlRQVZBQVdnOXBiblJsYm5SZlluVnphVzVsYzNOYUZtOXVZbTloY21ScGJtZGZhbTlpWDJSbGRsOXlaV3hhR205dVltOWhjbVJwYm1kZmNtOXNaVjltY21WbGJHRnVZMlZ5ZUFCU0l3Z0JFSUNBZ0lBZ0dRQUFBQUFBQUJCQUlRQUFBQUFBQUJCQUtJQ0FnSURJQVRBQ1lBQnFFZ2pxd2FzV0VndG5hV2RoYm5SdmJXOWtZWUlCQWlvQW1nRUtDZ2d3TGpBdU1UWTVOcUFCQVE9PSbnRK4982PlHEDw0O2H2aXeh1dk7MGUeDLHlTi8FrDPPMBGmVt_A2udtXHFVx5TG4Yp-Xbh4EnTTmrDeAdzlgM.Q2dad2NtOWtPak1pQ25KbGNHeHBkQzVqYjIwPQ' failed: 
+connect @ 6504-867c0e0b562f7074.js:1Understand this error
+6504-867c0e0b562f7074.js:1 WebSocket connection to 'wss://eval.kirk.platform.replit.com/wsv2/v2.public.Q2dZSXhaell4UVlTQmdqa3VOakZCaUlFYTJseWF6QUFPdjRCQ2lRME16WTVaVE0zTWkxaFl6ZGxMVFE1WkRFdE9HTmxNQzB3TWpZelpEWmxObVExTkdZU0EyNXBlQm9XY21Wd2JHbDBMWEpsY0d3dFptbHNaWE10YTJseWF5SUtVMmwwVTJWc2JXOVhlQ29MWjJsbllXNTBiMjF2WkdGQ1Rnb1hjbVZ3YkdsMExYSmxjR3d0WW14dlkydHpMV3RwY21zU0ZYSmxjR3hwZEMxeVpYQnNMVzFsZEdFdGEybHlheG9jY21Wd2JHbDBMVzFoY21kaGNtbHVaUzFpYkc5amEzTXRhMmx5YTBvSENPckJxeFlRQVZBQVdnOXBiblJsYm5SZlluVnphVzVsYzNOYUZtOXVZbTloY21ScGJtZGZhbTlpWDJSbGRsOXlaV3hhR205dVltOWhjbVJwYm1kZmNtOXNaVjltY21WbGJHRnVZMlZ5ZUFCU0l3Z0JFSUNBZ0lBZ0dRQUFBQUFBQUJCQUlRQUFBQUFBQUJCQUtJQ0FnSURJQVRBQ1lBQnFFZ2pxd2FzV0VndG5hV2RoYm5SdmJXOWtZWUlCQWlvQW1nRUtDZ2d3TGpBdU1UWTVOcUFCQVE9PSbnRK4982PlHEDw0O2H2aXeh1dk7MGUeDLHlTi8FrDPPMBGmVt_A2udtXHFVx5TG4Yp-Xbh4EnTTmrDeAdzlgM.Q2dad2NtOWtPak1pQ25KbGNHeHBkQzVqYjIwPQ' failed: WebSocket is closed before the connection is established.
+cleanupSocket @ 6504-867c0e0b562f7074.js:1Understand this warning
+stallwart.build.js:1 stallwart: failed ping 1
+_app-79c4884e7591986f.js:25 WebSocket connection to 'wss://replit.com/graphql_subscriptions' failed: 
+(anonymous) @ _app-79c4884e7591986f.js:25Understand this error
+graphql:1  Failed to load resource: net::ERR_INTERNET_DISCONNECTEDUnderstand this error
+events.launchdarkly.com/events/bulk/62b35a865152ab14c5942820:1  Failed to load resource: net::ERR_INTERNET_DISCONNECTEDUnderstand this error
+securetoken.googleapis.com/v1/token?key=AIzaSyARAzVTWc_KOBojIholLo2wzwNOQ6VKcB8:1  Failed to load resource: net::ERR_INTERNET_DISCONNECTEDUnderstand this error
+events.launchdarkly.com/events/diagnostic/62b35a865152ab14c5942820:1  Failed to load resource: net::ERR_INTERNET_DISCONNECTEDUnderstand this error
+/data/repls/4369e372-ac7e-49d1-8ce0-0263d6e6d54f/get_connection_metadata:1  Failed to load resource: net::ERR_INTERNET_DISCONNECTEDUnderstand this error
+logs.browser-intake-us5-datadoghq.com/api/v2/logs?ddsource=browser&ddtags=sdk_version%3A4.46.0%2Capi%3Afetch%2Cenv%3Aproduction%2Cservice%3Awebsite%2Cversion%3A646eaa86&dd-api-key=pub31a5047a3a4692afb84a423db984dc57&dd-evp-origin-version=4.46.0&dd-evp-origin=browser&dd-request-id=be05869a-7446-4923-95ba-f5d48ed132e5:1  Failed to load resource: net::ERR_INTERNET_DISCONNECTEDUnderstand this error
+api.sorryapp.com/v1/pages/27c7b5fc:1  Failed to load resource: net::ERR_INTERNET_DISCONNECTEDUnderstand this error
+graphql:1  Failed to load resource: net::ERR_NAME_NOT_RESOLVEDUnderstand this error
+workspace_iframe.html?initialPath=%2F&id=%3Ar44h%3A:32 Unrecognized feature: 'ambient-light-sensor'.Understand this warning
+workspace_iframe.html?initialPath=%2F&id=%3Ar44h%3A:32 Unrecognized feature: 'ambient-light-sensor'.Understand this warning
+workspace_iframe.html?initialPath=%2F&id=%3Ar44h%3A:32 Unrecognized feature: 'battery'.Understand this warning
+workspace_iframe.html?initialPath=%2F&id=%3Ar44h%3A:32 Unrecognized feature: 'battery'.Understand this warning
+workspace_iframe.html?initialPath=%2F&id=%3Ar44h%3A:32 Unrecognized feature: 'execution-while-not-rendered'.Understand this warning
+workspace_iframe.html?initialPath=%2F&id=%3Ar44h%3A:32 Unrecognized feature: 'execution-while-not-rendered'.Understand this warning
+workspace_iframe.html?initialPath=%2F&id=%3Ar44h%3A:32 Unrecognized feature: 'execution-while-out-of-viewport'.Understand this warning
+workspace_iframe.html?initialPath=%2F&id=%3Ar44h%3A:32 Unrecognized feature: 'execution-while-out-of-viewport'.Understand this warning
+workspace_iframe.html?initialPath=%2F&id=%3Ar44h%3A:32 Unrecognized feature: 'layout-animations'.Understand this warning
+workspace_iframe.html?initialPath=%2F&id=%3Ar44h%3A:32 Unrecognized feature: 'layout-animations'.Understand this warning
+workspace_iframe.html?initialPath=%2F&id=%3Ar44h%3A:32 Unrecognized feature: 'legacy-image-formats'.Understand this warning
+workspace_iframe.html?initialPath=%2F&id=%3Ar44h%3A:32 Unrecognized feature: 'legacy-image-formats'.Understand this warning
+workspace_iframe.html?initialPath=%2F&id=%3Ar44h%3A:32 Unrecognized feature: 'navigation-override'.Understand this warning
+workspace_iframe.html?initialPath=%2F&id=%3Ar44h%3A:32 Unrecognized feature: 'navigation-override'.Understand this warning
+workspace_iframe.html?initialPath=%2F&id=%3Ar44h%3A:32 Unrecognized feature: 'oversized-images'.Understand this warning
+workspace_iframe.html?initialPath=%2F&id=%3Ar44h%3A:32 Unrecognized feature: 'oversized-images'.Understand this warning
+workspace_iframe.html?initialPath=%2F&id=%3Ar44h%3A:32 Unrecognized feature: 'publickey-credentials'.Understand this warning
+workspace_iframe.html?initialPath=%2F&id=%3Ar44h%3A:32 Unrecognized feature: 'publickey-credentials'.Understand this warning
+workspace_iframe.html?initialPath=%2F&id=%3Ar44h%3A:32 Unrecognized feature: 'speaker-selection'.Understand this warning
+workspace_iframe.html?initialPath=%2F&id=%3Ar44h%3A:32 Unrecognized feature: 'speaker-selection'.Understand this warning
+workspace_iframe.html?initialPath=%2F&id=%3Ar44h%3A:32 Unrecognized feature: 'unoptimized-images'.Understand this warning
+workspace_iframe.html?initialPath=%2F&id=%3Ar44h%3A:32 Unrecognized feature: 'unoptimized-images'.Understand this warning
+workspace_iframe.html?initialPath=%2F&id=%3Ar44h%3A:32 Unrecognized feature: 'unsized-media'.Understand this warning
+workspace_iframe.html?initialPath=%2F&id=%3Ar44h%3A:32 Unrecognized feature: 'unsized-media'.Understand this warning
+workspace_iframe.html?initialPath=%2F&id=%3Ar44h%3A:32 Allow attribute will take precedence over 'allowfullscreen'.Understand this warning
+workspace_iframe.html?initialPath=%2F&id=%3Ar44h%3A:32 Allow attribute will take precedence over 'allowfullscreen'.Understand this warning
+workspace_iframe.html?initialPath=%2F&id=%3Ar44h%3A:32 Allow attribute will take precedence over 'allowpaymentrequest'.Understand this warning
+workspace_iframe.html?initialPath=%2F&id=%3Ar44h%3A:32 Allow attribute will take precedence over 'allowpaymentrequest'.Understand this warning
+4369e372-ac7e-49d1-8ce0-0263d6e6d54f-00-3udi2kggt6lrv.kirk.replit.dev/api/upload/messenger:1  Failed to load resource: the server responded with a status of 500 (Internal Server Error)Understand this error
+4369e372-ac7e-49d1-8ce0-0263d6e6d54f-00-3udi2kggt6lrv.kirk.replit.dev/api/upload/messenger:1  Failed to load resource: the server responded with a status of 500 (Internal Server Error)Understand this error
+ Upload error: Error: Upload failed for Screenshot_7.png
+    at handleFileUpload (messages.tsx:154:17)
+Mt.forEach.n.<computed> @ eruda.js:2Understand this error
+4369e372-ac7e-49d1-8ce0-0263d6e6d54f-00-3udi2kggt6lrv.kirk.replit.dev/api/upload/messenger:1  Failed to load resource: the server responded with a status of 500 (Internal Server Error)Understand this error
+4369e372-ac7e-49d1-8ce0-0263d6e6d54f-00-3udi2kggt6lrv.kirk.replit.dev/api/upload/messenger:1  Failed to load resource: the server responded with a status of 500 (Internal Server Error)Understand this error
+ Upload error: Error: Upload failed for Screenshot_7.png
+    at handleImageUpload (messages.tsx:212:17)
+Mt.forEach.n.<computed> @ eruda.js:2Understand this error
+  POST https://4369e372-ac7e-49d1-8ce0-0263d6e6d54f-00-3udi2kggt6lrv.kirk.replit.dev/api/upload/messenger 500 (Internal Server Error)
+window.fetch @ eruda.js:2
+apply @ injected.js:253
+handleFileUpload @ messages.tsx:148
+callCallback2 @ chunk-RPCDYKBN.js?v=1cbdbbf6:3674
+invokeGuardedCallbackDev @ chunk-RPCDYKBN.js?v=1cbdbbf6:3699
+invokeGuardedCallback @ chunk-RPCDYKBN.js?v=1cbdbbf6:3733
+invokeGuardedCallbackAndCatchFirstError @ chunk-RPCDYKBN.js?v=1cbdbbf6:3736
+executeDispatch @ chunk-RPCDYKBN.js?v=1cbdbbf6:7014
+processDispatchQueueItemsInOrder @ chunk-RPCDYKBN.js?v=1cbdbbf6:7034
+processDispatchQueue @ chunk-RPCDYKBN.js?v=1cbdbbf6:7043
+dispatchEventsForPlugins @ chunk-RPCDYKBN.js?v=1cbdbbf6:7051
+(anonymous) @ chunk-RPCDYKBN.js?v=1cbdbbf6:7174
+batchedUpdates$1 @ chunk-RPCDYKBN.js?v=1cbdbbf6:18913
+batchedUpdates @ chunk-RPCDYKBN.js?v=1cbdbbf6:3579
+dispatchEventForPluginEventSystem @ chunk-RPCDYKBN.js?v=1cbdbbf6:7173
+dispatchEventWithEnableCapturePhaseSelectiveHydrationWithoutDiscreteEventReplay @ chunk-RPCDYKBN.js?v=1cbdbbf6:5478
+dispatchEvent @ chunk-RPCDYKBN.js?v=1cbdbbf6:5472
+dispatchDiscreteEvent @ chunk-RPCDYKBN.js?v=1cbdbbf6:5449Understand this error
+ Upload error: Error: Upload failed for Screenshot_7.png
+    at handleFileUpload (messages.tsx:154:17)
+Mt.forEach.n.<computed> @ eruda.js:2
+handleFileUpload @ messages.tsx:178
+await in handleFileUpload
+callCallback2 @ chunk-RPCDYKBN.js?v=1cbdbbf6:3674
+invokeGuardedCallbackDev @ chunk-RPCDYKBN.js?v=1cbdbbf6:3699
+invokeGuardedCallback @ chunk-RPCDYKBN.js?v=1cbdbbf6:3733
+invokeGuardedCallbackAndCatchFirstError @ chunk-RPCDYKBN.js?v=1cbdbbf6:3736
+executeDispatch @ chunk-RPCDYKBN.js?v=1cbdbbf6:7014
+processDispatchQueueItemsInOrder @ chunk-RPCDYKBN.js?v=1cbdbbf6:7034
+processDispatchQueue @ chunk-RPCDYKBN.js?v=1cbdbbf6:7043
+dispatchEventsForPlugins @ chunk-RPCDYKBN.js?v=1cbdbbf6:7051
+(anonymous) @ chunk-RPCDYKBN.js?v=1cbdbbf6:7174
+batchedUpdates$1 @ chunk-RPCDYKBN.js?v=1cbdbbf6:18913
+batchedUpdates @ chunk-RPCDYKBN.js?v=1cbdbbf6:3579
+dispatchEventForPluginEventSystem @ chunk-RPCDYKBN.js?v=1cbdbbf6:7173
+dispatchEventWithEnableCapturePhaseSelectiveHydrationWithoutDiscreteEventReplay @ chunk-RPCDYKBN.js?v=1cbdbbf6:5478
+dispatchEvent @ chunk-RPCDYKBN.js?v=1cbdbbf6:5472
+dispatchDiscreteEvent @ chunk-RPCDYKBN.js?v=1cbdbbf6:5449Understand this error

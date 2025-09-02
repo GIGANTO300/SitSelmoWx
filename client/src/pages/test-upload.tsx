@@ -110,10 +110,37 @@ export default function TestUpload() {
       }, 100); // Rýchlejší progress pre lepší UX
 
       console.log('📤 Sending upload request...');
+      console.log('📤 FormData details:', formData);
+      console.log('📤 FormData entries:', Array.from(formData.entries()));
       
+      // Najprv skúsime test endpoint bez auth
+      console.log('📤 Testing auth-free endpoint first...');
+      try {
+        const testResponse = await fetch('/api/test-upload', {
+          method: 'POST',
+          body: formData,
+        });
+        console.log('📤 Test endpoint response:', {
+          status: testResponse.status,
+          ok: testResponse.ok
+        });
+        if (testResponse.ok) {
+          const testData = await testResponse.json();
+          console.log('📤 Test endpoint data:', testData);
+        }
+      } catch (testError) {
+        console.error('📤 Test endpoint failed:', testError);
+      }
+
+      // Teraz skúsime skutočný endpoint
+      console.log('📤 Trying real messenger endpoint...');
       const response = await fetch('/api/upload/messenger', {
         method: 'POST',
         body: formData,
+        // Nevyužívame Content-Type header pre FormData - browser ho nastaví automaticky
+      }).catch(fetchError => {
+        console.error('📤 Fetch error caught:', fetchError);
+        throw new Error(`Network error: ${fetchError.message}`);
       });
 
       clearInterval(progressInterval);
@@ -172,13 +199,16 @@ export default function TestUpload() {
     } catch (error) {
       console.error('Upload error details:', {
         error: error,
+        errorType: typeof error,
         message: error instanceof Error ? error.message : 'Unknown error',
         status: error instanceof Error && 'status' in error ? (error as any).status : 'No status',
         response: error instanceof Error && 'response' in error ? (error as any).response : 'No response',
         stack: error instanceof Error ? error.stack : 'No stack',
         fileName: attachment.file.name,
         fileSize: attachment.file.size,
-        fileType: attachment.file.type
+        fileType: attachment.file.type,
+        errorToString: String(error),
+        errorJSON: JSON.stringify(error, null, 2)
       });
       
       setAttachments(prev => prev.map(att => 
