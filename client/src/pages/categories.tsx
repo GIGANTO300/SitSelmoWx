@@ -256,7 +256,7 @@ export default function Categories() {
                               </SelectTrigger>
                             </FormControl>
                             <SelectContent>
-                              <SelectItem value="">Root Category</SelectItem>
+                              <SelectItem value="root">Root Category</SelectItem>
                               {categories
                                 .filter(c => c.id !== editingCategory?.id)
                                 .map((category) => (

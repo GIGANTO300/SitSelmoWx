@@ -32,8 +32,24 @@ export const tenantContext: RequestHandler = async (req, res, next) => {
 
     // Get user from database to check role and tenant
     console.log('📋 tenantContext: Getting user from database...');
-    const user = await storage.getUser(userId);
+    let user = await storage.getUser(userId);
     console.log('👤 tenantContext: User from DB:', user);
+    
+    // Development mode - create mock user if needed
+    if (!user && process.env.NODE_ENV === 'development' && userId === 'test-super-admin') {
+      console.log('🔧 tenantContext: Using development mock user');
+      user = {
+        id: 'test-super-admin',
+        email: 'test@nexus.com',
+        firstName: 'Test',
+        lastName: 'User',
+        role: 'super_admin',
+        tenantId: 'demo-tenant-1',
+        createdAt: new Date(),
+        updatedAt: new Date()
+      };
+    }
+    
     if (!user) {
       console.log('❌ tenantContext: User not found in database');
       return res.status(401).json({ message: "User not found" });

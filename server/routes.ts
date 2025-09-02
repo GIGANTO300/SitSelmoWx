@@ -117,23 +117,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Products (Protected routes with tenant isolation)
-  app.get("/api/products", isAuthenticated, setUserRole, async (req: any, res) => {
+  app.get("/api/products", isAuthenticated, setUserRole, tenantContext, async (req: any, res) => {
     try {
-      // Super admin gets all products across tenants
-      if (req.userRole === 'super_admin') {
-        const products = await storage.getAllTenantsProducts();
-        res.json(products);
-        return;
-      }
-      
-      // Tenant admin needs tenant context
-      if (!req.tenantId) {
-        return res.status(403).json({ message: "Tenant admin without assigned tenant" });
-      }
-      
-      const products = await storage.getProducts(req.tenantId);
+      console.log("🔍 Products API: req.tenantId:", req.tenantId, "req.userRole:", req.userRole);
+      const tenantId = getTenantId(req);
+      console.log("🔍 Products API: getTenantId result:", tenantId);
+      const products = await storage.getProducts(tenantId);
+      console.log("🔍 Products API: products count:", products.length);
       res.json(products);
     } catch (error) {
+      console.error("Error fetching products:", error);
       res.status(500).json({ message: "Failed to fetch products" });
     }
   });

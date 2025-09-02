@@ -294,6 +294,7 @@ export class DatabaseStorage implements IStorage {
 
   // Products (tenant-isolated)
   async getProducts(tenantId: string): Promise<Product[]> {
+    console.log("🔍 getProducts called with tenantId:", tenantId);
     // Demo produkty s reálnymi cenami a fotkami
     const demoProducts = [
       // Šaty
