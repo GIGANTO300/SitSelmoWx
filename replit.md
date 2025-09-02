@@ -96,3 +96,24 @@ Preferred communication style: Simple, everyday language (Slovak).
 **Charts and Visualization**: Recharts library for data visualization components in the analytics dashboard.
 
 **Icons**: Lucide React for consistent iconography throughout the application.
+
+# Recent Changes
+
+- Implemented Facebook Messenger integration with real-time polling system for message synchronization
+- Added hybrid approach: Node.js polling for messages + webhooks for comments/reactions
+- Created dual database storage (messages + messages_in tables) for data compatibility
+- Established Facebook API centralized control with page access token management
+- Integrated React Query for efficient data fetching and caching across dashboard components
+- **CRITICAL FIX: Duplicate message sending (Sept 2, 2025)** - Resolved critical bug where messages were sent twice to real Facebook Messenger due to dual endpoints calling Facebook API separately
+
+# Known Issues & Solutions
+
+## Duplicate Message Sending to Facebook Messenger
+
+**Problem**: Messages sent from dashboard appeared twice in real Facebook Messenger and UI
+**Root Cause**: Two different API endpoints (`/api/customers/:id/message` and `/api/conversations/:customerId/messages`) both called Facebook API separately
+**Solution**: 
+1. Consolidated both endpoints to use single `storage.sendMessageToCustomer()` method
+2. Fixed deduplicated display in UI with content-based deduplification (2-minute window)
+3. Added messageId generation for outgoing messages to prevent database duplicates
+**Files affected**: `server/routes.ts`, `server/database-storage.ts`
