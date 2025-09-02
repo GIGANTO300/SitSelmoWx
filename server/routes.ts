@@ -162,13 +162,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const tenantId = getTenantId(req);
       const updateData = req.body;
+      
+      console.log('🔧 Product update data:', JSON.stringify(updateData, null, 2));
+      console.log('🆔 Product ID:', req.params.id);
+      console.log('🏢 Tenant ID:', tenantId);
+      
       const product = await storage.updateProduct(req.params.id, updateData, tenantId);
       if (!product) {
         return res.status(404).json({ message: "Product not found" });
       }
       res.json(product);
     } catch (error) {
-      res.status(500).json({ message: "Failed to update product" });
+      console.error('❌ Product update error:', error);
+      console.error('❌ Error details:', error.message);
+      console.error('❌ Error stack:', error.stack);
+      res.status(500).json({ message: "Failed to update product", error: error.message });
     }
   });
 
