@@ -109,6 +109,8 @@ export default function TestUpload() {
         ));
       }, 100); // Rýchlejší progress pre lepší UX
 
+      console.log('📤 Sending upload request...');
+      
       const response = await fetch('/api/upload/messenger', {
         method: 'POST',
         body: formData,
@@ -116,12 +118,40 @@ export default function TestUpload() {
 
       clearInterval(progressInterval);
 
+      console.log('📤 Response received:', {
+        status: response.status,
+        statusText: response.statusText,
+        ok: response.ok,
+        headers: Object.fromEntries(response.headers.entries())
+      });
+
       if (!response.ok) {
-        const errorText = await response.text();
-        throw new Error(`Upload failed: ${response.status} ${errorText}`);
+        let errorText;
+        try {
+          errorText = await response.text();
+        } catch (e) {
+          errorText = 'Could not read response';
+        }
+        
+        console.error('📤 Upload failed with response:', {
+          status: response.status,
+          statusText: response.statusText,
+          errorText: errorText
+        });
+        
+        throw new Error(`Upload failed: ${response.status} ${response.statusText} - ${errorText}`);
       }
 
-      const { uploadURL } = await response.json();
+      let responseData;
+      try {
+        responseData = await response.json();
+        console.log('📤 Response data:', responseData);
+      } catch (e) {
+        console.error('📤 Failed to parse JSON response:', e);
+        throw new Error('Server returned invalid JSON response');
+      }
+
+      const { uploadURL } = responseData;
 
       setAttachments(prev => prev.map(att => 
         att.id === attachment.id 
@@ -140,7 +170,16 @@ export default function TestUpload() {
       });
 
     } catch (error) {
-      console.error('Upload error:', error);
+      console.error('Upload error details:', {
+        error: error,
+        message: error instanceof Error ? error.message : 'Unknown error',
+        status: error instanceof Error && 'status' in error ? (error as any).status : 'No status',
+        response: error instanceof Error && 'response' in error ? (error as any).response : 'No response',
+        stack: error instanceof Error ? error.stack : 'No stack',
+        fileName: attachment.file.name,
+        fileSize: attachment.file.size,
+        fileType: attachment.file.type
+      });
       
       setAttachments(prev => prev.map(att => 
         att.id === attachment.id 
@@ -148,9 +187,15 @@ export default function TestUpload() {
           : att
       ));
 
+      // Pokúsime sa získať detaily z response
+      let errorMessage = `${attachment.file.name} sa nepodarilo nahrať`;
+      if (error instanceof Error) {
+        errorMessage = error.message;
+      }
+
       toast({
         title: "❌ Upload zlyhal",
-        description: error instanceof Error ? error.message : `${attachment.file.name} sa nepodarilo nahrať`,
+        description: errorMessage,
         variant: "destructive",
       });
     }
