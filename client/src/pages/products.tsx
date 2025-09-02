@@ -379,10 +379,10 @@ export default function Products() {
                   <Card key={product.id} className="group hover:shadow-xl transition-all duration-300 hover:-translate-y-1">
                     <CardHeader className="pb-3">
                       {/* Product Image Gallery */}
-                      {product.images && product.images.length > 0 ? (
+                      {product.imageUrl ? (
                         <div className="relative aspect-square rounded-lg overflow-hidden bg-gradient-to-br from-purple-100 to-blue-100">
                           <img
-                            src={`/product-images${product.images[product.mainImageIndex || 0]}`}
+                            src={product.imageUrl}
                             alt={product.name}
                             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                             onError={(e) => {
@@ -391,9 +391,6 @@ export default function Products() {
                               target.parentElement?.classList.add('bg-gray-200');
                             }}
                           />
-                          <div className="absolute top-2 right-2 bg-black/70 text-white px-2 py-1 rounded-md text-xs">
-                            📸 {product.images.length}
-                          </div>
                           {product.liveCode && (
                             <div className="absolute bottom-2 left-2 bg-red-500 text-white px-3 py-1 rounded-full text-sm font-bold">
                               🔥 {product.liveCode}
