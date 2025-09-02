@@ -149,6 +149,7 @@ export default function MessagesPage() {
         const uploadResponse = await fetch('/api/upload/messenger', {
           method: 'POST',
           body: formData,
+          credentials: 'include'
         });
         
         if (!uploadResponse.ok) {
@@ -207,6 +208,7 @@ export default function MessagesPage() {
         const uploadResponse = await fetch('/api/upload/messenger', {
           method: 'POST',
           body: formData,
+          credentials: 'include'
         });
         
         if (!uploadResponse.ok) {
