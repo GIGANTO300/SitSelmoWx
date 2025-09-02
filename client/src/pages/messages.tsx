@@ -16,7 +16,6 @@ import { Separator } from "@/components/ui/separator";
 import type { Message, Customer } from "@shared/schema";
 import { MessageCircle, Send, Facebook, Instagram, Paperclip, Image, CheckCheck, Check, Clock, Phone, VideoIcon, MoreVertical, Search, Smile } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { ObjectUploader } from "@/components/ObjectUploader";
 
 export default function MessagesPage() {
   const { toast } = useToast();
@@ -25,6 +24,7 @@ export default function MessagesPage() {
   const [selectedPage, setSelectedPage] = useState<string>("");
   const [messageType, setMessageType] = useState<'text' | 'image' | 'template'>('text');
   const [showAttachments, setShowAttachments] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
 
   // Auto-scroll to bottom when new messages arrive
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -122,6 +122,116 @@ export default function MessagesPage() {
     : null;
 
   const customerMessages: any[] = conversationMessages || [];
+
+  // Funkcia pre upload súborov cez Messenger API
+  const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file || !selectedCustomerId || isUploading) return;
+    
+    setIsUploading(true);
+    
+    try {
+      // Nahraj súbor na server
+      const formData = new FormData();
+      formData.append('file', file);
+      
+      const uploadResponse = await fetch('/api/upload/messenger', {
+        method: 'POST',
+        body: formData,
+      });
+      
+      if (!uploadResponse.ok) {
+        throw new Error('Upload failed');
+      }
+      
+      const { uploadURL } = await uploadResponse.json();
+      
+      // Odošli attachment cez Messenger API
+      await apiRequest(`/api/customers/${selectedCustomerId}/attachment`, {
+        method: 'POST',
+        body: {
+          attachmentUrl: uploadURL,
+          attachmentType: 'file',
+          platform: 'messenger'
+        }
+      });
+      
+      // Refresh správy
+      queryClient.invalidateQueries({ queryKey: ["/api/conversations", selectedCustomerId, "messages"] });
+      
+      toast({
+        title: "✅ Súbor odoslaný",
+        description: `${file.name} bol úspešne odoslaný zákazníkovi`,
+      });
+      
+    } catch (error) {
+      console.error('Upload error:', error);
+      toast({
+        title: "❌ Chyba pri odosielaní",
+        description: "Súbor sa nepodarilo nahrať a odoslať",
+        variant: "destructive",
+      });
+    } finally {
+      setIsUploading(false);
+      // Reset input
+      event.target.value = '';
+    }
+  };
+
+  // Funkcia pre upload obrázkov cez Messenger API  
+  const handleImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file || !selectedCustomerId || isUploading) return;
+    
+    setIsUploading(true);
+    
+    try {
+      // Nahraj obrázok na server
+      const formData = new FormData();
+      formData.append('file', file);
+      
+      const uploadResponse = await fetch('/api/upload/messenger', {
+        method: 'POST',
+        body: formData,
+      });
+      
+      if (!uploadResponse.ok) {
+        throw new Error('Upload failed');
+      }
+      
+      const { uploadURL } = await uploadResponse.json();
+      
+      // Odošli obrázok cez Messenger API
+      await apiRequest(`/api/customers/${selectedCustomerId}/attachment`, {
+        method: 'POST',
+        body: {
+          attachmentUrl: uploadURL,
+          attachmentType: 'image',
+          platform: 'messenger'
+        }
+      });
+      
+      // Refresh správy
+      queryClient.invalidateQueries({ queryKey: ["/api/conversations", selectedCustomerId, "messages"] });
+      
+      toast({
+        title: "✅ Obrázok odoslaný",
+        description: `${file.name} bol úspešne odoslaný zákazníkovi`,
+      });
+      
+    } catch (error) {
+      console.error('Upload error:', error);
+      toast({
+        title: "❌ Chyba pri odosielaní",
+        description: "Obrázok sa nepodarilo nahrať a odoslať",
+        variant: "destructive",
+      });
+    } finally {
+      setIsUploading(false);
+      // Reset input
+      event.target.value = '';
+    }
+  };
 
   const handleSendMessage = () => {
     if (!selectedCustomerId || !newMessage.trim()) return;
@@ -410,97 +520,55 @@ export default function MessagesPage() {
                   <div className="p-4 border-t border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
                     <div className="flex items-end space-x-3">
                       <div className="flex space-x-2">
-                        <ObjectUploader
-                          maxNumberOfFiles={1}
-                          maxFileSize={10485760}
-                          onGetUploadParameters={async () => {
-                            const response = await apiRequest('/api/upload/messenger', {
-                              method: 'POST'
-                            });
-                            return { method: 'PUT' as const, url: response.uploadURL };
-                          }}
-                          onComplete={async (result) => {
-                            if (result.successful.length > 0) {
-                              const uploadedFile = result.successful[0];
-                              const attachmentUrl = uploadedFile.uploadURL;
-                              
-                              try {
-                                await apiRequest(`/api/customers/${selectedCustomerId}/attachment`, {
-                                  method: 'POST',
-                                  body: {
-                                    attachmentUrl,
-                                    attachmentType: 'file',
-                                    platform: 'messenger'
-                                  }
-                                });
-                                
-                                // Refresh messages
-                                queryClient.invalidateQueries({ queryKey: ["/api/conversations", selectedCustomerId, "messages"] });
-                                
-                                toast({
-                                  title: "Súbor odoslaný",
-                                  description: "Príloha bola úspešne odoslaná zákazníkovi",
-                                });
-                              } catch (error) {
-                                console.error('Error sending attachment:', error);
-                                toast({
-                                  title: "Chyba",
-                                  description: "Nepodarilo sa odoslať prílohu",
-                                  variant: "destructive",
-                                });
-                              }
-                            }
-                          }}
-                          buttonClassName="h-8 w-8 p-0"
-                        >
-                          <Paperclip className="h-4 w-4" />
-                        </ObjectUploader>
+                        {/* Skryté file input pre súbory */}
+                        <input
+                          type="file"
+                          id="file-input"
+                          className="hidden"
+                          accept="*/*"
+                          onChange={handleFileUpload}
+                        />
                         
-                        <ObjectUploader
-                          maxNumberOfFiles={1}
-                          maxFileSize={10485760}
-                          onGetUploadParameters={async () => {
-                            const response = await apiRequest('/api/upload/messenger', {
-                              method: 'POST'
-                            });
-                            return { method: 'PUT' as const, url: response.uploadURL };
-                          }}
-                          onComplete={async (result) => {
-                            if (result.successful.length > 0) {
-                              const uploadedFile = result.successful[0];
-                              const attachmentUrl = uploadedFile.uploadURL;
-                              
-                              try {
-                                await apiRequest(`/api/customers/${selectedCustomerId}/attachment`, {
-                                  method: 'POST',
-                                  body: {
-                                    attachmentUrl,
-                                    attachmentType: 'image',
-                                    platform: 'messenger'
-                                  }
-                                });
-                                
-                                // Refresh messages
-                                queryClient.invalidateQueries({ queryKey: ["/api/conversations", selectedCustomerId, "messages"] });
-                                
-                                toast({
-                                  title: "Obrázok odoslaný",
-                                  description: "Obrázok bol úspešne odoslaný zákazníkovi",
-                                });
-                              } catch (error) {
-                                console.error('Error sending image:', error);
-                                toast({
-                                  title: "Chyba",
-                                  description: "Nepodarilo sa odoslať obrázok",
-                                  variant: "destructive",
-                                });
-                              }
-                            }
-                          }}
-                          buttonClassName="h-8 w-8 p-0"
+                        {/* Skryté file input pre obrázky */}
+                        <input
+                          type="file"
+                          id="image-input"
+                          className="hidden"
+                          accept="image/*"
+                          onChange={handleImageUpload}
+                        />
+                        
+                        {/* Tlačidlo pre súbory */}
+                        <Button 
+                          size="sm" 
+                          variant="ghost" 
+                          className="h-8 w-8 p-0"
+                          onClick={() => document.getElementById('file-input')?.click()}
+                          disabled={!selectedCustomerId || isUploading}
+                          data-testid="button-attach-file"
                         >
-                          <Image className="h-4 w-4" />
-                        </ObjectUploader>
+                          {isUploading ? (
+                            <div className="h-4 w-4 animate-spin rounded-full border-2 border-gray-300 border-t-blue-600"></div>
+                          ) : (
+                            <Paperclip className="h-4 w-4" />
+                          )}
+                        </Button>
+                        
+                        {/* Tlačidlo pre obrázky */}
+                        <Button 
+                          size="sm" 
+                          variant="ghost" 
+                          className="h-8 w-8 p-0"
+                          onClick={() => document.getElementById('image-input')?.click()}
+                          disabled={!selectedCustomerId || isUploading}
+                          data-testid="button-attach-image"
+                        >
+                          {isUploading ? (
+                            <div className="h-4 w-4 animate-spin rounded-full border-2 border-gray-300 border-t-blue-600"></div>
+                          ) : (
+                            <Image className="h-4 w-4" />
+                          )}
+                        </Button>
                       </div>
                       <div className="flex-1 relative">
                         <Input
