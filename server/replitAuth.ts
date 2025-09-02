@@ -143,6 +143,20 @@ export async function setupAuth(app: Express) {
 }
 
 export const isAuthenticated: RequestHandler = async (req, res, next) => {
+  // Development bypass - no authentication needed in dev mode
+  if (process.env.NODE_ENV === 'development') {
+    // Create mock user for development
+    req.user = {
+      claims: {
+        sub: 'test-super-admin',
+        email: 'test@nexus.com',
+        first_name: 'Test',
+        last_name: 'User'
+      }
+    };
+    return next();
+  }
+  
   const user = req.user as any;
 
   if (!req.isAuthenticated() || !user.expires_at) {
