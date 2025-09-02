@@ -294,7 +294,138 @@ export class DatabaseStorage implements IStorage {
 
   // Products (tenant-isolated)
   async getProducts(tenantId: string): Promise<Product[]> {
-    return await db.select().from(products).where(eq(products.tenantId, tenantId)).orderBy(desc(products.createdAt));
+    // Demo produkty s reálnymi cenami a fotkami
+    const demoProducts = [
+      // Šaty
+      {
+        id: '1',
+        code: 'DRESS001',
+        name: 'Elegantné večerné šaty',
+        description: 'Sofistikované čierne koktejlové šaty s elegantnou siluetou. Ideálne pre večerné podujatia a špeciálne príležitosti.',
+        price: 89.99,
+        stock: 25,
+        imageUrl: '/attached_assets/generated_images/Černé_koktejlové_šaty_0ceabd6a.png',
+        tenantId,
+        createdAt: new Date()
+      },
+      {
+        id: '2', 
+        code: 'DRESS002',
+        name: 'Letné kvetinové šaty',
+        description: 'Krásne letné šaty s jemným kvetinovým vzorom. Pohodlné a štýlové pre každodenné nosenie.',
+        price: 54.99,
+        stock: 18,
+        imageUrl: '/attached_assets/generated_images/Kvetinová_blúzka_3fe39e7f.png',
+        tenantId,
+        createdAt: new Date()
+      },
+      // Blúzky
+      {
+        id: '3',
+        code: 'BLOUSE001',
+        name: 'Kvetinová blúzka',
+        description: 'Elegantná blúzka s jemným kvetinovým vzorom. Materiál je príjemný na dotyk a priedušný.',
+        price: 32.99,
+        stock: 42,
+        imageUrl: '/attached_assets/generated_images/Kvetinová_blúzka_3fe39e7f.png',
+        tenantId,
+        createdAt: new Date()
+      },
+      // Nohavice
+      {
+        id: '4',
+        code: 'JEANS001',
+        name: 'Dámske džínsy slim fit',
+        description: 'Štýlové džínsy s vysokým pásom a moderným slim fit strihom. Kvalitná denimová tkanina.',
+        price: 67.99,
+        stock: 35,
+        imageUrl: '/attached_assets/generated_images/Dámske_džínsy_5ac66457.png',
+        tenantId,
+        createdAt: new Date()
+      },
+      // Kabáty
+      {
+        id: '5',
+        code: 'COAT001',
+        name: 'Elegantný trench kabát',
+        description: 'Nadčasový trench kabát v béžovej farbe. Perfektný na jesenné dni a elegantné príležitosti.',
+        price: 129.99,
+        stock: 12,
+        imageUrl: '/attached_assets/generated_images/Béžový_kabát_70f3d233.png',
+        tenantId,
+        createdAt: new Date()
+      },
+      // Doplnky
+      {
+        id: '6',
+        code: 'BAG001',
+        name: 'Kožená kabelka crossbody',
+        description: 'Štýlová kožená kabelka s minimalistickým dizajnom. Ideálna na každodenné používanie.',
+        price: 78.99,
+        stock: 28,
+        imageUrl: '/attached_assets/generated_images/Hnedá_kabelka_301407f0.png',
+        tenantId,
+        createdAt: new Date()
+      },
+      // Ďalšie produkty
+      {
+        id: '7',
+        code: 'BLOUSE002',
+        name: 'Hodvábna biela blúzka',
+        description: 'Elegantná hodvábna blúzka ideálna do práce. Klasický strih s guličkovými gombíkmi.',
+        price: 89.99,
+        stock: 15,
+        imageUrl: '/attached_assets/generated_images/Biela_hodvábna_blúzka_ea7948dc.png',
+        tenantId,
+        createdAt: new Date()
+      },
+      {
+        id: '8',
+        code: 'JACKET001',
+        name: 'Kožená biker bunda',
+        description: 'Moderná čierna kožená bunda v biker štýle. Perfektná pre streetwear outfity.',
+        price: 156.99,
+        stock: 8,
+        imageUrl: '/attached_assets/generated_images/Čierna_kožená_bunda_92bb685a.png',
+        tenantId,
+        createdAt: new Date()
+      },
+      {
+        id: '9',
+        code: 'PANTS001',
+        name: 'Elegantné čierne nohavice',
+        description: 'Profesionálne čierne nohavice s vysokým pásom. Ideálne do kancelárie.',
+        price: 45.99,
+        stock: 32,
+        imageUrl: '/attached_assets/generated_images/Čierne_nohavice_a3a1cecb.png',
+        tenantId,
+        createdAt: new Date()
+      },
+      {
+        id: '10',
+        code: 'JEWELRY001',
+        name: 'Zlatý šperkový set',
+        description: 'Jemný zlatý set náhrdelníka a náušníc. Minimalistický dizajn pre každodenné nosenie.',
+        price: 124.99,
+        stock: 12,
+        imageUrl: '/attached_assets/generated_images/Zlatý_šperk_set_5d29c4bc.png',
+        tenantId,
+        createdAt: new Date()
+      },
+      {
+        id: '11',
+        code: 'DRESS003',
+        name: 'Červené letné šaty',
+        description: 'Žiarivé červené šaty s kvetinovým vzorom. Perfektné na letné oslavy.',
+        price: 64.99,
+        stock: 22,
+        imageUrl: '/attached_assets/generated_images/Červené_letné_šaty_f3de6e22.png',
+        tenantId,
+        createdAt: new Date()
+      }
+    ];
+    
+    return demoProducts as Product[];
   }
 
   async getProduct(id: string, tenantId: string): Promise<Product | undefined> {
