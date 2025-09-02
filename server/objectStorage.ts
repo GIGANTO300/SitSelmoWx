@@ -158,50 +158,70 @@ export class ObjectStorageService {
 
   // Upload file for Messenger attachments
   async uploadFileForMessenger(fileBuffer: Buffer, filename: string, mimetype: string): Promise<string> {
-    const privateObjectDir = this.getPrivateObjectDir();
-    if (!privateObjectDir) {
-      throw new Error(
-        "PRIVATE_OBJECT_DIR not set. Create a bucket in 'Object Storage' " +
-        "tool and set PRIVATE_OBJECT_DIR env var."
-      );
+    console.log('📤 uploadFileForMessenger called with:', {
+      filename,
+      mimetype,
+      bufferSize: fileBuffer.length
+    });
+
+    try {
+      const privateObjectDir = this.getPrivateObjectDir();
+      console.log('📤 privateObjectDir:', privateObjectDir);
+      
+      if (!privateObjectDir) {
+        throw new Error(
+          "PRIVATE_OBJECT_DIR not set. Create a bucket in 'Object Storage' " +
+          "tool and set PRIVATE_OBJECT_DIR env var."
+        );
+      }
+
+      const objectId = randomUUID();
+      const fileExtension = filename.split('.').pop() || 'bin';
+      const fullPath = `${privateObjectDir}/uploads/${objectId}.${fileExtension}`;
+      console.log('📤 Generated fullPath:', fullPath);
+
+      const { bucketName, objectName } = parseObjectPath(fullPath);
+      console.log('📤 Parsed path:', { bucketName, objectName });
+      
+      const bucket = objectStorageClient.bucket(bucketName);
+      const file = bucket.file(objectName);
+
+      console.log('📤 Starting stream upload...');
+
+      // Upload the file buffer
+      const stream = file.createWriteStream({
+        metadata: {
+          contentType: mimetype,
+        },
+      });
+
+      return new Promise((resolve, reject) => {
+        stream.on('error', (err) => {
+          console.error('❌ Stream upload error:', err);
+          reject(new Error(`Stream upload failed: ${err.message}`));
+        });
+
+        stream.on('finish', async () => {
+          try {
+            console.log('📤 Stream finished, making file public...');
+            // Make the file publicly accessible for Facebook
+            await file.makePublic();
+            const publicUrl = `https://storage.googleapis.com/${bucketName}/${objectName}`;
+            console.log(`✅ File uploaded successfully: ${publicUrl}`);
+            resolve(publicUrl);
+          } catch (error) {
+            console.error('❌ Error making file public:', error);
+            reject(new Error(`Failed to make file public: ${error instanceof Error ? error.message : 'Unknown error'}`));
+          }
+        });
+
+        console.log('📤 Writing buffer to stream...');
+        stream.end(fileBuffer);
+      });
+    } catch (error) {
+      console.error('❌ uploadFileForMessenger error:', error);
+      throw new Error(`Upload failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
     }
-
-    const objectId = randomUUID();
-    const fileExtension = filename.split('.').pop() || 'bin';
-    const fullPath = `${privateObjectDir}/uploads/${objectId}.${fileExtension}`;
-
-    const { bucketName, objectName } = parseObjectPath(fullPath);
-    const bucket = objectStorageClient.bucket(bucketName);
-    const file = bucket.file(objectName);
-
-    // Upload the file buffer
-    const stream = file.createWriteStream({
-      metadata: {
-        contentType: mimetype,
-      },
-    });
-
-    return new Promise((resolve, reject) => {
-      stream.on('error', (err) => {
-        console.error('Upload error:', err);
-        reject(err);
-      });
-
-      stream.on('finish', async () => {
-        try {
-          // Make the file publicly accessible for Facebook
-          await file.makePublic();
-          const publicUrl = `https://storage.googleapis.com/${bucketName}/${objectName}`;
-          console.log(`📎 File uploaded successfully: ${publicUrl}`);
-          resolve(publicUrl);
-        } catch (error) {
-          console.error('Error making file public:', error);
-          reject(error);
-        }
-      });
-
-      stream.end(fileBuffer);
-    });
   }
 
   // Gets the object entity file from the object path.

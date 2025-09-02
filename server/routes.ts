@@ -947,10 +947,42 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Upload file for Messenger (returns upload URL)
   app.post('/api/upload/messenger', isAuthenticated, upload.single('file'), async (req, res) => {
     console.log('📤 MESSENGER UPLOAD ENDPOINT CALLED!');
+    console.log('📤 File info:', {
+      filename: req.file?.originalname,
+      mimetype: req.file?.mimetype,
+      size: req.file?.size
+    });
+    
     try {
       if (!req.file) {
+        console.error('❌ No file uploaded in request');
         return res.status(400).json({ message: 'No file uploaded' });
       }
+
+      // Validácia veľkosti súboru (max 25MB pre Facebook Messenger)
+      const maxSize = 25 * 1024 * 1024; // 25MB
+      if (req.file.size > maxSize) {
+        console.error(`❌ File too large: ${req.file.size} bytes`);
+        return res.status(400).json({ message: 'File too large. Maximum size is 25MB' });
+      }
+
+      // Validácia typov súborov
+      const allowedTypes = [
+        'image/jpeg', 'image/png', 'image/gif', 'image/webp',
+        'video/mp4', 'video/quicktime', 'video/x-msvideo', 'video/webm',
+        'application/pdf', 'text/plain', 
+        'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'audio/mpeg', 'audio/wav', 'audio/ogg'
+      ];
+
+      if (!allowedTypes.includes(req.file.mimetype)) {
+        console.error(`❌ File type not supported: ${req.file.mimetype}`);
+        return res.status(400).json({ 
+          message: `File type not supported: ${req.file.mimetype}. Supported types: images, videos, documents, audio` 
+        });
+      }
+
+      console.log('📤 Starting upload to object storage...');
 
       // Upload file to object storage
       const objectStorageService = new ObjectStorageService();
@@ -961,10 +993,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
       );
 
       console.log(`✅ File uploaded successfully: ${uploadURL}`);
-      res.json({ uploadURL });
+      res.json({ 
+        uploadURL,
+        fileName: req.file.originalname,
+        fileSize: req.file.size,
+        mimeType: req.file.mimetype
+      });
     } catch (error) {
-      console.error('❌ Upload error:', error);
-      res.status(500).json({ message: 'Failed to upload file', error: error instanceof Error ? error.message : 'Unknown error' });
+      console.error('❌ Upload error details:', {
+        message: error instanceof Error ? error.message : 'Unknown error',
+        stack: error instanceof Error ? error.stack : undefined,
+        error: error
+      });
+      
+      res.status(500).json({ 
+        message: 'Failed to upload file', 
+        error: error instanceof Error ? error.message : 'Unknown error',
+        details: error instanceof Error ? error.stack : undefined
+      });
     }
   });
 
