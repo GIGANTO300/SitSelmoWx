@@ -186,14 +186,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Object Storage routes for product images
+  // 📸 BRUTÁLNY endpoint pre upload produktových fotiek
   app.post("/api/products/upload-image", isAuthenticated, tenantContext, async (req, res) => {
     try {
       const objectStorageService = new ObjectStorageService();
-      const uploadURL = await objectStorageService.getProductImageUploadURL();
+      const uploadURL = await objectStorageService.getObjectEntityUploadURL();
       res.json({ uploadURL });
     } catch (error) {
       console.error("Error getting upload URL:", error);
       res.status(500).json({ error: "Failed to get upload URL" });
+    }
+  });
+
+  // 📋 Get customers for messenger sharing dropdown
+  app.get("/api/customers", isAuthenticated, tenantContext, async (req, res) => {
+    try {
+      const tenantId = getTenantId(req);
+      const customers = await storage.getCustomers(tenantId);
+      
+      // Return simplified customer data for UI
+      const customerList = customers.map(customer => ({
+        id: customer.id,
+        name: customer.name,
+        profilePicUrl: customer.profilePicUrl,
+        platform: customer.platform || 'facebook'
+      }));
+      
+      res.json(customerList);
+    } catch (error) {
+      console.error("Error fetching customers:", error);
+      res.status(500).json({ error: "Failed to fetch customers" });
     }
   });
 

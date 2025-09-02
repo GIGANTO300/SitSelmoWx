@@ -70,6 +70,12 @@ export default function Products() {
     staleTime: 30000, // Cache for 30s for better performance
   });
 
+  // 🗂️ Get customers for messenger sharing
+  const { data: customers = [] } = useQuery<{id: string; name: string; profilePicUrl?: string; platform: string}[]>({
+    queryKey: ["/api/customers"],
+    enabled: !!shareDialogProduct,
+  });
+
   // 📸 Get upload parameters for product images
   const handleGetUploadParameters = async () => {
     const response = await apiRequest("POST", "/api/products/upload-image");
@@ -376,9 +382,14 @@ export default function Products() {
                       {product.images && product.images.length > 0 ? (
                         <div className="relative aspect-square rounded-lg overflow-hidden bg-gradient-to-br from-purple-100 to-blue-100">
                           <img
-                            src={product.images[product.mainImageIndex || 0]}
+                            src={`/product-images${product.images[product.mainImageIndex || 0]}`}
                             alt={product.name}
                             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                            onError={(e) => {
+                              const target = e.target as HTMLImageElement;
+                              target.style.display = 'none';
+                              target.parentElement?.classList.add('bg-gray-200');
+                            }}
                           />
                           <div className="absolute top-2 right-2 bg-black/70 text-white px-2 py-1 rounded-md text-xs">
                             📸 {product.images.length}
@@ -547,21 +558,43 @@ export default function Products() {
                             <SelectTrigger>
                               <SelectValue />
                             </SelectTrigger>
-                            <SelectContent>
+                            <SelectContent className="max-h-60 overflow-y-auto">
                               <SelectItem value="all">
                                 <div className="flex items-center">
                                   <Users className="mr-2 h-4 w-4" />
-                                  Všetkým zákazníkom
+                                  Všetkým zákazníkom ({customers.length})
                                 </div>
                               </SelectItem>
-                              <SelectItem value="selected">
-                                <div className="flex items-center">
-                                  <Users className="mr-2 h-4 w-4" />
-                                  Vybraným zákazníkom
-                                </div>
-                              </SelectItem>
+                              <Separator className="my-2" />
+                              {customers.map((customer) => (
+                                <SelectItem key={customer.id} value={customer.id}>
+                                  <div className="flex items-center space-x-2">
+                                    {customer.profilePicUrl ? (
+                                      <img 
+                                        src={customer.profilePicUrl} 
+                                        alt={customer.name}
+                                        className="w-6 h-6 rounded-full object-cover" 
+                                      />
+                                    ) : (
+                                      <div className="w-6 h-6 bg-purple-100 rounded-full flex items-center justify-center">
+                                        <Users className="w-3 h-3 text-purple-600" />
+                                      </div>
+                                    )}
+                                    <span className="truncate">{customer.name}</span>
+                                    <Badge variant="outline" className="ml-auto text-xs">
+                                      {customer.platform}
+                                    </Badge>
+                                  </div>
+                                </SelectItem>
+                              ))}
                             </SelectContent>
                           </Select>
+                          
+                          {customers.length === 0 && (
+                            <p className="text-sm text-gray-500">
+                              📄 Žiadni zákazníci sa nenačítali
+                            </p>
+                          )}
                         </div>
                       </div>
                     </AlertDialogDescription>
@@ -571,10 +604,10 @@ export default function Products() {
                     <AlertDialogAction
                       onClick={() => shareProductMutation.mutate({
                         productId: shareDialogProduct.id,
-                        target: messengerTarget === "all" ? "all" : [],
+                        customerIds: messengerTarget === "all" ? "all" : [messengerTarget],
                       })}
                       className="bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700"
-                      disabled={shareProductMutation.isPending}
+                      disabled={shareProductMutation.isPending || (messengerTarget !== "all" && !customers.find(c => c.id === messengerTarget))}
                     >
                       {shareProductMutation.isPending ? (
                         <>⏳ Odosielam...</>
