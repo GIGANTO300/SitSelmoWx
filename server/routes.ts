@@ -944,6 +944,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Upload file for Messenger (returns upload URL)
+  app.post('/api/upload/messenger', isAuthenticated, upload.single('file'), async (req, res) => {
+    console.log('📤 MESSENGER UPLOAD ENDPOINT CALLED!');
+    try {
+      if (!req.file) {
+        return res.status(400).json({ message: 'No file uploaded' });
+      }
+
+      // Upload file to object storage
+      const objectStorageService = new ObjectStorageService();
+      const uploadURL = await objectStorageService.uploadFileForMessenger(
+        req.file.buffer,
+        req.file.originalname,
+        req.file.mimetype
+      );
+
+      console.log(`✅ File uploaded successfully: ${uploadURL}`);
+      res.json({ uploadURL });
+    } catch (error) {
+      console.error('❌ Upload error:', error);
+      res.status(500).json({ message: 'Failed to upload file', error: error instanceof Error ? error.message : 'Unknown error' });
+    }
+  });
+
   // Send attachment endpoint
   app.post('/api/conversations/:customerId/messages/attachment', isAuthenticated, tenantContext, upload.single('file'), async (req, res) => {
     console.log('📎 ATTACHMENT ENDPOINT CALLED! CustomerID:', req.params.customerId);
