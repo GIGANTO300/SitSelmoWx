@@ -12,7 +12,8 @@ import {
   Store,
   Shield,
   Facebook,
-  FolderOpen
+  FolderOpen,
+  Tag
 } from "lucide-react";
 
 const navigation = [
@@ -21,6 +22,7 @@ const navigation = [
   { name: "Orders", href: "/orders", icon: ShoppingCart, badge: 12 },
   { name: "Products", href: "/products", icon: Package },
   { name: "Categories", href: "/categories", icon: FolderOpen },
+  { name: "Attributes", href: "/attributes", icon: Tag },
   { name: "Customers", href: "/customers", icon: Users },
   { name: "Messages", href: "/messages", icon: MessageCircle, badge: 7 },
   { name: "Settings", href: "/settings", icon: Settings },
