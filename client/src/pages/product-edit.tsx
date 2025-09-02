@@ -13,8 +13,11 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Checkbox } from "@/components/ui/checkbox";
-import { ArrowLeft, Camera, Save, Package, Euro, Ruler, Globe } from "lucide-react";
+import { ArrowLeft, Camera, Save, Package, Euro, Ruler, Globe, Sparkles, Eye, Search, Image, Video } from "lucide-react";
 import { ObjectUploader } from "@/components/ObjectUploader";
+import { RichTextEditor } from "@/components/RichTextEditor";
+import { MediaUploader } from "@/components/MediaUploader";
+import { SEOOptimizer } from "@/components/SEOOptimizer";
 import type { Product } from "@shared/schema";
 
 const formSchema = z.object({
@@ -49,6 +52,9 @@ export default function ProductEdit() {
   const [, setLocation] = useLocation();
   const [match, params] = useRoute("/products/:id/edit");
   const [uploadedImages, setUploadedImages] = useState<string[]>([]);
+  const [seoData, setSeoData] = useState<any>({}); 
+  const [richContent, setRichContent] = useState('');
+  const [previewMode, setPreviewMode] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -73,6 +79,36 @@ export default function ProductEdit() {
     queryKey: [`/api/products/${productId}`],
     enabled: !!productId,
   });
+
+  // Initialize data when product loads
+  useEffect(() => {
+    if (product) {
+      // Populate form
+      Object.keys(product).forEach((key) => {
+        const value = product[key as keyof Product];
+        if (value !== null && value !== undefined) {
+          form.setValue(key as keyof ProductFormData, String(value));
+        }
+      });
+      
+      // Initialize media
+      setUploadedImages(product.images || []);
+      
+      // Initialize rich content
+      setRichContent(product.description || '');
+      
+      // Initialize SEO data
+      setSeoData({
+        title: product.metaTitle || product.name,
+        description: product.metaDescription || product.shortDescription,
+        keywords: [],
+        slug: product.linkRewrite || '',
+        focusKeyword: '',
+        content: product.description || '',
+        altTexts: []
+      });
+    }
+  }, [product, form]);
 
   // Populate form when product loads
   useEffect(() => {
@@ -211,26 +247,30 @@ export default function ProductEdit() {
 
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
         <Tabs defaultValue="basic" className="w-full">
-          <TabsList className="grid w-full grid-cols-5">
-            <TabsTrigger value="basic" className="flex items-center">
-              <Package className="mr-1 h-4 w-4" />
-              Základné
+          <TabsList className="grid w-full grid-cols-6 bg-gradient-to-r from-blue-50 to-purple-50 dark:from-gray-800 dark:to-gray-700">
+            <TabsTrigger value="basic" className="flex items-center gap-2 data-[state=active]:bg-white data-[state=active]:shadow-lg">
+              <Package className="w-4 h-4" />
+              📝 Základné
             </TabsTrigger>
-            <TabsTrigger value="images" className="flex items-center">
-              <Camera className="mr-1 h-4 w-4" />
-              🔥 Fotky
+            <TabsTrigger value="content" className="flex items-center gap-2 data-[state=active]:bg-white data-[state=active]:shadow-lg">
+              <Sparkles className="w-4 h-4" />
+              ✨ Rich Editor
             </TabsTrigger>
-            <TabsTrigger value="pricing" className="flex items-center">
-              <Euro className="mr-1 h-4 w-4" />
-              Ceny
+            <TabsTrigger value="media" className="flex items-center gap-2 data-[state=active]:bg-white data-[state=active]:shadow-lg">
+              <Image className="w-4 h-4" />
+              🎬 Médiá
             </TabsTrigger>
-            <TabsTrigger value="shipping" className="flex items-center">
-              <Ruler className="mr-1 h-4 w-4" />
-              Rozmery
+            <TabsTrigger value="pricing" className="flex items-center gap-2 data-[state=active]:bg-white data-[state=active]:shadow-lg">
+              <Euro className="w-4 h-4" />
+              💰 Ceny
             </TabsTrigger>
-            <TabsTrigger value="seo" className="flex items-center">
-              <Globe className="mr-1 h-4 w-4" />
-              SEO & Live
+            <TabsTrigger value="seo" className="flex items-center gap-2 data-[state=active]:bg-white data-[state=active]:shadow-lg">
+              <Search className="w-4 h-4" />
+              🚀 SEO
+            </TabsTrigger>
+            <TabsTrigger value="preview" className="flex items-center gap-2 data-[state=active]:bg-white data-[state=active]:shadow-lg">
+              <Eye className="w-4 h-4" />
+              👁️ Náhľad
             </TabsTrigger>
           </TabsList>
 
@@ -273,36 +313,61 @@ export default function ProductEdit() {
                 </div>
 
                 <div>
-                  <Label htmlFor="description">📄 Detailný popis</Label>
+                  <Label htmlFor="description">📄 Základný popis</Label>
                   <Textarea
                     id="description"
                     {...form.register("description")}
-                    placeholder="Podrobný popis s technickými parametrami..."
-                    rows={5}
+                    placeholder="Krátky popis pre základné informácie..."
+                    rows={3}
                   />
+                  <p className="text-sm text-gray-600 mt-1">
+                    💡 Pre pokročilé formátovanie využite záložku "✨ Rich Editor"
+                  </p>
                 </div>
               </CardContent>
             </Card>
           </TabsContent>
 
-          {/* Images Tab */}
-          <TabsContent value="images" className="space-y-6">
+          {/* Rich Content Editor Tab */}
+          <TabsContent value="content" className="space-y-6">
             <Card>
               <CardHeader>
-                <CardTitle>🔥 BRUTÁLNE Fotky produktu</CardTitle>
+                <CardTitle className="flex items-center gap-2">
+                  <Sparkles className="w-5 h-5" />
+                  ✨ Rich Text Editor - BRUTÁLNA ÚROVEŇ!
+                </CardTitle>
               </CardHeader>
               <CardContent>
-                <ObjectUploader
-                  maxNumberOfFiles={10}
-                  maxFileSize={10485760}
-                  onGetUploadParameters={handleGetUploadParameters}
-                  onComplete={handleImageUploadComplete}
-                  uploadedImages={uploadedImages}
-                  onRemoveImage={handleRemoveImage}
-                  buttonClassName="w-full"
-                >
-                  📸 Nahrať brutálne fotky
-                </ObjectUploader>
+                <RichTextEditor
+                  value={richContent}
+                  onChange={setRichContent}
+                  placeholder="Vytvorte pokročilý obsah s formátovaním, odkazmi, zoznamami a ďalšími funkciami..."
+                  className="min-h-[400px]"
+                />
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* Advanced Media Tab */}
+          <TabsContent value="media" className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Video className="w-5 h-5" />
+                  🎬 Pokročilý Media Manager
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <MediaUploader
+                  onFilesChange={(files) => {
+                    const imageUrls = files.map(file => file.url);
+                    setUploadedImages(imageUrls);
+                  }}
+                  maxFiles={20}
+                  maxFileSize={100} // 100MB
+                  autoCompress={true}
+                  enableWatermark={true}
+                />
               </CardContent>
             </Card>
           </TabsContent>
@@ -422,48 +487,146 @@ export default function ProductEdit() {
             </Card>
           </TabsContent>
 
-          {/* SEO Tab */}
+          {/* SEO Optimizer Tab */}
           <TabsContent value="seo" className="space-y-6">
             <Card>
               <CardHeader>
-                <CardTitle>🔍 SEO & Live Commerce</CardTitle>
+                <CardTitle className="flex items-center gap-2">
+                  <Search className="w-5 h-5" />
+                  🚀 SEO Optimalizátor - BRUTÁLNA ÚROVEŇ!
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <SEOOptimizer
+                  data={seoData}
+                  onChange={setSeoData}
+                />
+              </CardContent>
+            </Card>
+            
+            <Card>
+              <CardHeader>
+                <CardTitle>🔴 Live Commerce nastavenia</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div>
-                  <Label htmlFor="liveCode">🔥 Live kód</Label>
+                  <Label htmlFor="liveCode">🏷️ Live kód produktu</Label>
                   <Input
                     id="liveCode"
                     {...form.register("liveCode")}
-                    placeholder="LIVE001"
+                    placeholder="LIVE001, AKCIA50..."
+                    data-testid="input-live-code"
                   />
                 </div>
 
                 <div>
-                  <Label htmlFor="livePromo">💥 Live promo text</Label>
-                  <Input
+                  <Label htmlFor="livePromo">🎯 Live promo text</Label>
+                  <Textarea
                     id="livePromo"
                     {...form.register("livePromo")}
-                    placeholder="ZĽAVA 30% len dnes!"
+                    placeholder="Špeciálna ponuka len počas live vysielania!"
+                    rows={2}
+                    data-testid="textarea-live-promo"
                   />
                 </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
 
-                <div>
-                  <Label htmlFor="metaTitle">🏷️ Meta titel</Label>
-                  <Input
-                    id="metaTitle"
-                    {...form.register("metaTitle")}
-                    placeholder="SEO optimalizovaný titel produktu"
-                  />
-                </div>
+          {/* Preview Tab */}
+          <TabsContent value="preview" className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Eye className="w-5 h-5" />
+                  👁️ Náhľad produktu
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  {/* Product Card Preview */}
+                  <div className="space-y-4">
+                    <h3 className="font-semibold text-lg">🛍️ Karta produktu</h3>
+                    <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-4 bg-white dark:bg-gray-900 shadow-lg">
+                      {uploadedImages.length > 0 && (
+                        <div className="aspect-square rounded-lg overflow-hidden mb-4 bg-gray-100 dark:bg-gray-800">
+                          <img 
+                            src={uploadedImages[0]} 
+                            alt="Product preview"
+                            className="w-full h-full object-cover"
+                            data-testid="preview-product-image"
+                          />
+                        </div>
+                      )}
+                      
+                      <div className="space-y-2">
+                        <h4 className="font-bold text-lg text-gray-900 dark:text-gray-100" data-testid="preview-product-name">
+                          {form.watch('name') || 'Názov produktu'}
+                        </h4>
+                        
+                        <p className="text-gray-600 dark:text-gray-400 text-sm" data-testid="preview-product-description">
+                          {form.watch('shortDescription') || 'Krátky popis produktu'}
+                        </p>
+                        
+                        <div className="flex items-center justify-between">
+                          <div className="space-y-1">
+                            {form.watch('livePrice') && (
+                              <p className="text-2xl font-bold text-red-600" data-testid="preview-live-price">
+                                €{form.watch('livePrice')}
+                              </p>
+                            )}
+                            {form.watch('price') && (
+                              <p className={`text-lg ${form.watch('livePrice') ? 'line-through text-gray-500' : 'font-bold'}`} data-testid="preview-regular-price">
+                                €{form.watch('price')}
+                              </p>
+                            )}
+                          </div>
+                          
+                          {form.watch('liveCode') && (
+                            <div className="bg-red-100 text-red-800 px-2 py-1 rounded-full text-xs font-bold" data-testid="preview-live-code">
+                              {form.watch('liveCode')}
+                            </div>
+                          )}
+                        </div>
+                        
+                        {form.watch('livePromo') && (
+                          <div className="bg-gradient-to-r from-blue-100 to-purple-100 dark:from-blue-900 dark:to-purple-900 p-3 rounded-lg">
+                            <p className="text-sm font-medium text-blue-800 dark:text-blue-200" data-testid="preview-live-promo">
+                              🎯 {form.watch('livePromo')}
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
 
-                <div>
-                  <Label htmlFor="metaDescription">📝 Meta popis</Label>
-                  <Textarea
-                    id="metaDescription"
-                    {...form.register("metaDescription")}
-                    placeholder="SEO popis produktu pre vyhľadávače"
-                    rows={3}
-                  />
+                  {/* SEO Preview */}
+                  <div className="space-y-4">
+                    <h3 className="font-semibold text-lg">🔍 Náhľad vo vyhľadávačoch</h3>
+                    <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-4 bg-white dark:bg-gray-900">
+                      <div className="text-blue-600 hover:underline text-lg cursor-pointer font-medium" data-testid="preview-seo-title">
+                        {seoData.title || form.watch('name') || 'Názov produktu'}
+                      </div>
+                      <div className="text-green-600 text-sm mt-1" data-testid="preview-seo-url">
+                        https://nexus.live/products/{seoData.slug || 'produkt-url'}
+                      </div>
+                      <div className="text-gray-600 dark:text-gray-400 text-sm mt-2 leading-relaxed" data-testid="preview-seo-description">
+                        {seoData.description || form.watch('shortDescription') || 'Popis produktu sa zobrazí tu...'}
+                      </div>
+                    </div>
+                    
+                    {/* Rich Content Preview */}
+                    {richContent && (
+                      <div>
+                        <h4 className="font-semibold mb-2">📄 Rich obsah</h4>
+                        <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-4 bg-gray-50 dark:bg-gray-800 max-h-40 overflow-y-auto" data-testid="preview-rich-content">
+                          <div className="prose prose-sm dark:prose-invert">
+                            {richContent}
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 </div>
               </CardContent>
             </Card>
