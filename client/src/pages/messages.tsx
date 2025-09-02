@@ -130,49 +130,55 @@ export default function MessagesPage() {
 
   const customerMessages: any[] = conversationMessages || [];
 
-  // Funkcia pre pripravu súborov (iba upload, nepošle)
+  // Funkcia pre pripravu súborov (iba upload, nepošle) - MULTIPLE FILES
   const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file || isUploading) return;
+    const files = Array.from(event.target.files || []);
+    if (files.length === 0 || isUploading) return;
     
     setIsUploading(true);
     
     try {
-      // Nahraj súbor na server (ale ešte nepošli)
-      const formData = new FormData();
-      formData.append('file', file);
+      const newAttachments = [];
       
-      const uploadResponse = await fetch('/api/upload/messenger', {
-        method: 'POST',
-        body: formData,
-      });
-      
-      if (!uploadResponse.ok) {
-        throw new Error('Upload failed');
+      // Spracuj všetky vybrané súbory
+      for (const file of files) {
+        const formData = new FormData();
+        formData.append('file', file);
+        
+        const uploadResponse = await fetch('/api/upload/messenger', {
+          method: 'POST',
+          body: formData,
+        });
+        
+        if (!uploadResponse.ok) {
+          throw new Error(`Upload failed for ${file.name}`);
+        }
+        
+        const { uploadURL } = await uploadResponse.json();
+        
+        // Pridaj do pending attachments
+        const newAttachment = {
+          id: Math.random().toString(36).substr(2, 9),
+          file,
+          uploadURL,
+          type: 'file' as const
+        };
+        
+        newAttachments.push(newAttachment);
       }
       
-      const { uploadURL } = await uploadResponse.json();
-      
-      // Pridaj do pending attachments
-      const newAttachment = {
-        id: Math.random().toString(36).substr(2, 9),
-        file,
-        uploadURL,
-        type: 'file' as const
-      };
-      
-      setPendingAttachments(prev => [...prev, newAttachment]);
+      setPendingAttachments(prev => [...prev, ...newAttachments]);
       
       toast({
-        title: "✅ Súbor pripravený",
-        description: `${file.name} je pripravený na odoslanie`,
+        title: "✅ Súbory pripravené",
+        description: `${files.length} súborov je pripravených na odoslanie`,
       });
       
     } catch (error) {
       console.error('Upload error:', error);
       toast({
         title: "❌ Chyba pri nahrávaní",
-        description: "Súbor sa nepodarilo nahrať",
+        description: "Niektoré súbory sa nepodarilo nahrať",
         variant: "destructive",
       });
     } finally {
@@ -182,53 +188,62 @@ export default function MessagesPage() {
     }
   };
 
-  // Funkcia pre pripravu obrázkov (iba upload, nepošle)
+  // Funkcia pre pripravu obrázkov/videí (iba upload, nepošle) - MULTIPLE FILES
   const handleImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file || isUploading) return;
+    const files = Array.from(event.target.files || []);
+    if (files.length === 0 || isUploading) return;
     
     setIsUploading(true);
     
     try {
-      // Nahraj obrázok na server (ale ešte nepošli)
-      const formData = new FormData();
-      formData.append('file', file);
+      const newAttachments = [];
       
-      const uploadResponse = await fetch('/api/upload/messenger', {
-        method: 'POST',
-        body: formData,
-      });
-      
-      if (!uploadResponse.ok) {
-        throw new Error('Upload failed');
+      // Spracuj všetky vybrané súbory
+      for (const file of files) {
+        const formData = new FormData();
+        formData.append('file', file);
+        
+        const uploadResponse = await fetch('/api/upload/messenger', {
+          method: 'POST',
+          body: formData,
+        });
+        
+        if (!uploadResponse.ok) {
+          throw new Error(`Upload failed for ${file.name}`);
+        }
+        
+        const { uploadURL } = await uploadResponse.json();
+        
+        // Urč typ súboru
+        const fileType = file.type.startsWith('video/') ? 'video' : 'image';
+        
+        // Vytvor preview pre obrázky a videá
+        const preview = URL.createObjectURL(file);
+        
+        // Pridaj do pending attachments
+        const newAttachment = {
+          id: Math.random().toString(36).substr(2, 9),
+          file,
+          uploadURL,
+          type: fileType as const,
+          preview
+        };
+        
+        newAttachments.push(newAttachment);
       }
       
-      const { uploadURL } = await uploadResponse.json();
-      
-      // Vytvor preview pre obrázok
-      const preview = URL.createObjectURL(file);
-      
-      // Pridaj do pending attachments
-      const newAttachment = {
-        id: Math.random().toString(36).substr(2, 9),
-        file,
-        uploadURL,
-        type: 'image' as const,
-        preview
-      };
-      
-      setPendingAttachments(prev => [...prev, newAttachment]);
+      setPendingAttachments(prev => [...prev, ...newAttachments]);
       
       toast({
-        title: "✅ Obrázok pripravený",
-        description: `${file.name} je pripravený na odoslanie`,
+        title: "✅ Médiá pripravené",
+        description: `${files.length} súborov je pripravených na odoslanie`,
       });
       
     } catch (error) {
       console.error('Upload error:', error);
       toast({
         title: "❌ Chyba pri nahrávaní",
-        description: "Obrázok sa nepodarilo nahrať",
+        description: "Niektoré súbory sa nepodarilo nahrať",
         variant: "destructive",
       });
     } finally {
@@ -615,6 +630,7 @@ export default function MessagesPage() {
                           id="file-input"
                           className="hidden"
                           accept="*/*"
+                          multiple
                           onChange={handleFileUpload}
                         />
                         
@@ -623,7 +639,8 @@ export default function MessagesPage() {
                           type="file"
                           id="image-input"
                           className="hidden"
-                          accept="image/*"
+                          accept="image/*,video/*"
+                          multiple
                           onChange={handleImageUpload}
                         />
                         
