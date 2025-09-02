@@ -924,7 +924,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const tenantId = req.tenantId || 'test-super-admin';
       const limit = parseInt(req.query.limit as string) || 50;
       
+      // DEBUG: Log všetky API requesty pre správy
+      console.log(`🔍 DEBUG: Fetching messages for customerId: ${customerId}`);
+      
       const messages = await storage.getConversationHistory(customerId, tenantId, limit);
+      
+      // DEBUG: Log pre všetkých užívateľov aby som našiel Michala
+      console.log(`🔍 DEBUG: Found ${messages.length} messages for ${customerId}`);
+      if (messages.length > 0) {
+        console.log('🔍 DEBUG: Last message:', {
+          id: messages[0].id,
+          content: messages[0].content.substring(0, 30),
+          createdAt: messages[0].createdAt,
+          isFromCustomer: messages[0].isFromCustomer
+        });
+      }
+      
       res.json(messages.reverse()); // Reverse to show oldest first
     } catch (error) {
       console.error('Error fetching conversation history:', error);
