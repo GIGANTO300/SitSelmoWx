@@ -106,16 +106,199 @@ export const subscriptions = pgTable("subscriptions", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+// Products system - PrestaShop style
 export const products = pgTable("products", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
-  code: text("code").notNull().unique(),
+  
+  // Basic product info
   name: text("name").notNull(),
   description: text("description"),
+  shortDescription: text("short_description"),
+  reference: text("reference"), // SKU/Code
+  ean13: text("ean13"), // Barcode
+  upc: text("upc"), // Universal Product Code
+  
+  // Pricing
   price: decimal("price", { precision: 10, scale: 2 }).notNull(),
-  stock: integer("stock").notNull().default(0),
+  wholesalePrice: decimal("wholesale_price", { precision: 10, scale: 2 }),
+  unitPrice: decimal("unit_price", { precision: 10, scale: 2 }),
+  
+  // Status and visibility
+  active: boolean("active").notNull().default(true),
+  available: boolean("available").notNull().default(true),
+  showPrice: boolean("show_price").notNull().default(true),
+  onlineOnly: boolean("online_only").notNull().default(false),
+  
+  // Stock (base product, combinations override this)
+  stockQuantity: integer("stock_quantity").notNull().default(0),
+  minimalQuantity: integer("minimal_quantity").notNull().default(1),
+  
+  // Weight and dimensions
+  weight: decimal("weight", { precision: 10, scale: 6 }).default("0.000000"),
+  width: decimal("width", { precision: 10, scale: 6 }).default("0.000000"),
+  height: decimal("height", { precision: 10, scale: 6 }).default("0.000000"),
+  depth: decimal("depth", { precision: 10, scale: 6 }).default("0.000000"),
+  
+  // SEO
+  metaTitle: text("meta_title"),
+  metaDescription: text("meta_description"),
+  linkRewrite: text("link_rewrite"), // URL slug
+  
+  // Live commerce specific
+  liveCode: text("live_code"), // Special code for live streams
+  livePrice: decimal("live_price", { precision: 10, scale: 2 }), // Special live price
+  livePromo: text("live_promo"), // Promo text for live streams
+  
+  // Dates
+  dateAdd: timestamp("date_add").defaultNow(),
+  dateUpd: timestamp("date_upd").defaultNow(),
+  availableDate: timestamp("available_date"),
+});
+
+// Product Categories - hierarchical like PrestaShop
+export const productCategories = pgTable("product_categories", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
+  
+  parentId: varchar("parent_id").references(() => productCategories.id), // Self-referencing for hierarchy
+  
+  // Category info
+  name: text("name").notNull(),
+  description: text("description"),
+  linkRewrite: text("link_rewrite"), // URL slug
+  metaTitle: text("meta_title"),
+  metaDescription: text("meta_description"),
+  
+  // Hierarchy and ordering
+  levelDepth: integer("level_depth").notNull().default(0),
+  nleft: integer("nleft").notNull().default(1),
+  nright: integer("nright").notNull().default(2),
+  position: integer("position").notNull().default(0),
+  
+  // Status
+  active: boolean("active").notNull().default(true),
+  
+  // Image
   imageUrl: text("image_url"),
-  createdAt: timestamp("created_at").defaultNow(),
+  
+  dateAdd: timestamp("date_add").defaultNow(),
+  dateUpd: timestamp("date_upd").defaultNow(),
+});
+
+// Product to Category associations (M:N)
+export const productCategoryAssociations = pgTable("product_category_associations", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
+  productId: varchar("product_id").references(() => products.id).notNull(),
+  categoryId: varchar("category_id").references(() => productCategories.id).notNull(),
+  position: integer("position").notNull().default(0),
+});
+
+// Attribute Groups (Farba, Veľkosť, Materiál)
+export const attributeGroups = pgTable("attribute_groups", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
+  
+  name: text("name").notNull(),
+  publicName: text("public_name").notNull(), // Display name
+  isColorGroup: boolean("is_color_group").notNull().default(false),
+  groupType: text("group_type").notNull().default("select"), // select, radio, color
+  position: integer("position").notNull().default(0),
+});
+
+// Attributes (Červená, XL, Bavlna)
+export const attributes = pgTable("attributes", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
+  attributeGroupId: varchar("attribute_group_id").references(() => attributeGroups.id).notNull(),
+  
+  name: text("name").notNull(),
+  color: text("color"), // Hex color for color attributes
+  position: integer("position").notNull().default(0),
+});
+
+// Product Combinations (varianty produktov)
+export const productCombinations = pgTable("product_combinations", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
+  productId: varchar("product_id").references(() => products.id).notNull(),
+  
+  // Combination specific info
+  reference: text("reference"), // Unique SKU for this combination
+  supplierReference: text("supplier_reference"),
+  ean13: text("ean13"),
+  upc: text("upc"),
+  
+  // Pricing (can override product price)
+  priceImpact: decimal("price_impact", { precision: 10, scale: 2 }).notNull().default("0.00"),
+  wholesalePriceImpact: decimal("wholesale_price_impact", { precision: 10, scale: 2 }).notNull().default("0.00"),
+  unitPriceImpact: decimal("unit_price_impact", { precision: 10, scale: 2 }).notNull().default("0.00"),
+  
+  // Stock
+  stockQuantity: integer("stock_quantity").notNull().default(0),
+  minimalQuantity: integer("minimal_quantity").notNull().default(1),
+  
+  // Weight impact
+  weightImpact: decimal("weight_impact", { precision: 10, scale: 6 }).notNull().default("0.000000"),
+  
+  // Status
+  defaultOn: boolean("default_on").notNull().default(false),
+  available: boolean("available").notNull().default(true),
+  
+  // Live commerce
+  liveCode: text("live_code"), // Special code for this combination
+  livePrice: decimal("live_price", { precision: 10, scale: 2 }), // Override live price
+  
+  dateAdd: timestamp("date_add").defaultNow(),
+  dateUpd: timestamp("date_upd").defaultNow(),
+});
+
+// Combination to Attribute associations (Farba: Červená + Veľkosť: XL)
+export const combinationAttributeValues = pgTable("combination_attribute_values", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
+  combinationId: varchar("combination_id").references(() => productCombinations.id).notNull(),
+  attributeId: varchar("attribute_id").references(() => attributes.id).notNull(),
+});
+
+// Product Images
+export const productImages = pgTable("product_images", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
+  productId: varchar("product_id").references(() => products.id).notNull(),
+  
+  imageUrl: text("image_url").notNull(),
+  cover: boolean("cover").notNull().default(false), // Main image
+  position: integer("position").notNull().default(0),
+  legend: text("legend"), // Alt text
+});
+
+// Product Features (značka, materiál, štýl)
+export const productFeatures = pgTable("product_features", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
+  
+  name: text("name").notNull(),
+  position: integer("position").notNull().default(0),
+});
+
+// Feature Values (Nike, Bavlna, Casual)
+export const featureValues = pgTable("feature_values", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
+  featureId: varchar("feature_id").references(() => productFeatures.id).notNull(),
+  
+  value: text("value").notNull(),
+  position: integer("position").notNull().default(0),
+});
+
+// Product to Feature Value associations
+export const productFeatureValues = pgTable("product_feature_values", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
+  productId: varchar("product_id").references(() => products.id).notNull(),
+  featureValueId: varchar("feature_value_id").references(() => featureValues.id).notNull(),
 });
 
 export const customers = pgTable("customers", {
@@ -333,7 +516,17 @@ export const dashboardWidgetLayouts = pgTable("dashboard_widget_layouts", {
 export const insertUserSchema = createInsertSchema(users).omit({ id: true });
 export const insertTenantSchema = createInsertSchema(tenants).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertSubscriptionSchema = createInsertSchema(subscriptions).omit({ id: true, createdAt: true, updatedAt: true });
-export const insertProductSchema = createInsertSchema(products).omit({ id: true, createdAt: true });
+export const insertProductSchema = createInsertSchema(products).omit({ id: true, dateAdd: true, dateUpd: true });
+export const insertProductCategorySchema = createInsertSchema(productCategories).omit({ id: true, dateAdd: true, dateUpd: true });
+export const insertProductCategoryAssociationSchema = createInsertSchema(productCategoryAssociations).omit({ id: true });
+export const insertAttributeGroupSchema = createInsertSchema(attributeGroups).omit({ id: true });
+export const insertAttributeSchema = createInsertSchema(attributes).omit({ id: true });
+export const insertProductCombinationSchema = createInsertSchema(productCombinations).omit({ id: true, dateAdd: true, dateUpd: true });
+export const insertCombinationAttributeValueSchema = createInsertSchema(combinationAttributeValues).omit({ id: true });
+export const insertProductImageSchema = createInsertSchema(productImages).omit({ id: true });
+export const insertProductFeatureSchema = createInsertSchema(productFeatures).omit({ id: true });
+export const insertFeatureValueSchema = createInsertSchema(featureValues).omit({ id: true });
+export const insertProductFeatureValueSchema = createInsertSchema(productFeatureValues).omit({ id: true });
 export const insertCustomerSchema = createInsertSchema(customers).omit({ id: true, createdAt: true });
 export const insertOrderSchema = createInsertSchema(orders).omit({ id: true, createdAt: true });
 export const insertLiveStreamSchema = createInsertSchema(liveStreams).omit({ id: true, createdAt: true });
@@ -360,6 +553,36 @@ export type InsertSubscription = z.infer<typeof insertSubscriptionSchema>;
 
 export type Product = typeof products.$inferSelect;
 export type InsertProduct = z.infer<typeof insertProductSchema>;
+
+export type ProductCategory = typeof productCategories.$inferSelect;
+export type InsertProductCategory = z.infer<typeof insertProductCategorySchema>;
+
+export type ProductCategoryAssociation = typeof productCategoryAssociations.$inferSelect;
+export type InsertProductCategoryAssociation = z.infer<typeof insertProductCategoryAssociationSchema>;
+
+export type AttributeGroup = typeof attributeGroups.$inferSelect;
+export type InsertAttributeGroup = z.infer<typeof insertAttributeGroupSchema>;
+
+export type Attribute = typeof attributes.$inferSelect;
+export type InsertAttribute = z.infer<typeof insertAttributeSchema>;
+
+export type ProductCombination = typeof productCombinations.$inferSelect;
+export type InsertProductCombination = z.infer<typeof insertProductCombinationSchema>;
+
+export type CombinationAttributeValue = typeof combinationAttributeValues.$inferSelect;
+export type InsertCombinationAttributeValue = z.infer<typeof insertCombinationAttributeValueSchema>;
+
+export type ProductImage = typeof productImages.$inferSelect;
+export type InsertProductImage = z.infer<typeof insertProductImageSchema>;
+
+export type ProductFeature = typeof productFeatures.$inferSelect;
+export type InsertProductFeature = z.infer<typeof insertProductFeatureSchema>;
+
+export type FeatureValue = typeof featureValues.$inferSelect;
+export type InsertFeatureValue = z.infer<typeof insertFeatureValueSchema>;
+
+export type ProductFeatureValue = typeof productFeatureValues.$inferSelect;
+export type InsertProductFeatureValue = z.infer<typeof insertProductFeatureValueSchema>;
 
 export type Customer = typeof customers.$inferSelect;
 export type InsertCustomer = z.infer<typeof insertCustomerSchema>;
