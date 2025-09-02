@@ -96,6 +96,69 @@
 - **Report system** - nahlasovanie problematických používateľov
 - **Content moderation** - kontrola nahrávaného obsahu
 
+## 💬 Facebook Messenger vylepšenia (po implementácii Products + Orders)
+
+### V rámci API obmedzení
+
+**Rýchle menu a navigácia:**
+- **Persistent menu** s kategóriami (Produkty, Objednávky, Podpora)
+- **Quick reply buttony** pre časté akcie ("Získať darček", "Zobraziť kódy", "Stav objednávky") 
+- **Get Started button** pre nových zákazníkov
+- **Carousel produktov** s obrázkami a cenami (vyžaduje Products database)
+
+**Inteligentné odpovede:**
+- **Rozpoznávanie kódov produktov** z komentárov a automatické spracovanie
+- **Auto-odpovede na "Získať darček"** → okamžite pošle aktuálne linky
+- **Detekcia čísiel objednávok** → automatický status check
+- **Receipt templates** pre potvrdenie objednávky (vyžaduje Orders systém)
+
+**Bohatý obsah a templates:**
+- **Generic templates** s button-mi "Objednať", "Info", "Kontakt"
+- **Media templates** pre prezentáciu produktov
+- **Button templates** pre rýchle akcie
+- **List templates** pre katalóg produktov
+
+### Smart automatizácia
+
+**Kontext zo live streamu:**
+- **Rozpoznanie live vysielania** - automatické správy počas streamu
+- **Automatické priloženie kódov** - aktuálne zľavy a kódy produktov  
+- **"Práve teraz v živom"** - info o aktuálne prezentovanom produkte
+- **Time-based messages** - rôzne správy podľa času vysielania
+
+**Personalizácia a pamäť:**
+- **Pamätanie predchádzajúcích objednávok** - "Ahoj [meno], máme novú kolekciu v tvojom štýle!"
+- **VIP zákazníci** - odlišné správy pre opakujúcich klientov
+- **Shopping history** - odporúčania založené na predchádzajúcich nákupoch
+- **Wishlist tracking** - sledovanie záujmu o produkty
+
+**Behavioral triggery:**
+- **Dlhá nečinnosť** → "Nepropusťte si dnešné zľavy"
+- **Opakované návštevy** → "Vidím že vás zaujíma... môžem poradiť?"
+- **Abandoned cart** → "Máte nedokončenú objednávku, pomôcť?"
+- **Seasonality** - správy prispôsobené ročným obdobiam
+
+### Interaktívne prvky a gamifikácia
+
+**Jednoduchý nákup cez emoji:**
+- **"👍 = objednať, ❤️ = pridať do wishlistu"** - emoji navigácia
+- **Quick reply s veľkosťami/farbami** - rýchly výber variantov
+- **Emoji menu** pre navigáciu v katalógu
+- **Reaction-based ordering** - objednávanie cez reakcie na príspevky
+
+**Gamifikácia a zábava:**
+- **Loyalty points** získavané cez messenger aktivity
+- **"Napíš MYSTERY a vyhraj!"** - denné súťaže a hry
+- **Denné úlohy** cez messenger - body za aktivity
+- **Streak rewards** - bonusy za každodenné interakcie
+- **Social sharing** - bonusy za zdieľanie s priateľmi
+
+**Interaktívne kvízy a poradcovia:**
+- **Štýlový poradca** - kvíz pre odporúčanie produktov
+- **Size advisor** - pomoc pri výbere veľkosti
+- **Color matcher** - výber farieb podľa preferencií
+- **Budget helper** - produkty v rámci rozpočtu
+
 ---
 
 ## 📋 Prioritizácia implementácie
