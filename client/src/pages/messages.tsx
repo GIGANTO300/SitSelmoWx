@@ -47,6 +47,15 @@ export default function MessagesPage() {
     refetchInterval: 8000, // Auto-refresh every 8 seconds (optimized)
     staleTime: 3000, // Cache for 3 seconds to reduce duplicates
     gcTime: 10000, // Cache for 10 seconds (gcTime replaces cacheTime in v5)
+    onSuccess: (data) => {
+      console.log('🔍 FRONTEND DEBUG: Conversations loaded:', data?.length);
+      const michalConversation = data?.find(c => c.customerName?.includes('Michal'));
+      if (michalConversation) {
+        console.log('🔍 FRONTEND DEBUG: Found Michal:', michalConversation.customerName, 'CustomerId:', michalConversation.customerId);
+      } else {
+        console.log('🔍 FRONTEND DEBUG: Michal not found in conversations');
+      }
+    }
   });
 
   // Fetch messages for selected conversation
@@ -56,6 +65,12 @@ export default function MessagesPage() {
     refetchInterval: 3000, // Refresh every 3 seconds for faster sync
     staleTime: 1000, // Keep fresh for only 1 second
     gcTime: 10000, // Cache for 10 seconds
+    onSuccess: (data) => {
+      console.log('🔍 FRONTEND DEBUG: Messages loaded for customer:', selectedCustomerId, 'Count:', data?.length);
+    },
+    onError: (error) => {
+      console.error('🔍 FRONTEND DEBUG: Error loading messages:', error);
+    }
   });
 
   // Fetch Facebook pages
