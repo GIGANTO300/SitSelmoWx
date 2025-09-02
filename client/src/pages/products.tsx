@@ -10,22 +10,40 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Textarea } from "@/components/ui/textarea";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Separator } from "@/components/ui/separator";
+import { Switch } from "@/components/ui/switch";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertProductSchema } from "@shared/schema";
-import type { Product, InsertProduct } from "@shared/schema";
-import { Plus, Search, Edit, Trash2, Package, Euro } from "lucide-react";
+import type { Product, InsertProduct, ProductImage, ProductVideo, AttributeGroup, Attribute } from "@shared/schema";
+import { Plus, Search, Edit, Trash2, Package, Euro, Image, Video, Globe, Ruler, Weight, Tag } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { z } from "zod";
 
-// Form schema for product creation/editing
+// Extended form schema with all PrestaShop-like fields
+// Extended form schema with all PrestaShop-like fields
 const formSchema = insertProductSchema.omit({ 
   tenantId: true,
   id: true,
   dateAdd: true,
   dateUpd: true,
+  availableDate: true,
 }).extend({
-  price: z.string().min(1, "Price is required"),
+  price: z.string().min(1, "Cena je povinn\u00e1"),
+  wholesalePrice: z.string().optional(),
+  unitPrice: z.string().optional(),
+  livePrice: z.string().optional(),
+  weight: z.string().optional(),
+  width: z.string().optional(),
+  height: z.string().optional(),
+  depth: z.string().optional(),
+  stockQuantity: z.string().optional(),
+  minimalQuantity: z.string().optional(),
+  // SEO fields
+  metaTitle: z.string().optional(),
+  metaDescription: z.string().optional(),
+  linkRewrite: z.string().optional(),
 });
 
 type ProductFormData = z.infer<typeof formSchema>;
@@ -47,6 +65,15 @@ export default function Products() {
       const productData = {
         ...data,
         price: parseFloat(data.price),
+        wholesalePrice: data.wholesalePrice ? parseFloat(data.wholesalePrice) : null,
+        unitPrice: data.unitPrice ? parseFloat(data.unitPrice) : null,
+        livePrice: data.livePrice ? parseFloat(data.livePrice) : null,
+        weight: data.weight ? parseFloat(data.weight) : null,
+        width: data.width ? parseFloat(data.width) : null,
+        height: data.height ? parseFloat(data.height) : null,
+        depth: data.depth ? parseFloat(data.depth) : null,
+        stockQuantity: data.stockQuantity ? parseInt(data.stockQuantity) : 0,
+        minimalQuantity: data.minimalQuantity ? parseInt(data.minimalQuantity) : 1,
       };
       const response = await apiRequest("POST", "/api/products", productData);
       return response.json();
@@ -145,8 +172,18 @@ export default function Products() {
       active: product.active,
       wholesalePrice: product.wholesalePrice?.toString() || "",
       unitPrice: product.unitPrice?.toString() || "",
+      livePrice: product.livePrice?.toString() || "",
       ean13: product.ean13 || "",
       upc: product.upc || "",
+      weight: product.weight?.toString() || "",
+      width: product.width?.toString() || "",
+      height: product.height?.toString() || "",
+      depth: product.depth?.toString() || "",
+      stockQuantity: product.stockQuantity?.toString() || "0",
+      minimalQuantity: product.minimalQuantity?.toString() || "1",
+      metaTitle: product.metaTitle || "",
+      metaDescription: product.metaDescription || "",
+      linkRewrite: product.linkRewrite || "",
     });
     setIsDialogOpen(true);
   };
@@ -190,178 +227,465 @@ export default function Products() {
                   Add Product
                 </Button>
               </DialogTrigger>
-              <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+              <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
-                  <DialogTitle>
-                    {editingProduct ? "Edit Product" : "Create New Product"}
+                  <DialogTitle className="flex items-center gap-2">
+                    <Package className="h-5 w-5" />
+                    {editingProduct ? "Editovať produkt" : "Nový produkt"}
                   </DialogTitle>
                 </DialogHeader>
                 
                 <Form {...form}>
-                  <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                    <FormField
-                      control={form.control}
-                      name="name"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Product Name</FormLabel>
-                          <FormControl>
-                            <Input 
-                              placeholder="Product name" 
-                              data-testid="input-product-name"
-                              {...field} 
+                  <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                    <Tabs defaultValue="basic" className="w-full">
+                      <TabsList className="grid w-full grid-cols-5">
+                        <TabsTrigger value="basic" className="flex items-center gap-2">
+                          <Package className="h-4 w-4" />
+                          Základné
+                        </TabsTrigger>
+                        <TabsTrigger value="pricing" className="flex items-center gap-2">
+                          <Euro className="h-4 w-4" />
+                          Ceny
+                        </TabsTrigger>
+                        <TabsTrigger value="seo" className="flex items-center gap-2">
+                          <Globe className="h-4 w-4" />
+                          SEO
+                        </TabsTrigger>
+                        <TabsTrigger value="stock" className="flex items-center gap-2">
+                          <Tag className="h-4 w-4" />
+                          Sklady
+                        </TabsTrigger>
+                        <TabsTrigger value="dimensions" className="flex items-center gap-2">
+                          <Ruler className="h-4 w-4" />
+                          Rozmery
+                        </TabsTrigger>
+                      </TabsList>
+
+                      {/* Základné informácie */}
+                      <TabsContent value="basic" className="space-y-4 mt-6">
+                        <div className="space-y-4">
+                          <FormField
+                            control={form.control}
+                            name="name"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Názov produktu *</FormLabel>
+                                <FormControl>
+                                  <Input 
+                                    placeholder="Názov produktu" 
+                                    data-testid="input-product-name"
+                                    {...field} 
+                                  />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+
+                          <div className="grid grid-cols-2 gap-4">
+                            <FormField
+                              control={form.control}
+                              name="reference"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel>Reference/SKU</FormLabel>
+                                  <FormControl>
+                                    <Input
+                                      placeholder="PROD-001"
+                                      data-testid="input-product-reference"
+                                      {...field}
+                                    />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
                             />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
 
-                    <div className="grid grid-cols-2 gap-4">
-                      <FormField
-                        control={form.control}
-                        name="reference"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Reference/SKU</FormLabel>
-                            <FormControl>
-                              <Input
-                                placeholder="PROD-001"
-                                data-testid="input-product-reference"
-                                {...field}
-                              />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-
-                      <FormField
-                        control={form.control}
-                        name="price"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Price (€)</FormLabel>
-                            <FormControl>
-                              <Input
-                                type="number"
-                                step="0.01"
-                                placeholder="0.00"
-                                data-testid="input-product-price"
-                                {...field}
-                              />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                    </div>
-
-                    <FormField
-                      control={form.control}
-                      name="shortDescription"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Short Description</FormLabel>
-                          <FormControl>
-                            <Textarea
-                              placeholder="Brief product description"
-                              rows={2}
-                              data-testid="input-product-short-description"
-                              {...field}
+                            <FormField
+                              control={form.control}
+                              name="active"
+                              render={({ field }) => (
+                                <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
+                                  <div className="space-y-0.5">
+                                    <FormLabel>Aktívny produkt</FormLabel>
+                                    <div className="text-sm text-muted-foreground">
+                                      Zapnúť/vypnúť produkt
+                                    </div>
+                                  </div>
+                                  <FormControl>
+                                    <Switch
+                                      checked={field.value}
+                                      onCheckedChange={field.onChange}
+                                    />
+                                  </FormControl>
+                                </FormItem>
+                              )}
                             />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
+                          </div>
 
-                    <FormField
-                      control={form.control}
-                      name="description"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Full Description</FormLabel>
-                          <FormControl>
-                            <Textarea
-                              placeholder="Detailed product description"
-                              rows={4}
-                              data-testid="input-product-description"
-                              {...field}
+                          <FormField
+                            control={form.control}
+                            name="shortDescription"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Krátky popis</FormLabel>
+                                <FormControl>
+                                  <Textarea
+                                    placeholder="Stručný popis produktu"
+                                    rows={2}
+                                    data-testid="input-product-short-description"
+                                    {...field}
+                                  />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+
+                          <FormField
+                            control={form.control}
+                            name="description"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Podrobný popis</FormLabel>
+                                <FormControl>
+                                  <Textarea
+                                    placeholder="Detailný popis produktu"
+                                    rows={6}
+                                    data-testid="input-product-description"
+                                    {...field}
+                                  />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+
+                          <div className="grid grid-cols-2 gap-4">
+                            <FormField
+                              control={form.control}
+                              name="ean13"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel>EAN13 čiarový kód</FormLabel>
+                                  <FormControl>
+                                    <Input
+                                      placeholder="1234567890123"
+                                      maxLength={13}
+                                      {...field}
+                                    />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
                             />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
 
-                    <div className="grid grid-cols-3 gap-4">
-                      <FormField
-                        control={form.control}
-                        name="wholesalePrice"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Wholesale Price</FormLabel>
-                            <FormControl>
-                              <Input
-                                type="number"
-                                step="0.01"
-                                placeholder="0.00"
-                                data-testid="input-wholesale-price"
-                                {...field}
-                              />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
+                            <FormField
+                              control={form.control}
+                              name="upc"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel>UPC kód</FormLabel>
+                                  <FormControl>
+                                    <Input
+                                      placeholder="123456789012"
+                                      maxLength={12}
+                                      {...field}
+                                    />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                          </div>
+                        </div>
+                      </TabsContent>
 
-                      <FormField
-                        control={form.control}
-                        name="ean13"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>EAN13</FormLabel>
-                            <FormControl>
-                              <Input
-                                placeholder="1234567890123"
-                                data-testid="input-ean13"
-                                {...field}
-                              />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
+                      {/* Ceny */}
+                      <TabsContent value="pricing" className="space-y-4 mt-6">
+                        <div className="space-y-4">
+                          <FormField
+                            control={form.control}
+                            name="price"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Predajná cena (€) *</FormLabel>
+                                <FormControl>
+                                  <Input
+                                    type="number"
+                                    step="0.01"
+                                    placeholder="0.00"
+                                    data-testid="input-product-price"
+                                    {...field}
+                                  />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
 
-                      <FormField
-                        control={form.control}
-                        name="upc"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>UPC</FormLabel>
-                            <FormControl>
-                              <Input
-                                placeholder="123456789012"
-                                data-testid="input-upc"
-                                {...field}
-                              />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                    </div>
+                          <div className="grid grid-cols-2 gap-4">
+                            <FormField
+                              control={form.control}
+                              name="wholesalePrice"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel>Veľkoobchodná cena (€)</FormLabel>
+                                  <FormControl>
+                                    <Input
+                                      type="number"
+                                      step="0.01"
+                                      placeholder="0.00"
+                                      {...field}
+                                    />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
 
-                    <div className="flex gap-2">
-                      <Button
-                        type="submit"
-                        disabled={createProductMutation.isPending || updateProductMutation.isPending}
-                        data-testid="button-save-product"
-                        className="flex-1"
-                      >
-                        {editingProduct ? "Update" : "Create"}
-                      </Button>
+                            <FormField
+                              control={form.control}
+                              name="unitPrice"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel>Jednotková cena (€)</FormLabel>
+                                  <FormControl>
+                                    <Input
+                                      type="number"
+                                      step="0.01"
+                                      placeholder="0.00"
+                                      {...field}
+                                    />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                          </div>
+
+                          <FormField
+                            control={form.control}
+                            name="livePrice"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Live cena (€)</FormLabel>
+                                <FormControl>
+                                  <Input
+                                    type="number"
+                                    step="0.01"
+                                    placeholder="0.00"
+                                    {...field}
+                                  />
+                                </FormControl>
+                                <div className="text-sm text-muted-foreground">
+                                  Špeciálna cena pre live vysielania
+                                </div>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                        </div>
+                      </TabsContent>
+
+                      {/* SEO */}
+                      <TabsContent value="seo" className="space-y-4 mt-6">
+                        <div className="space-y-4">
+                          <FormField
+                            control={form.control}
+                            name="metaTitle"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Meta Titulok</FormLabel>
+                                <FormControl>
+                                  <Input
+                                    placeholder="SEO titulok pre vyhľadávače"
+                                    maxLength={70}
+                                    {...field}
+                                  />
+                                </FormControl>
+                                <div className="text-sm text-muted-foreground">
+                                  Maximálne 70 znakov
+                                </div>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+
+                          <FormField
+                            control={form.control}
+                            name="metaDescription"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Meta popis</FormLabel>
+                                <FormControl>
+                                  <Textarea
+                                    placeholder="SEO popis pre vyhľadávače"
+                                    maxLength={160}
+                                    rows={3}
+                                    {...field}
+                                  />
+                                </FormControl>
+                                <div className="text-sm text-muted-foreground">
+                                  Maximálne 160 znakov
+                                </div>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+
+                          <FormField
+                            control={form.control}
+                            name="linkRewrite"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Priateľská URL</FormLabel>
+                                <FormControl>
+                                  <Input
+                                    placeholder="elegantne-vecerne-saty"
+                                    {...field}
+                                  />
+                                </FormControl>
+                                <div className="text-sm text-muted-foreground">
+                                  Automaticky sa vygeneruje z názvu produktu ak necháte prázdne
+                                </div>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                        </div>
+                      </TabsContent>
+
+                      {/* Sklady */}
+                      <TabsContent value="stock" className="space-y-4 mt-6">
+                        <div className="space-y-4">
+                          <FormField
+                            control={form.control}
+                            name="stockQuantity"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Množstvo na sklade</FormLabel>
+                                <FormControl>
+                                  <Input
+                                    type="number"
+                                    min="0"
+                                    placeholder="0"
+                                    {...field}
+                                  />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+
+                          <FormField
+                            control={form.control}
+                            name="minimalQuantity"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Minimálne množstvo na objednávku</FormLabel>
+                                <FormControl>
+                                  <Input
+                                    type="number"
+                                    min="1"
+                                    placeholder="1"
+                                    {...field}
+                                  />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                        </div>
+                      </TabsContent>
+
+                      {/* Rozmery */}
+                      <TabsContent value="dimensions" className="space-y-4 mt-6">
+                        <div className="space-y-4">
+                          <FormField
+                            control={form.control}
+                            name="weight"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Hmotnosť (kg)</FormLabel>
+                                <FormControl>
+                                  <Input
+                                    type="number"
+                                    step="0.001"
+                                    placeholder="0.000"
+                                    {...field}
+                                  />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+
+                          <div className="grid grid-cols-3 gap-4">
+                            <FormField
+                              control={form.control}
+                              name="width"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel>Šírka (cm)</FormLabel>
+                                  <FormControl>
+                                    <Input
+                                      type="number"
+                                      step="0.1"
+                                      placeholder="0.0"
+                                      {...field}
+                                    />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+
+                            <FormField
+                              control={form.control}
+                              name="height"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel>Výška (cm)</FormLabel>
+                                  <FormControl>
+                                    <Input
+                                      type="number"
+                                      step="0.1"
+                                      placeholder="0.0"
+                                      {...field}
+                                    />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+
+                            <FormField
+                              control={form.control}
+                              name="depth"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel>Hĺbka (cm)</FormLabel>
+                                  <FormControl>
+                                    <Input
+                                      type="number"
+                                      step="0.1"
+                                      placeholder="0.0"
+                                      {...field}
+                                    />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                          </div>
+                        </div>
+                      </TabsContent>
+                    </Tabs>
+
+                    <Separator />
+
+                    <div className="flex justify-end space-x-2">
                       <Button
                         type="button"
                         variant="outline"
@@ -370,9 +694,18 @@ export default function Products() {
                           setEditingProduct(null);
                           form.reset();
                         }}
-                        data-testid="button-cancel"
                       >
-                        Cancel
+                        Zrušiť
+                      </Button>
+                      <Button
+                        type="submit"
+                        disabled={createProductMutation.isPending || updateProductMutation.isPending}
+                      >
+                        {createProductMutation.isPending || updateProductMutation.isPending
+                          ? "Ukladám..."
+                          : editingProduct
+                          ? "Aktualizovať"
+                          : "Vytvoriť"}
                       </Button>
                     </div>
                   </form>
@@ -381,131 +714,119 @@ export default function Products() {
             </Dialog>
           </div>
 
-          {/* Search */}
+          {/* Search Section */}
           <div className="mb-6">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
+            <div className="relative max-w-sm">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
               <Input
-                placeholder="Search products by name or reference..."
+                type="text"
+                placeholder="Hľadať produkty..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="pl-10"
-                data-testid="input-search-products"
+                data-testid="input-product-search"
               />
             </div>
           </div>
 
-          {/* Products Table */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Package className="h-5 w-5" />
-                Products
-                <Badge variant="secondary" data-testid="text-products-count">
-                  {filteredProducts.length}
-                </Badge>
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              {isLoading ? (
-                <div className="text-center py-8">
-                  <div className="text-muted-foreground">Loading products...</div>
-                </div>
-              ) : filteredProducts.length === 0 ? (
-                <div className="text-center py-8">
-                  <Package className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                  <div className="text-muted-foreground mb-2">
-                    {searchTerm ? "No products found" : "No products yet"}
-                  </div>
-                  {!searchTerm && (
-                    <p className="text-sm text-muted-foreground">
-                      Create your first product to start building your catalog
-                    </p>
-                  )}
-                </div>
-              ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full">
-                    <thead>
-                      <tr className="border-b">
-                        <th className="text-left p-2 font-medium">Name</th>
-                        <th className="text-left p-2 font-medium">Reference</th>
-                        <th className="text-left p-2 font-medium">Price</th>
-                        <th className="text-left p-2 font-medium">Status</th>
-                        <th className="text-left p-2 font-medium">Created</th>
-                        <th className="text-right p-2 font-medium">Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {filteredProducts.map((product) => (
-                        <tr key={product.id} className="border-b hover:bg-muted/50" data-testid={`row-product-${product.id}`}>
-                          <td className="p-2">
-                            <div>
-                              <div className="font-medium" data-testid={`text-product-name-${product.id}`}>
-                                {product.name}
-                              </div>
-                              {product.shortDescription && (
-                                <div className="text-sm text-muted-foreground">
-                                  {product.shortDescription}
-                                </div>
-                              )}
-                            </div>
-                          </td>
-                          <td className="p-2">
-                            <span className="text-sm font-mono" data-testid={`text-reference-${product.id}`}>
-                              {product.reference || "—"}
-                            </span>
-                          </td>
-                          <td className="p-2">
-                            <div className="flex items-center gap-1">
-                              <Euro className="h-3 w-3" />
-                              <span className="font-medium" data-testid={`text-price-${product.id}`}>
-                                {product.price.toFixed(2)}
-                              </span>
-                            </div>
-                          </td>
-                          <td className="p-2">
-                            <Badge variant={product.active ? "default" : "secondary"} data-testid={`status-${product.id}`}>
-                              {product.active ? "Active" : "Inactive"}
-                            </Badge>
-                          </td>
-                          <td className="p-2">
-                            <span className="text-sm text-muted-foreground">
-                              {new Date(product.dateAdd).toLocaleDateString()}
-                            </span>
-                          </td>
-                          <td className="p-2">
-                            <div className="flex items-center justify-end gap-2">
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => handleEdit(product)}
-                                data-testid={`button-edit-${product.id}`}
-                              >
-                                <Edit className="h-4 w-4" />
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => {
-                                  if (confirm("Are you sure you want to delete this product?")) {
-                                    deleteProductMutation.mutate(product.id);
-                                  }
-                                }}
-                                data-testid={`button-delete-${product.id}`}
-                              >
-                                <Trash2 className="h-4 w-4 text-destructive" />
-                              </Button>
-                            </div>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </CardContent>
-          </Card>
+          {/* Products Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            {isLoading ? (
+              // Loading skeleton
+              Array.from({ length: 8 }).map((_, index) => (
+                <Card key={index} className="animate-pulse">
+                  <CardContent className="p-4">
+                    <div className="h-4 bg-gray-200 rounded w-3/4 mb-2"></div>
+                    <div className="h-3 bg-gray-200 rounded w-1/2 mb-4"></div>
+                    <div className="h-8 bg-gray-200 rounded"></div>
+                  </CardContent>
+                </Card>
+              ))
+            ) : filteredProducts.length === 0 ? (
+              <div className="col-span-full text-center py-12">
+                <Package className="mx-auto h-12 w-12 text-gray-400 mb-4" />
+                <h3 className="text-lg font-medium text-gray-900 mb-2">
+                  Žiadne produkty
+                </h3>
+                <p className="text-gray-500">
+                  {searchTerm ? "Žiadne produkty sa nezhodujú s hľadaním." : "Začnite pridaním prvého produktu."}
+                </p>
+              </div>
+            ) : (
+              filteredProducts.map((product) => (
+                <Card key={product.id} className="group hover:shadow-md transition-shadow">
+                  <CardHeader className="pb-3">
+                    <div className="flex items-start justify-between">
+                      <div className="flex-1">
+                        <CardTitle className="text-base font-medium leading-tight mb-1" data-testid={`text-product-name-${product.id}`}>
+                          {product.name}
+                        </CardTitle>
+                        {product.reference && (
+                          <p className="text-sm text-muted-foreground" data-testid={`text-product-reference-${product.id}`}>
+                            SKU: {product.reference}
+                          </p>
+                        )}
+                      </div>
+                      <div className="flex items-center space-x-1">
+                        <Badge
+                          variant={product.active ? "default" : "secondary"}
+                          className="text-xs"
+                        >
+                          {product.active ? "Aktívny" : "Neaktívny"}
+                        </Badge>
+                      </div>
+                    </div>
+                  </CardHeader>
+                  
+                  <CardContent className="pt-0">
+                    {product.shortDescription && (
+                      <p className="text-sm text-gray-600 mb-3 line-clamp-2">
+                        {product.shortDescription}
+                      </p>
+                    )}
+                    
+                    <div className="flex items-center justify-between">
+                      <div className="text-lg font-bold text-primary" data-testid={`text-product-price-${product.id}`}>
+                        €{product.price.toFixed(2)}
+                      </div>
+                      
+                      <div className="flex items-center space-x-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleEdit(product)}
+                          data-testid={`button-edit-product-${product.id}`}
+                        >
+                          <Edit className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => deleteProductMutation.mutate(product.id)}
+                          disabled={deleteProductMutation.isPending}
+                          data-testid={`button-delete-product-${product.id}`}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </div>
+
+                    {/* Additional product info */}
+                    <div className="mt-3 pt-3 border-t border-gray-100">
+                      <div className="flex justify-between text-xs text-gray-500">
+                        <span>Skladom: {product.stockQuantity || 0}</span>
+                        {product.livePrice && (
+                          <span className="text-red-600 font-medium">
+                            Live: €{product.livePrice.toFixed(2)}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))
+            )}
+          </div>
         </main>
       </div>
     </div>

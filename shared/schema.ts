@@ -218,6 +218,35 @@ export const attributes = pgTable("attributes", {
   position: integer("position").notNull().default(0),
 });
 
+// Product Images - galéria obrázkov
+export const productImages = pgTable("product_images", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
+  productId: varchar("product_id").references(() => products.id).notNull(),
+  
+  imageUrl: text("image_url").notNull(),
+  altText: text("alt_text"),
+  position: integer("position").notNull().default(0),
+  cover: boolean("cover").notNull().default(false), // Cover image
+  
+  dateAdd: timestamp("date_add").defaultNow(),
+});
+
+// Product Videos - videá k produktom
+export const productVideos = pgTable("product_videos", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
+  productId: varchar("product_id").references(() => products.id).notNull(),
+  
+  videoUrl: text("video_url").notNull(),
+  videoType: text("video_type").notNull().default("youtube"), // youtube, vimeo, mp4
+  title: text("title"),
+  description: text("description"),
+  position: integer("position").notNull().default(0),
+  
+  dateAdd: timestamp("date_add").defaultNow(),
+});
+
 // Product Combinations (varianty produktov)
 export const productCombinations = pgTable("product_combinations", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -262,16 +291,39 @@ export const combinationAttributeValues = pgTable("combination_attribute_values"
   attributeId: varchar("attribute_id").references(() => attributes.id).notNull(),
 });
 
-// Product Images
-export const productImages = pgTable("product_images", {
+// Cart functionality - košík pre zákazníkov
+export const carts = pgTable("carts", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
-  productId: varchar("product_id").references(() => products.id).notNull(),
+  customerId: varchar("customer_id").references(() => customers.id),
+  sessionId: text("session_id"), // For anonymous users
   
-  imageUrl: text("image_url").notNull(),
-  cover: boolean("cover").notNull().default(false), // Main image
-  position: integer("position").notNull().default(0),
-  legend: text("legend"), // Alt text
+  // Cart status
+  status: text("status").notNull().default("active"), // active, abandoned, converted
+  
+  // Metadata
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Cart Items - položky v košíku
+export const cartItems = pgTable("cart_items", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
+  cartId: varchar("cart_id").references(() => carts.id).notNull(),
+  productId: varchar("product_id").references(() => products.id).notNull(),
+  combinationId: varchar("combination_id").references(() => productCombinations.id), // Null for base product
+  
+  // Quantities and pricing
+  quantity: integer("quantity").notNull().default(1),
+  unitPrice: decimal("unit_price", { precision: 10, scale: 2 }).notNull(),
+  totalPrice: decimal("total_price", { precision: 10, scale: 2 }).notNull(),
+  
+  // Product snapshot (case product gets deleted)
+  productName: text("product_name").notNull(),
+  productReference: text("product_reference"),
+  
+  dateAdd: timestamp("date_add").defaultNow(),
 });
 
 // Product Features (značka, materiál, štýl)
@@ -523,7 +575,8 @@ export const insertAttributeGroupSchema = createInsertSchema(attributeGroups).om
 export const insertAttributeSchema = createInsertSchema(attributes).omit({ id: true });
 export const insertProductCombinationSchema = createInsertSchema(productCombinations).omit({ id: true, dateAdd: true, dateUpd: true });
 export const insertCombinationAttributeValueSchema = createInsertSchema(combinationAttributeValues).omit({ id: true });
-export const insertProductImageSchema = createInsertSchema(productImages).omit({ id: true });
+export const insertProductImageSchema = createInsertSchema(productImages).omit({ id: true, dateAdd: true });
+export const insertProductVideoSchema = createInsertSchema(productVideos).omit({ id: true, dateAdd: true });
 export const insertProductFeatureSchema = createInsertSchema(productFeatures).omit({ id: true });
 export const insertFeatureValueSchema = createInsertSchema(featureValues).omit({ id: true });
 export const insertProductFeatureValueSchema = createInsertSchema(productFeatureValues).omit({ id: true });
@@ -574,6 +627,12 @@ export type InsertCombinationAttributeValue = z.infer<typeof insertCombinationAt
 
 export type ProductImage = typeof productImages.$inferSelect;
 export type InsertProductImage = z.infer<typeof insertProductImageSchema>;
+
+export type ProductVideo = typeof productVideos.$inferSelect;
+export type InsertProductVideo = z.infer<typeof insertProductVideoSchema>;
+
+export type AttributeGroup = typeof attributeGroups.$inferSelect;
+export type Attribute = typeof attributes.$inferSelect;
 
 export type ProductFeature = typeof productFeatures.$inferSelect;
 export type InsertProductFeature = z.infer<typeof insertProductFeatureSchema>;
@@ -800,6 +859,17 @@ export const insertFacebookWebhookEventSchema = createInsertSchema(facebookWebho
 export const insertFacebookInteractionSchema = createInsertSchema(facebookInteractions).omit({ id: true, createdAt: true });
 export const insertFacebookMessengerEventSchema = createInsertSchema(facebookMessengerEvents).omit({ id: true, createdAt: true });
 export const insertFacebookLiveEventSchema = createInsertSchema(facebookLiveEvents).omit({ id: true, createdAt: true });
+
+// Cart Insert Schemas  
+export const insertCartSchema = createInsertSchema(carts).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertCartItemSchema = createInsertSchema(cartItems).omit({ id: true, dateAdd: true });
+
+// Cart Types
+export type Cart = typeof carts.$inferSelect;
+export type InsertCart = z.infer<typeof insertCartSchema>;
+
+export type CartItem = typeof cartItems.$inferSelect;
+export type InsertCartItem = z.infer<typeof insertCartItemSchema>;
 
 // PHP Compatible Insert Schemas  
 export const insertMessagesInSchema = createInsertSchema(messagesIn).omit({ id: true, createdAt: true });
