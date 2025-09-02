@@ -275,7 +275,7 @@ export default function Products() {
   // Handle edit click
   const handleEdit = (product: Product) => {
     setEditingProduct(product);
-    setUploadedImages(product.images || []);
+    setUploadedImages(product.images || (product.imageUrl ? [product.imageUrl] : []));
     
     // Populate form with product data
     Object.keys(product).forEach((key) => {
@@ -379,10 +379,10 @@ export default function Products() {
                   <Card key={product.id} className="group hover:shadow-xl transition-all duration-300 hover:-translate-y-1">
                     <CardHeader className="pb-3">
                       {/* Product Image Gallery */}
-                      {product.imageUrl ? (
+                      {(product.images && product.images.length > 0) || product.imageUrl ? (
                         <div className="relative aspect-square rounded-lg overflow-hidden bg-gradient-to-br from-purple-100 to-blue-100">
                           <img
-                            src={product.imageUrl}
+                            src={product.images && product.images.length > 0 ? product.images[product.mainImageIndex || 0] : product.imageUrl}
                             alt={product.name}
                             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                             onError={(e) => {

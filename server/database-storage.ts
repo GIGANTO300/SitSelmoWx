@@ -305,7 +305,8 @@ export class DatabaseStorage implements IStorage {
         description: '🖤 Sofistikované čierne koktejlové šaty s elegantnou siluetou. Ideálne pre večerné podujatia a špeciálne príležitosti.',
         price: 89.99,
         stock: 25,
-        imageUrl: '/product-images/Černé_koktejlové_šaty_0ceabd6a.png',
+        images: ['/product-images/Černé_koktejlové_šaty_0ceabd6a.png'],
+        mainImageIndex: 0,
         tenantId,
         createdAt: new Date()
       },
