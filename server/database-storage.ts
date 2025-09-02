@@ -696,34 +696,41 @@ export class DatabaseStorage implements IStorage {
     // 5. Spojím oba zoznamy a deduplikujem podľa messageId/mid
     const allMessages = [...nodeMessages, ...phpMessages];
     
-    // Deduplikácia - použijem content + customer + platform ako klúč pre duplikáty
+    // Deduplikácia - použijem jednoduchú logiku podľa obsahu a času
     const messageMap = new Map<string, Message>();
     
     for (const message of allMessages) {
-      // Pre podobné správy použijem content-based deduplikáciu
-      const contentKey = `${message.customerId}_${message.content.trim()}_${message.isFromCustomer}`;
-      const timeKey = message.messageId || message.id;
+      // Kľúč pre deduplikáciu: content + customer + direction
+      const key = `${message.customerId}_${message.content.trim()}_${message.isFromCustomer}`;
+      const existing = messageMap.get(key);
       
-      // Preferujem messageId, ale ak je obsah rovnaký a čas blízky (5 minút), považujem za duplikát
-      const existing = messageMap.get(contentKey);
-      if (existing && message.content.trim() === existing.content.trim()) {
-        const timeDiff = Math.abs(message.createdAt.getTime() - existing.createdAt.getTime());
-        if (timeDiff < 5 * 60 * 1000) { // 5 minút
+      if (existing) {
+        // Ak už existuje správa s rovnakým obsahom, porovnaj čas
+        const messageTime = message.createdAt?.getTime() || 0;
+        const existingTime = existing.createdAt?.getTime() || 0;
+        const timeDiff = Math.abs(messageTime - existingTime);
+        
+        // Ak sú správy blízko seba (do 2 minút), považuj za duplikát
+        if (timeDiff < 2 * 60 * 1000) {
           // Nechaj novšiu verziu
-          if (message.createdAt > existing.createdAt) {
-            messageMap.set(contentKey, message);
+          if (messageTime > existingTime) {
+            messageMap.set(key, message);
           }
           continue;
         }
       }
       
-      // Ak nie je duplikát podľa obsahu, pridaj
-      messageMap.set(timeKey, message);
+      // Ak nie je duplikát, pridaj správu
+      messageMap.set(key, message);
     }
     
     // 6. Zoradím chronologicky (najnovšie prvé) a obmedzím počet
     const deduplicatedMessages = Array.from(messageMap.values())
-      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+      .sort((a, b) => {
+        const aTime = a.createdAt?.getTime() || 0;
+        const bTime = b.createdAt?.getTime() || 0;
+        return bTime - aTime;
+      })
       .slice(0, limit);
 
     return deduplicatedMessages;
