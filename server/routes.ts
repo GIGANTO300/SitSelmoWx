@@ -18,6 +18,7 @@ import { setupAuth, isAuthenticated } from "./replitAuth";
 import { tenantContext, setUserRole, getTenantId } from "./tenant-middleware";
 import multer from 'multer';
 import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
+import { aiProductService } from "./ai-service";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware setup
@@ -367,6 +368,49 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error creating sample products:", error);
       res.status(500).json({ error: "Failed to create sample products" });
+    }
+  });
+
+  // 🤖 AI PRODUCT DESCRIPTION ENHANCER - BRUTÁLNA ÚROVEŇ!
+  app.post("/api/ai/enhance-description", isAuthenticated, tenantContext, async (req, res) => {
+    try {
+      const { originalText, productName, productPrice, style, stylePrompt, language } = req.body;
+
+      // Validácia vstupných údajov
+      if (!originalText || !productName || !style || !stylePrompt) {
+        return res.status(400).json({ 
+          message: 'Chýbajú povinné polia (originalText, productName, style, stylePrompt)' 
+        });
+      }
+
+      console.log(`🤖 AI Enhancement request: ${productName}, style: ${style}`);
+
+      // Použije AI service na vylepšenie popisu
+      const enhancedData = await aiProductService.enhanceProductDescription({
+        originalText: originalText.trim(),
+        productName: productName.trim(),
+        productPrice,
+        style,
+        stylePrompt,
+        language: language || 'slovak'
+      });
+
+      console.log(`✨ AI Enhancement completed with confidence: ${enhancedData.confidence}`);
+
+      res.json({
+        enhancedText: enhancedData.enhancedText,
+        style: enhancedData.style,
+        confidence: enhancedData.confidence,
+        success: true
+      });
+
+    } catch (error: any) {
+      console.error('🚨 Error enhancing product description:', error);
+      res.status(500).json({ 
+        message: 'Nepodarilo sa vylepšiť popis produktu. Skúste to znova.',
+        error: error.message || 'Unknown error',
+        success: false
+      });
     }
   });
 

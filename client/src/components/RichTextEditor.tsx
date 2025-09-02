@@ -57,9 +57,22 @@ import {
 import { useState, useCallback } from 'react';
 import { cn } from '@/lib/utils';
 
+// Import required nodes
+import { ListNode, ListItemNode } from '@lexical/list';
+import { LinkNode } from '@lexical/link';
+import { TableNode, TableCellNode, TableRowNode } from '@lexical/table';
+
 // 🎯 Konfigurácia editora s plnou funkcionalitou
 const editorConfig = {
   namespace: 'NexusRichTextEditor',
+  nodes: [
+    ListNode,
+    ListItemNode,
+    LinkNode,
+    TableNode,
+    TableCellNode,
+    TableRowNode,
+  ],
   theme: {
     text: {
       bold: 'font-bold',

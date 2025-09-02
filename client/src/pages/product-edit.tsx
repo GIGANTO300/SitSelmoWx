@@ -19,6 +19,7 @@ import { RichTextEditor } from "@/components/RichTextEditor";
 import { MediaUploader } from "@/components/MediaUploader";
 import { SEOOptimizer } from "@/components/SEOOptimizer";
 import type { Product } from "@shared/schema";
+import { ProductDescriptionEnhancer } from '@/components/ProductDescriptionEnhancer';
 
 const formSchema = z.object({
   name: z.string().min(1, "Názov je povinný"),
@@ -337,7 +338,23 @@ export default function ProductEdit() {
                   ✨ Rich Text Editor - BRUTÁLNA ÚROVEŇ!
                 </CardTitle>
               </CardHeader>
-              <CardContent>
+              <CardContent className="space-y-6">
+                {/* AI PRODUCT DESCRIPTION ENHANCER - BRUTÁLNA ÚROVEŇ! */}
+                <ProductDescriptionEnhancer
+                  originalText={richContent || form.getValues('description') || ''}
+                  productName={form.getValues('name') || ''}
+                  productPrice={form.getValues('price') || ''}
+                  onEnhanced={(enhancedText) => {
+                    setRichContent(enhancedText);
+                    form.setValue('description', enhancedText);
+                    toast({
+                      title: "🤖 AI popis aplikovaný!",
+                      description: "Vylepšený popis bol vložený do editora",
+                    });
+                  }}
+                  className="mb-6"
+                />
+                
                 <RichTextEditor
                   value={richContent}
                   onChange={setRichContent}
