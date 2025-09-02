@@ -143,7 +143,7 @@ export class ObjectStorageService {
     }
 
     const objectId = randomUUID();
-    const fullPath = `${privateObjectDir}/uploads/${objectId}`;
+    const fullPath = `${privateObjectDir}/product-images/${objectId}`;
 
     const { bucketName, objectName } = parseObjectPath(fullPath);
 
@@ -154,6 +154,11 @@ export class ObjectStorageService {
       method: "PUT",
       ttlSec: 900,
     });
+  }
+
+  // Gets the upload URL for product images specifically
+  async getProductImageUploadURL(): Promise<string> {
+    return this.getObjectEntityUploadURL();
   }
 
   // Upload file for Messenger attachments

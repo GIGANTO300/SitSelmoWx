@@ -17,7 +17,7 @@ import { z } from "zod";
 import { setupAuth, isAuthenticated } from "./replitAuth";
 import { tenantContext, setUserRole, getTenantId } from "./tenant-middleware";
 import multer from 'multer';
-import { ObjectStorageService } from "./objectStorage";
+import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware setup
@@ -182,6 +182,132 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({ message: "Product deleted successfully" });
     } catch (error) {
       res.status(500).json({ message: "Failed to delete product" });
+    }
+  });
+
+  // Object Storage routes for product images
+  app.post("/api/products/upload-image", isAuthenticated, tenantContext, async (req, res) => {
+    try {
+      const objectStorageService = new ObjectStorageService();
+      const uploadURL = await objectStorageService.getProductImageUploadURL();
+      res.json({ uploadURL });
+    } catch (error) {
+      console.error("Error getting upload URL:", error);
+      res.status(500).json({ error: "Failed to get upload URL" });
+    }
+  });
+
+  // Serve product images
+  app.get("/product-images/:imagePath(*)", async (req, res) => {
+    try {
+      const objectStorageService = new ObjectStorageService();
+      const objectFile = await objectStorageService.getObjectEntityFile(`/product-images/${req.params.imagePath}`);
+      await objectStorageService.downloadObject(objectFile, res);
+    } catch (error) {
+      console.error("Error serving product image:", error);
+      if (error instanceof ObjectNotFoundError) {
+        return res.status(404).json({ error: "Image not found" });
+      }
+      return res.status(500).json({ error: "Failed to serve image" });
+    }
+  });
+
+  // Product image management
+  app.put("/api/products/:id/images", isAuthenticated, tenantContext, async (req, res) => {
+    try {
+      const tenantId = getTenantId(req);
+      const { imageUrls } = req.body;
+      
+      if (!Array.isArray(imageUrls)) {
+        return res.status(400).json({ error: "imageUrls must be an array" });
+      }
+
+      const objectStorageService = new ObjectStorageService();
+      
+      // Normalize all image URLs to product-image paths
+      const normalizedUrls = imageUrls.map(url => 
+        objectStorageService.normalizeObjectEntityPath(url)
+      );
+
+      // Update product with new images
+      const product = await storage.updateProduct(req.params.id, { 
+        images: normalizedUrls 
+      }, tenantId);
+      
+      if (!product) {
+        return res.status(404).json({ error: "Product not found" });
+      }
+
+      res.json({ product, imageUrls: normalizedUrls });
+    } catch (error) {
+      console.error("Error updating product images:", error);
+      res.status(500).json({ error: "Failed to update product images" });
+    }
+  });
+
+  // Messenger product share - BRUTÁLNA funkcia!
+  app.post("/api/products/:id/share-messenger", isAuthenticated, tenantContext, async (req, res) => {
+    try {
+      const tenantId = getTenantId(req);
+      const { customerIds, message } = req.body; // customerIds array or "all"
+      
+      const product = await storage.getProduct(req.params.id, tenantId);
+      if (!product) {
+        return res.status(404).json({ error: "Product not found" });
+      }
+
+      // Get customers to send to
+      let customers;
+      if (customerIds === "all") {
+        customers = await storage.getCustomers(tenantId);
+      } else if (Array.isArray(customerIds)) {
+        customers = [];
+        for (const customerId of customerIds) {
+          const customer = await storage.getCustomer(customerId, tenantId);
+          if (customer) customers.push(customer);
+        }
+      } else {
+        return res.status(400).json({ error: "Invalid customerIds parameter" });
+      }
+
+      // Create product share message with images
+      const productMessage = message || `🔥 BRUTÁLNY PRODUKT PRÁVE PRE VÁS!\n\n📦 ${product.name}\n💰 Cena: €${product.price}\n\n${product.shortDescription || ""}\n\n🛒 Objednajte teraz kódom: ${product.liveCode || product.reference}`;
+      
+      const results = [];
+      
+      // Send product to each customer via messenger
+      for (const customer of customers) {
+        try {
+          // Send main product message
+          await storage.sendMessageToCustomer(customer.id, productMessage, tenantId);
+          
+          // Send product images if available
+          if (product.images && product.images.length > 0) {
+            const mainImageIndex = product.mainImageIndex || 0;
+            const mainImageUrl = product.images[mainImageIndex];
+            
+            if (mainImageUrl) {
+              // Convert relative path to full URL for messenger
+              const imageUrl = `https://${req.get('host')}${mainImageUrl}`;
+              await storage.sendImageToCustomer(customer.id, imageUrl, `📸 ${product.name}`);
+            }
+          }
+          
+          results.push({ customerId: customer.id, status: "sent" });
+        } catch (error) {
+          console.error(`Failed to send to customer ${customer.id}:`, error);
+          results.push({ customerId: customer.id, status: "failed", error: error instanceof Error ? error.message : "Unknown error" });
+        }
+      }
+
+      res.json({
+        message: "Product sharing completed",
+        totalCustomers: customers.length,
+        results
+      });
+    } catch (error) {
+      console.error("Error sharing product via messenger:", error);
+      res.status(500).json({ error: "Failed to share product" });
     }
   });
 

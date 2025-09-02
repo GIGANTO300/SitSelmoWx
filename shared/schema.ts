@@ -150,6 +150,10 @@ export const products = pgTable("products", {
   livePrice: decimal("live_price", { precision: 10, scale: 2 }), // Special live price
   livePromo: text("live_promo"), // Promo text for live streams
   
+  // Images and media
+  images: text("images").array().default([]), // Array of image URLs
+  mainImageIndex: integer("main_image_index").default(0), // Index of main image in images array
+  
   // Dates
   dateAdd: timestamp("date_add").defaultNow(),
   dateUpd: timestamp("date_upd").defaultNow(),
@@ -630,9 +634,6 @@ export type InsertProductImage = z.infer<typeof insertProductImageSchema>;
 
 export type ProductVideo = typeof productVideos.$inferSelect;
 export type InsertProductVideo = z.infer<typeof insertProductVideoSchema>;
-
-export type AttributeGroup = typeof attributeGroups.$inferSelect;
-export type Attribute = typeof attributes.$inferSelect;
 
 export type ProductFeature = typeof productFeatures.$inferSelect;
 export type InsertProductFeature = z.infer<typeof insertProductFeatureSchema>;
