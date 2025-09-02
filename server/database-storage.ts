@@ -697,32 +697,65 @@ export class DatabaseStorage implements IStorage {
     // 5. Spojím oba zoznamy a deduplikujem podľa messageId/mid
     const allMessages = [...nodeMessages, ...phpMessages];
     
-    // Deduplikácia - použijem jednoduchú logiku podľa obsahu a času
+    // Deduplikácia - použijem messageId ako primárny kľúč
     const messageMap = new Map<string, Message>();
     
+    // DEBUG pre Michal Banom
+    if (customer.customerName === 'Michal Banom') {
+      console.log(`🔍 DEBUG getConversationHistory: Processing ${allMessages.length} messages for Michal`);
+      console.log('🔍 DEBUG: Latest 3 messages:', allMessages.slice(0, 3).map(m => ({
+        id: m.id,
+        content: m.content.substring(0, 20),
+        createdAt: m.createdAt,
+        isFromCustomer: m.isFromCustomer,
+        messageId: m.messageId
+      })));
+    }
+    
     for (const message of allMessages) {
-      // Kľúč pre deduplikáciu: content + customer + direction
-      const key = `${message.customerId}_${message.content.trim()}_${message.isFromCustomer}`;
-      const existing = messageMap.get(key);
+      // Primárny kľúč: messageId (ak existuje) alebo fallback na id
+      const primaryKey = message.messageId || message.id;
       
-      if (existing) {
-        // Ak už existuje správa s rovnakým obsahom, porovnaj čas
-        const messageTime = message.createdAt?.getTime() || 0;
-        const existingTime = existing.createdAt?.getTime() || 0;
-        const timeDiff = Math.abs(messageTime - existingTime);
-        
-        // Ak sú správy blízko seba (do 2 minút), považuj za duplikát
-        if (timeDiff < 2 * 60 * 1000) {
-          // Nechaj novšiu verziu
-          if (messageTime > existingTime) {
-            messageMap.set(key, message);
-          }
-          continue;
-        }
+      // Ak už máme túto správu (podľa messageId), preskočíme
+      if (messageMap.has(primaryKey)) {
+        continue;
       }
       
-      // Ak nie je duplikát, pridaj správu
-      messageMap.set(key, message);
+      // Sekundárna deduplikácia len pre správy bez messageId z rovnakého časového okna
+      if (!message.messageId) {
+        const contentKey = `${message.customerId}_${message.content.trim()}_${message.isFromCustomer}`;
+        let isDuplicate = false;
+        
+        for (const [existingKey, existing] of messageMap.entries()) {
+          if (existing.content.trim() === message.content.trim() && 
+              existing.isFromCustomer === message.isFromCustomer) {
+            const messageTime = message.createdAt?.getTime() || 0;
+            const existingTime = existing.createdAt?.getTime() || 0;
+            const timeDiff = Math.abs(messageTime - existingTime);
+            
+            // Len ak sú správy veľmi blízko (30 sekúnd), považuj za duplikát
+            if (timeDiff < 30 * 1000) {
+              isDuplicate = true;
+              // Nechaj novšiu verziu
+              if (messageTime > existingTime) {
+                messageMap.delete(existingKey);
+                messageMap.set(primaryKey, message);
+              }
+              break;
+            }
+          }
+        }
+        
+        if (isDuplicate) continue;
+      }
+      
+      // Pridaj správu
+      messageMap.set(primaryKey, message);
+    }
+    
+    // DEBUG pre Michal Banom
+    if (customer.customerName === 'Michal Banom') {
+      console.log(`🔍 DEBUG: After deduplication: ${messageMap.size} messages for Michal`);
     }
     
     // 6. Zoradím chronologicky (najnovšie prvé) a obmedzím počet
