@@ -18,7 +18,13 @@ declare global {
 export const tenantContext: RequestHandler = async (req, res, next) => {
   try {
     console.log('📋 tenantContext middleware start');
-    if (!req.isAuthenticated() || !req.user) {
+    console.log('🔑 req.isAuthenticated():', req.isAuthenticated?.());
+    console.log('👤 req.user:', req.user);
+    
+    // In development mode, req.isAuthenticated might not be available
+    const isAuth = process.env.NODE_ENV === 'development' ? !!req.user : req.isAuthenticated?.();
+    
+    if (!isAuth || !req.user) {
       console.log('❌ tenantContext: Not authenticated');
       return res.status(401).json({ message: "Unauthorized" });
     }
@@ -43,6 +49,7 @@ export const tenantContext: RequestHandler = async (req, res, next) => {
         email: 'test@nexus.com',
         firstName: 'Test',
         lastName: 'User',
+        profileImageUrl: null,
         role: 'super_admin',
         tenantId: 'demo-tenant-1',
         createdAt: new Date(),

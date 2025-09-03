@@ -143,8 +143,14 @@ export async function setupAuth(app: Express) {
 }
 
 export const isAuthenticated: RequestHandler = async (req, res, next) => {
+  console.log('🔐 isAuthenticated middleware start');
+  console.log('🌍 NODE_ENV:', process.env.NODE_ENV);
+  console.log('👤 req.user before:', req.user);
+  console.log('🔑 req.isAuthenticated():', req.isAuthenticated?.());
+  
   // Development bypass - no authentication needed in dev mode
   if (process.env.NODE_ENV === 'development') {
+    console.log('🔧 Using development mode auth bypass');
     // Create mock user for development
     req.user = {
       claims: {
@@ -154,12 +160,17 @@ export const isAuthenticated: RequestHandler = async (req, res, next) => {
         last_name: 'User'
       }
     };
+    console.log('👤 Mock user created:', req.user);
     return next();
   }
   
   const user = req.user as any;
+  console.log('👤 User object:', user);
+  console.log('🔑 isAuthenticated check:', req.isAuthenticated?.());
+  console.log('⏰ User expires_at:', user?.expires_at);
 
-  if (!req.isAuthenticated() || !user.expires_at) {
+  if (!req.isAuthenticated() || !user?.expires_at) {
+    console.log('❌ Authentication failed - returning 401');
     return res.status(401).json({ message: "Unauthorized" });
   }
 
