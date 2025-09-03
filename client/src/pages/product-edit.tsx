@@ -20,6 +20,12 @@ import { MediaUploader } from "@/components/MediaUploader";
 import { SEOOptimizer } from "@/components/SEOOptimizer";
 import type { Product } from "@shared/schema";
 import { ProductDescriptionEnhancer } from '@/components/ProductDescriptionEnhancer';
+import { Interactive360ProductPreview } from '@/components/Interactive360ProductPreview';
+import { DynamicPriceComparisonWidget } from '@/components/DynamicPriceComparisonWidget';
+import { GamifiedProductReviewSystem } from '@/components/GamifiedProductReviewSystem';
+import { ContextualProductRecommendations } from '@/components/ContextualProductRecommendations';
+import { AdvancedInventoryManager } from '@/components/AdvancedInventoryManager';
+import { BulkProductOperations } from '@/components/BulkProductOperations';
 
 const formSchema = z.object({
   name: z.string().min(1, "Názov je povinný"),
@@ -247,8 +253,102 @@ export default function ProductEdit() {
       </div>
 
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+        {/* Mock Data for Advanced Components */}
+        {/* This will be replaced with actual data from API in production */}
+        {(() => {
+          const mockImages = [
+            "/placeholder-product.jpg",
+            "/placeholder-product.jpg", 
+            "/placeholder-product.jpg"
+          ];
+          
+          const mockPriceData = {
+            basePrice: parseFloat(form.getValues('price')) || 100,
+            currentPrice: parseFloat(form.getValues('price')) || 100,
+            livePrice: parseFloat(form.getValues('livePrice')) || undefined,
+            wholesalePrice: parseFloat(form.getValues('wholesalePrice')) || undefined,
+            competitorPrices: [
+              { name: "Konkurent 1", price: 120 },
+              { name: "Konkurent 2", price: 95 },
+              { name: "Konkurent 3", price: 110 }
+            ],
+            historicalPrices: [
+              { date: "2024-01-01", price: 90 },
+              { date: "2024-02-01", price: 95 },
+              { date: "2024-03-01", price: 100 }
+            ]
+          };
+
+          const mockReviews = [
+            {
+              id: "1",
+              customerName: "Mária Nováková",
+              rating: 5,
+              comment: "Výborný produkt, odporúčam všetkým!",
+              date: "2024-12-01",
+              verified: true,
+              helpful: 15,
+              level: 'gold' as const,
+              badges: ["Overený nákup", "Top recenzent"],
+              points: 75,
+              images: []
+            }
+          ];
+
+          const mockReviewStats = {
+            totalReviews: 25,
+            averageRating: 4.7,
+            ratingDistribution: { 5: 18, 4: 5, 3: 1, 2: 1, 1: 0 },
+            totalPoints: 1250,
+            monthlyGrowth: 15,
+            topReviewers: [
+              { name: "Mária Nováková", points: 250, level: "gold", avatar: "" },
+              { name: "Peter Kováč", points: 180, level: "silver", avatar: "" }
+            ]
+          };
+
+          const mockRecommendations = [
+            {
+              id: "rec1",
+              name: "Podobný produkt 1",
+              price: 85,
+              originalPrice: 100,
+              image: "/placeholder-product.jpg",
+              rating: 4.5,
+              reviewCount: 12,
+              category: "Fashion",
+              tags: ["trendy", "popular"],
+              conversionRate: 0.15,
+              viewCount: 1250,
+              recommendationScore: 0.92,
+              recommendationType: 'similar' as const,
+              aiReason: "Podobné vlastnosti a kategória",
+              discount: 15,
+              inStock: true,
+              fastShipping: true
+            }
+          ];
+
+          const mockRecommendationStats = {
+            totalViews: 15000,
+            clickThroughRate: 8.5,
+            conversionRate: 3.2,
+            revenueGenerated: 2500,
+            topPerformingCategory: "Fashion",
+            monthlyGrowth: 25
+          };
+
+          return { 
+            mockImages, 
+            mockPriceData, 
+            mockReviews, 
+            mockReviewStats, 
+            mockRecommendations, 
+            mockRecommendationStats 
+          };
+        })()}
         <Tabs defaultValue="basic" className="w-full">
-          <TabsList className="grid w-full grid-cols-6 bg-gradient-to-r from-blue-50 to-purple-50 dark:from-gray-800 dark:to-gray-700">
+          <TabsList className="grid w-full grid-cols-6 lg:grid-cols-12 bg-gradient-to-r from-blue-50 to-purple-50 dark:from-gray-800 dark:to-gray-700">
             <TabsTrigger value="basic" className="flex items-center gap-2 data-[state=active]:bg-white data-[state=active]:shadow-lg">
               <Package className="w-4 h-4" />
               📝 Základné
@@ -272,6 +372,30 @@ export default function ProductEdit() {
             <TabsTrigger value="preview" className="flex items-center gap-2 data-[state=active]:bg-white data-[state=active]:shadow-lg">
               <Eye className="w-4 h-4" />
               👁️ Náhľad
+            </TabsTrigger>
+            <TabsTrigger value="preview360" className="flex items-center gap-2 data-[state=active]:bg-white data-[state=active]:shadow-lg">
+              <Video className="w-4 h-4" />
+              🔄 360° Preview
+            </TabsTrigger>
+            <TabsTrigger value="analytics" className="flex items-center gap-2 data-[state=active]:bg-white data-[state=active]:shadow-lg">
+              <Search className="w-4 h-4" />
+              📊 Analýzy
+            </TabsTrigger>
+            <TabsTrigger value="reviews" className="flex items-center gap-2 data-[state=active]:bg-white data-[state=active]:shadow-lg">
+              <Camera className="w-4 h-4" />
+              🎮 Recenzie
+            </TabsTrigger>
+            <TabsTrigger value="recommendations" className="flex items-center gap-2 data-[state=active]:bg-white data-[state=active]:shadow-lg">
+              <Sparkles className="w-4 h-4" />
+              🎯 Odporúčania
+            </TabsTrigger>
+            <TabsTrigger value="inventory" className="flex items-center gap-2 data-[state=active]:bg-white data-[state=active]:shadow-lg">
+              <Package className="w-4 h-4" />
+              📦 Inventory
+            </TabsTrigger>
+            <TabsTrigger value="bulk" className="flex items-center gap-2 data-[state=active]:bg-white data-[state=active]:shadow-lg">
+              <Sparkles className="w-4 h-4" />
+              ⚡ Bulk Ops
             </TabsTrigger>
           </TabsList>
 
@@ -647,6 +771,494 @@ export default function ProductEdit() {
                 </div>
               </CardContent>
             </Card>
+          </TabsContent>
+
+          {/* 360° PREVIEW TAB - BRUTÁLNA ÚROVEŇ! */}
+          <TabsContent value="preview360" className="space-y-6">
+            <Interactive360ProductPreview
+              images={(() => {
+                const mockImages = [
+                  "/placeholder-product.jpg",
+                  "/placeholder-product.jpg", 
+                  "/placeholder-product.jpg"
+                ];
+                return mockImages;
+              })()}
+              productName={form.getValues('name') || 'Product Preview'}
+              onImageSelect={(index) => console.log('Selected image:', index)}
+              className="mb-6"
+            />
+          </TabsContent>
+
+          {/* PRICE ANALYTICS TAB - BRUTÁLNA ÚROVEŇ! */}
+          <TabsContent value="analytics" className="space-y-6">
+            <DynamicPriceComparisonWidget
+              priceData={(() => {
+                const mockPriceData = {
+                  basePrice: parseFloat(form.getValues('price')) || 100,
+                  currentPrice: parseFloat(form.getValues('price')) || 100,
+                  livePrice: parseFloat(form.getValues('livePrice')) || undefined,
+                  wholesalePrice: parseFloat(form.getValues('wholesalePrice')) || undefined,
+                  competitorPrices: [
+                    { name: "Konkurent 1", price: 120, url: "https://konkurent1.sk" },
+                    { name: "Konkurent 2", price: 95, url: "https://konkurent2.sk" },
+                    { name: "Konkurent 3", price: 110, url: "https://konkurent3.sk" }
+                  ],
+                  historicalPrices: [
+                    { date: "2024-01-01", price: 90 },
+                    { date: "2024-02-01", price: 95 },
+                    { date: "2024-03-01", price: 100 }
+                  ]
+                };
+                return mockPriceData;
+              })()}
+              productName={form.getValues('name') || 'Product'}
+              currency="€"
+              onPriceChange={(newPrice) => {
+                form.setValue('price', newPrice.toString());
+                toast({
+                  title: "💰 Cena aktualizovaná",
+                  description: `Nová cena: €${newPrice.toFixed(2)}`,
+                });
+              }}
+              className="mb-6"
+            />
+          </TabsContent>
+
+          {/* GAMIFIED REVIEWS TAB - BRUTÁLNA ÚROVEŇ! */}
+          <TabsContent value="reviews" className="space-y-6">
+            <GamifiedProductReviewSystem
+              productId={productId || 'new'}
+              productName={form.getValues('name') || 'Product'}
+              reviews={(() => {
+                const mockReviews = [
+                  {
+                    id: "1",
+                    customerName: "Mária Nováková",
+                    rating: 5,
+                    comment: "Výborný produkt, odporúčam všetkým! Kvalita je naozaj na vysokej úrovni.",
+                    date: "2024-12-01",
+                    verified: true,
+                    helpful: 15,
+                    level: 'gold' as const,
+                    badges: ["Overený nákup", "Top recenzent"],
+                    points: 75,
+                    images: ["/placeholder-product.jpg"]
+                  },
+                  {
+                    id: "2",
+                    customerName: "Peter Kováč",
+                    rating: 4,
+                    comment: "Dobrý produkt za rozumnú cenu. Rýchla dodávka.",
+                    date: "2024-11-28",
+                    verified: true,
+                    helpful: 8,
+                    level: 'silver' as const,
+                    badges: ["Overený nákup"],
+                    points: 50,
+                    images: []
+                  },
+                  {
+                    id: "3",
+                    customerName: "Jana Svobodová",
+                    rating: 5,
+                    comment: "Úžasné! Presne to, čo som hľadala. Určite budem nakupovať ďalej.",
+                    date: "2024-11-25",
+                    verified: false,
+                    helpful: 12,
+                    level: 'bronze' as const,
+                    badges: ["Aktívny recenzent"],
+                    points: 60,
+                    images: []
+                  }
+                ];
+                return mockReviews;
+              })()}
+              stats={(() => {
+                const mockReviewStats = {
+                  totalReviews: 25,
+                  averageRating: 4.7,
+                  ratingDistribution: { 5: 18, 4: 5, 3: 1, 2: 1, 1: 0 },
+                  totalPoints: 1250,
+                  monthlyGrowth: 15,
+                  topReviewers: [
+                    { name: "Mária Nováková", points: 250, level: "gold", avatar: "" },
+                    { name: "Peter Kováč", points: 180, level: "silver", avatar: "" },
+                    { name: "Jana Svobodová", points: 150, level: "bronze", avatar: "" }
+                  ]
+                };
+                return mockReviewStats;
+              })()}
+              onReviewSubmit={(review) => {
+                toast({
+                  title: "⭐ Recenzia pridaná!",
+                  description: `Ďakujeme za ${review.rating}-hvezdičkovú recenziu`,
+                });
+              }}
+              onRewardClaim={(reviewId) => {
+                toast({
+                  title: "🎁 Odmena aktivovaná!",
+                  description: "Gratulujeme k získaniu odmeny za aktívnu recenziu!",
+                });
+              }}
+              className="mb-6"
+            />
+          </TabsContent>
+
+          {/* CONTEXTUAL RECOMMENDATIONS TAB - BRUTÁLNA ÚROVEŇ! */}
+          <TabsContent value="recommendations" className="space-y-6">
+            <ContextualProductRecommendations
+              currentProduct={{
+                id: productId || 'new',
+                name: form.getValues('name') || 'Current Product',
+                category: 'Fashion',
+                price: parseFloat(form.getValues('price')) || 100,
+                tags: ['trendy', 'popular', 'new']
+              }}
+              recommendations={(() => {
+                const mockRecommendations = [
+                  {
+                    id: "rec1",
+                    name: "Podobný produkt 1",
+                    price: 85,
+                    originalPrice: 100,
+                    image: "/placeholder-product.jpg",
+                    rating: 4.5,
+                    reviewCount: 12,
+                    category: "Fashion",
+                    tags: ["trendy", "popular"],
+                    conversionRate: 0.15,
+                    viewCount: 1250,
+                    recommendationScore: 0.92,
+                    recommendationType: 'similar' as const,
+                    aiReason: "Podobné vlastnosti a kategória",
+                    discount: 15,
+                    inStock: true,
+                    fastShipping: true
+                  },
+                  {
+                    id: "rec2",
+                    name: "Doplnkový produkt",
+                    price: 45,
+                    image: "/placeholder-product.jpg",
+                    rating: 4.8,
+                    reviewCount: 28,
+                    category: "Accessories",
+                    tags: ["complement", "bestseller"],
+                    conversionRate: 0.22,
+                    viewCount: 890,
+                    recommendationScore: 0.88,
+                    recommendationType: 'complementary' as const,
+                    aiReason: "Často nakupované spolu",
+                    inStock: true,
+                    fastShipping: false
+                  },
+                  {
+                    id: "rec3",
+                    name: "Trending Produkt 2024",
+                    price: 120,
+                    originalPrice: 150,
+                    image: "/placeholder-product.jpg",
+                    rating: 4.9,
+                    reviewCount: 67,
+                    category: "Fashion",
+                    tags: ["trending", "hot", "2024"],
+                    conversionRate: 0.18,
+                    viewCount: 2100,
+                    recommendationScore: 0.95,
+                    recommendationType: 'trending' as const,
+                    aiReason: "Najvyšší nárast popularity",
+                    discount: 20,
+                    inStock: true,
+                    fastShipping: true
+                  },
+                  {
+                    id: "rec4",
+                    name: "AI Odporúčanie",
+                    price: 75,
+                    image: "/placeholder-product.jpg",
+                    rating: 4.6,
+                    reviewCount: 34,
+                    category: "Fashion",
+                    tags: ["ai-pick", "smart-choice"],
+                    conversionRate: 0.25,
+                    viewCount: 1580,
+                    recommendationScore: 0.91,
+                    recommendationType: 'ai-suggested' as const,
+                    aiReason: "Inteligentné odporúčanie na základe správania užívateľov",
+                    inStock: true,
+                    fastShipping: true
+                  }
+                ];
+                return mockRecommendations;
+              })()}
+              stats={(() => {
+                const mockRecommendationStats = {
+                  totalViews: 15000,
+                  clickThroughRate: 8.5,
+                  conversionRate: 3.2,
+                  revenueGenerated: 2500,
+                  topPerformingCategory: "Fashion",
+                  monthlyGrowth: 25
+                };
+                return mockRecommendationStats;
+              })()}
+              onProductClick={(productId) => {
+                toast({
+                  title: "🎯 Produkt zobrazený",
+                  description: `Presmerovanie na produkt ${productId}`,
+                });
+              }}
+              onRecommendationTrack={(productId, type) => {
+                console.log(`Tracked: ${productId} - ${type}`);
+              }}
+              className="mb-6"
+            />
+          </TabsContent>
+
+          {/* ADVANCED INVENTORY MANAGER TAB - BRUTÁLNA ÚROVEŇ! */}
+          <TabsContent value="inventory" className="space-y-6">
+            <AdvancedInventoryManager
+              inventory={(() => {
+                const mockInventory = [
+                  {
+                    id: "inv1",
+                    name: form.getValues('name') || "Current Product",
+                    sku: form.getValues('reference') || "PROD-001",
+                    currentStock: parseInt(form.getValues('stockQuantity') || '0'),
+                    minStock: parseInt(form.getValues('minimalQuantity') || '1'),
+                    maxStock: 100,
+                    reservedStock: 5,
+                    averageSales: 2.5,
+                    lastRestocked: "2024-11-01",
+                    supplier: "Hlavný dodávateľ s.r.o.",
+                    warehouse: "Skladové centrum Bratislava",
+                    category: "Fashion",
+                    cost: parseFloat(form.getValues('wholesalePrice') || '50'),
+                    sellPrice: parseFloat(form.getValues('price') || '100'),
+                    status: parseInt(form.getValues('stockQuantity') || '0') > 10 ? 'in_stock' as const : 
+                            parseInt(form.getValues('stockQuantity') || '0') > 0 ? 'low_stock' as const : 'out_of_stock' as const,
+                    trend: 'up' as const,
+                    forecastDays: 15
+                  },
+                  {
+                    id: "inv2",
+                    name: "Podobný produkt A",
+                    sku: "PROD-002",
+                    currentStock: 5,
+                    minStock: 10,
+                    maxStock: 50,
+                    reservedStock: 2,
+                    averageSales: 1.8,
+                    lastRestocked: "2024-10-28",
+                    supplier: "Európsky dodávateľ a.s.",
+                    warehouse: "Skladové centrum Košice",
+                    category: "Fashion",
+                    cost: 45,
+                    sellPrice: 85,
+                    status: 'low_stock' as const,
+                    trend: 'down' as const,
+                    forecastDays: 3
+                  },
+                  {
+                    id: "inv3",
+                    name: "Doplnkový produkt B",
+                    sku: "PROD-003",
+                    currentStock: 0,
+                    minStock: 5,
+                    maxStock: 25,
+                    reservedStock: 0,
+                    averageSales: 0.8,
+                    lastRestocked: "2024-10-15",
+                    supplier: "Regionálny partner s.r.o.",
+                    warehouse: "Skladové centrum Bratislava",
+                    category: "Accessories",
+                    cost: 25,
+                    sellPrice: 45,
+                    status: 'out_of_stock' as const,
+                    trend: 'stable' as const,
+                    forecastDays: 0
+                  }
+                ];
+                return mockInventory;
+              })()}
+              stats={(() => {
+                const mockStats = {
+                  totalValue: 15750,
+                  lowStockItems: 1,
+                  outOfStockItems: 1,
+                  overstockItems: 0,
+                  totalProducts: 3,
+                  monthlyTurnover: 2.4,
+                  stockAccuracy: 94.5,
+                  averageStockDays: 28
+                };
+                return mockStats;
+              })()}
+              suppliers={(() => {
+                const mockSuppliers = [
+                  {
+                    id: "sup1",
+                    name: "Hlavný dodávateľ s.r.o.",
+                    contactPerson: "Ing. Peter Novák",
+                    email: "peter.novak@hlavny-dodavatel.sk",
+                    phone: "+421 900 123 456",
+                    leadTimeDays: 5,
+                    reliability: 96,
+                    totalOrders: 124,
+                    activeProducts: 45
+                  },
+                  {
+                    id: "sup2",
+                    name: "Európsky dodávateľ a.s.",
+                    contactPerson: "Mgr. Anna Kováčová",
+                    email: "anna.kovacova@eu-dodavatel.eu",
+                    phone: "+421 902 987 654",
+                    leadTimeDays: 7,
+                    reliability: 89,
+                    totalOrders: 67,
+                    activeProducts: 28
+                  }
+                ];
+                return mockSuppliers;
+              })()}
+              onStockUpdate={(itemId, newStock) => {
+                if (itemId === "inv1") {
+                  form.setValue('stockQuantity', newStock.toString());
+                }
+                toast({
+                  title: "📦 Stav zásob aktualizovaný",
+                  description: `Nový stav: ${newStock} ks`,
+                });
+              }}
+              onReorderAlert={(items) => {
+                toast({
+                  title: "📞 Hromadné objednanie",
+                  description: `Pripravené objednanie pre ${items.length} produktov`,
+                });
+              }}
+              onBulkImport={(file) => {
+                toast({
+                  title: "📥 Import spustený",
+                  description: `Importujem dáta zo súboru: ${file.name}`,
+                });
+              }}
+              onBulkExport={() => {
+                toast({
+                  title: "📤 Export dokončený",
+                  description: "Inventory report bol stiahnutý",
+                });
+              }}
+              className="mb-6"
+            />
+          </TabsContent>
+
+          {/* BULK OPERATIONS TAB - BRUTÁLNA ÚROVEŇ! */}
+          <TabsContent value="bulk" className="space-y-6">
+            <BulkProductOperations
+              products={(() => {
+                const mockProducts = [
+                  {
+                    id: productId || 'current',
+                    name: form.getValues('name') || 'Current Product',
+                    sku: form.getValues('reference') || 'PROD-001',
+                    price: parseFloat(form.getValues('price') || '100'),
+                    category: 'Fashion',
+                    status: form.getValues('active') ? 'active' as const : 'inactive' as const,
+                    selected: false
+                  },
+                  {
+                    id: 'prod1',
+                    name: 'Elegantné večerné šaty',
+                    sku: 'DRESS-001',
+                    price: 89.99,
+                    category: 'Fashion',
+                    status: 'active' as const,
+                    selected: false
+                  },
+                  {
+                    id: 'prod2',
+                    name: 'Dámske kožené topánky',
+                    sku: 'SHOES-002',
+                    price: 129.50,
+                    category: 'Footwear',
+                    status: 'active' as const,
+                    selected: false
+                  },
+                  {
+                    id: 'prod3',
+                    name: 'Štýlová kabelka',
+                    sku: 'BAG-003',
+                    price: 59.99,
+                    category: 'Accessories',
+                    status: 'inactive' as const,
+                    selected: false
+                  },
+                  {
+                    id: 'prod4',
+                    name: 'Pánska košeľa',
+                    sku: 'SHIRT-004',
+                    price: 45.00,
+                    category: 'Fashion',
+                    status: 'active' as const,
+                    selected: false
+                  },
+                  {
+                    id: 'prod5',
+                    name: 'Hodinky unisex',
+                    sku: 'WATCH-005',
+                    price: 199.99,
+                    category: 'Accessories',
+                    status: 'active' as const,
+                    selected: false
+                  }
+                ];
+                return mockProducts;
+              })()}
+              onBulkOperation={async (operation, selectedIds, data) => {
+                // Simulate processing time
+                await new Promise(resolve => setTimeout(resolve, 2000));
+
+                let success = 0;
+                let failed = 0;
+                const errors: string[] = [];
+
+                selectedIds.forEach((id, index) => {
+                  // Simulate some failures
+                  if (Math.random() > 0.1) { // 90% success rate
+                    success++;
+                  } else {
+                    failed++;
+                    errors.push(`Chyba pri spracovaní produktu ${id}`);
+                  }
+                });
+
+                const result = {
+                  success,
+                  failed,
+                  total: selectedIds.length,
+                  errors: errors.slice(0, 3), // Max 3 errors shown
+                  processedItems: selectedIds.slice(0, success)
+                };
+
+                // Update form if current product was affected and it was a price update
+                if (operation === 'price_update' && selectedIds.includes(productId || 'current') && data?.price) {
+                  form.setValue('price', data.price);
+                }
+
+                toast({
+                  title: `⚡ Hromadná operácia dokončená`,
+                  description: `${success} úspešných, ${failed} neúspešných`,
+                  variant: failed > 0 ? "destructive" : "default"
+                });
+
+                return result;
+              }}
+              onProductSelection={(selectedIds) => {
+                console.log('Selected products:', selectedIds);
+              }}
+              className="mb-6"
+            />
           </TabsContent>
         </Tabs>
 
