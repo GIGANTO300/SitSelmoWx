@@ -856,7 +856,7 @@ export const messagesIn = pgTable("messages_in", {
   senderUrl: text("sender_url"),
   recipientId: text("recipient_id").notNull(),
   kind: text("kind").notNull(), // MESSAGE, ECHO, POSTBACK
-  mid: text("mid"),
+  mid: text("mid").unique(), // 🔧 OPRAVA: Pridaný unique constraint pre ON CONFLICT
   text: text("text"),
   meta: jsonb("meta"),
   createdAt: timestamp("created_at").defaultNow(),
