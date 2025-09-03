@@ -22,10 +22,9 @@ import { aiEcommerceService } from "./ai-service";
 import { registerAIRoutes } from "./ai-routes";
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // Auth middleware setup
-  await setupAuth(app);
+  console.log('🚀🚀🚀 REGISTER ROUTES FUNCTION STARTED! 🚀🚀🚀');
   
-  // ⚠️ DEBUGGING: Log EVERY request
+  // ⚠️ DEBUGGING NAJSKÔR: Log EVERY request PRED setupAuth
   app.use((req, res, next) => {
     console.log(`🌐 ${new Date().toISOString()} - ${req.method} ${req.path}`);
     if (req.method === 'PUT' && req.path.includes('/api/products/')) {
@@ -35,6 +34,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
     next();
   });
+
+  // Auth middleware setup
+  await setupAuth(app);
   
   // Register AI routes
   registerAIRoutes(app);
