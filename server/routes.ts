@@ -2543,8 +2543,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         reaction: result.reaction
       });
     } catch (error: any) {
-      console.error('❌ Chyba pri toggle reaction:', error);
-      res.status(500).json({ error: 'Failed to toggle reaction' });
+      console.error('❌ Chyba pri toggle reaction:', error.message || error);
+      console.error('❌ Stack:', error.stack);
+      res.status(500).json({ error: error.message || 'Failed to toggle reaction' });
     }
   });
 
