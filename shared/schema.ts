@@ -572,7 +572,20 @@ export const dashboardWidgetLayouts = pgTable("dashboard_widget_layouts", {
 export const insertUserSchema = createInsertSchema(users).omit({ id: true });
 export const insertTenantSchema = createInsertSchema(tenants).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertSubscriptionSchema = createInsertSchema(subscriptions).omit({ id: true, createdAt: true, updatedAt: true });
-export const insertProductSchema = createInsertSchema(products).omit({ id: true, dateAdd: true, dateUpd: true });
+export const insertProductSchema = createInsertSchema(products)
+  .omit({ id: true, dateAdd: true, dateUpd: true })
+  .extend({
+    price: z.coerce.number().min(0).optional(),
+    wholesalePrice: z.coerce.number().min(0).optional(),
+    unitPrice: z.coerce.number().min(0).optional(),
+    livePrice: z.coerce.number().min(0).optional(),
+    weight: z.coerce.number().min(0).optional(),
+    width: z.coerce.number().min(0).optional(),
+    height: z.coerce.number().min(0).optional(),
+    depth: z.coerce.number().min(0).optional(),
+    stockQuantity: z.coerce.number().int().min(0).optional(),
+    minimalQuantity: z.coerce.number().int().min(1).optional(),
+  });
 export const insertProductCategorySchema = createInsertSchema(productCategories).omit({ id: true, dateAdd: true, dateUpd: true });
 export const insertProductCategoryAssociationSchema = createInsertSchema(productCategoryAssociations).omit({ id: true });
 export const insertAttributeGroupSchema = createInsertSchema(attributeGroups).omit({ id: true });

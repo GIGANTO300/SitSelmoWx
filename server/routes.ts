@@ -147,15 +147,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/products", isAuthenticated, tenantContext, async (req, res) => {
     try {
+      console.log('🔧 Creating product - req.userRole:', req.userRole, 'req.tenantId:', req.tenantId);
+      console.log('🔧 Raw request body:', JSON.stringify(req.body, null, 2));
+      
       const tenantId = getTenantId(req);
+      console.log('🔧 Got tenantId:', tenantId);
+      
       const productData = { ...insertProductSchema.parse(req.body), tenantId };
+      console.log('🔧 Parsed product data:', JSON.stringify(productData, null, 2));
+      
       const product = await storage.createProduct(productData);
+      console.log('✅ Product created successfully:', product.id);
       res.status(201).json(product);
     } catch (error) {
+      console.error('❌ Product creation error:', error);
       if (error instanceof z.ZodError) {
+        console.error('❌ Zod validation errors:', error.errors);
         return res.status(400).json({ message: "Invalid product data", errors: error.errors });
       }
-      res.status(500).json({ message: "Failed to create product" });
+      console.error('❌ Unknown error:', error);
+      res.status(500).json({ message: "Failed to create product", error: error.message });
     }
   });
 
