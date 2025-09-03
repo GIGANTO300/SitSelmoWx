@@ -102,18 +102,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
-      
-      // Development mode - return mock user
-      if (process.env.NODE_ENV === 'development' && userId === 'test-super-admin') {
-        return res.json({
-          id: 'test-super-admin',
-          email: 'test@nexus.com',
-          firstName: 'Test',
-          lastName: 'User',
-          role: 'super_admin'
-        });
-      }
-      
       const user = await storage.getUser(userId);
       res.json(user);
     } catch (error) {
