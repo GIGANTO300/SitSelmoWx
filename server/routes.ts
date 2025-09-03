@@ -170,7 +170,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Invalid product data", errors: error.errors });
       }
       console.error('❌ Unknown error:', error);
-      res.status(500).json({ message: "Failed to create product", error: error.message });
+      res.status(500).json({ message: "Failed to create product", error: error instanceof Error ? error.message : "Unknown error" });
     }
   });
 
@@ -190,9 +190,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(product);
     } catch (error) {
       console.error('❌ Product update error:', error);
-      console.error('❌ Error details:', error.message);
-      console.error('❌ Error stack:', error.stack);
-      res.status(500).json({ message: "Failed to update product", error: error.message });
+      console.error('❌ Error details:', error instanceof Error ? error.message : 'Unknown error');
+      console.error('❌ Error stack:', error instanceof Error ? error.stack : 'No stack trace');
+      res.status(500).json({ message: "Failed to update product", error: error instanceof Error ? error.message : "Unknown error" });
     }
   });
 
@@ -372,7 +372,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const createdProducts = [];
       for (const productData of sampleProducts) {
-        const product = await storage.createProduct(productData, tenantId);
+        const product = await storage.createProduct({ ...productData, tenantId });
         createdProducts.push(product);
       }
 
@@ -547,7 +547,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       for (const customer of customers) {
         try {
           // Send main product message
-          await storage.sendMessageToCustomer(customer.id, productMessage, tenantId);
+          await storage.sendMessageToCustomer(customer.id, productMessage);
           
           // Send product images if available
           if (product.images && product.images.length > 0) {
@@ -557,7 +557,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             if (mainImageUrl) {
               // Convert relative path to full URL for messenger
               const imageUrl = `https://${req.get('host')}${mainImageUrl}`;
-              await storage.sendImageToCustomer(customer.id, imageUrl, `📸 ${product.name}`);
+              await storage.sendMessageToCustomer(customer.id, `📸 ${product.name}\n${imageUrl}`);
             }
           }
           

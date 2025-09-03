@@ -367,25 +367,19 @@ export default function ProductEdit() {
                     placeholder="Krátky popis pre základné informácie..."
                     rows={3}
                   />
-                  <p className="text-sm text-gray-600 mt-1">
-                    💡 Pre pokročilé formátovanie využite záložku "✨ Rich Editor"
-                  </p>
                 </div>
               </CardContent>
             </Card>
-          </TabsContent>
 
-          {/* Rich Content Editor Tab */}
-          <TabsContent value="content" className="space-y-6">
+            {/* 🎨 AI DESCRIPTION ENHANCER - BRUTÁLNA ÚROVEŇ! */}
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <Sparkles className="w-5 h-5" />
-                  ✨ Rich Text Editor - BRUTÁLNA ÚROVEŇ!
+                  🤖 AI Vylepšovač popisu - BRUTÁLNA ÚROVEŇ!
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-6">
-                {/* AI PRODUCT DESCRIPTION ENHANCER - BRUTÁLNA ÚROVEŇ! */}
                 <ProductDescriptionEnhancer
                   originalText={richContent || form.getValues('description') || ''}
                   productName={form.getValues('name') || ''}
@@ -398,15 +392,45 @@ export default function ProductEdit() {
                       description: "Vylepšený popis bol vložený do editora",
                     });
                   }}
-                  className="mb-6"
                 />
-                
+              </CardContent>
+            </Card>
+
+            {/* ✨ RICH TEXT EDITOR - BRUTÁLNA ÚROVEŇ! */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Sparkles className="w-5 h-5" />
+                  ✨ Rich Text Editor - POKROČILÉ FORMÁTOVANIE
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
                 <RichTextEditor
                   value={richContent}
                   onChange={setRichContent}
                   placeholder="Vytvorte pokročilý obsah s formátovaním, odkazmi, zoznamami a ďalšími funkciami..."
                   className="min-h-[400px]"
                 />
+                <p className="text-sm text-gray-600 mt-2">
+                  💡 Tento obsah sa automaticky aplikuje pri uložení produktu
+                </p>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* Rich Content Editor Tab - PRÁZDNY, VŠETKO PRESUNENÉ DO ZÁKLADNÉ */}
+          <TabsContent value="content" className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Sparkles className="w-5 h-5" />
+                  ⬅️ Všetky textové funkcie presunené do "Základné" tabu
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-gray-600 text-center py-8">
+                  🔄 Všetky funkcie pre editovanie textu (Rich Editor, AI Enhancer) sú teraz v tabe <strong>"📦 Základné"</strong> pre lepšiu organizáciu.
+                </p>
               </CardContent>
             </Card>
           </TabsContent>
