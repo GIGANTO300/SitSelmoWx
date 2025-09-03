@@ -77,6 +77,10 @@ export default function ProductEdit() {
   const [newSizes, setNewSizes] = useState('');
   const [customAttrName, setCustomAttrName] = useState('');
   const [customAttrValues, setCustomAttrValues] = useState('');
+  const [selectedColors, setSelectedColors] = useState<string[]>([]);
+  const [selectedSizes, setSelectedSizes] = useState<string[]>([]);
+  const [showMultiSelectDialog, setShowMultiSelectDialog] = useState(false);
+  const [multiSelectType, setMultiSelectType] = useState<'colors' | 'sizes' | null>(null);
   const [showPredefinedDialog, setShowPredefinedDialog] = useState(false);
   
   // 🎨 PREDNASTAVENÉ ATRIBÚTY PRE DÁMSKU MÓDU
@@ -84,10 +88,19 @@ export default function ProductEdit() {
     colors: {
       name: 'Farba',
       values: [
-        'Červená', 'Biela', 'Modrá', 'Čierna', 'Sivá', 'Hnědá', 
-        'Zelená', 'Žltá', 'Ružová', 'Fialová', 'Oranžová', 'Borčová',
-        'Námornícka modrá', 'Kremová', 'Bežová', 'Zlatá', 'Strieborá',
-        'Tyrkysová', 'Khaki', 'Olivová', 'Burgundská', 'Koralová'
+        'Červená', 'Biela', 'Modrá', 'Čierna', 'Sivá', 'Hnedá', 
+        'Zelená', 'Žltá', 'Ružová', 'Fialová', 'Oranžová', 'Bordová',
+        'Námornícka modrá', 'Kremová', 'Béžová', 'Zlatá', 'Strieborá',
+        'Tyrkysová', 'Khaki', 'Olivová', 'Burgundská', 'Koralová',
+        // NOVÉ ROZŠÍRENÉ FARBY 🎨
+        'Marhuľová', 'Lososová', 'Perleťová', 'Šampanská', 'Vanilková',
+        'Karamelová', 'Čokoládová', 'Kávová', 'Mahagón', 'Terakota',
+        'Citrónová', 'Limetková', 'Mätová', 'Oceánska', 'Indigová',
+        'Levanduľová', 'Magenta', 'Cyklamenová', 'Antracitová', 'Grafitová',
+        'Platinová', 'Bronzová', 'Medená', 'Ružové zlato', 'Titánová',
+        'Neon zelená', 'Neon ružová', 'Elektricky modrá', 'Fluo žltá',
+        'Pastelovo modrá', 'Pastelovo ružová', 'Pastelovo zelená', 'Dusty rose',
+        'Sage zelená', 'Burnt orange', 'Forest green', 'Navy blue'
       ]
     },
     clothingSizes: {
@@ -358,6 +371,44 @@ export default function ProductEdit() {
     // TODO: Implement image upload for variant
     console.log('Upload image for variant:', variantId, file);
     // This will be implemented with object storage
+  };
+  
+  // 🎉 MULTI-SELECT FUNKCIE PRE CHECKBOX SELECTION
+  const openMultiSelect = (type: 'colors' | 'sizes') => {
+    setMultiSelectType(type);
+    if (type === 'colors') {
+      setSelectedColors([]);
+    } else {
+      setSelectedSizes([]);
+    }
+    setShowMultiSelectDialog(true);
+  };
+  
+  const toggleSelection = (value: string, type: 'colors' | 'sizes') => {
+    if (type === 'colors') {
+      setSelectedColors(prev => 
+        prev.includes(value) 
+          ? prev.filter(v => v !== value)
+          : [...prev, value]
+      );
+    } else {
+      setSelectedSizes(prev => 
+        prev.includes(value) 
+          ? prev.filter(v => v !== value)
+          : [...prev, value]
+      );
+    }
+  };
+  
+  const generateSelectedVariants = () => {
+    if (multiSelectType === 'colors' && selectedColors.length > 0) {
+      addColorAttribute(selectedColors);
+    } else if (multiSelectType === 'sizes' && selectedSizes.length > 0) {
+      addSizeAttribute(selectedSizes);
+    }
+    setShowMultiSelectDialog(false);
+    setSelectedColors([]);
+    setSelectedSizes([]);
   };
 
   const onSubmit = (data: ProductFormData) => {
@@ -706,85 +757,23 @@ export default function ProductEdit() {
                     </div>
                     
                     <div className="flex gap-2">
-                      <Dialog open={showColorDialog} onOpenChange={setShowColorDialog}>
-                        <DialogTrigger asChild>
-                          <Button variant="outline" size="sm" className="flex-1">
-                            🎨 Pridať farbu
-                          </Button>
-                        </DialogTrigger>
-                        <DialogContent>
-                          <DialogHeader>
-                            <DialogTitle>🎨 Pridať farby</DialogTitle>
-                          </DialogHeader>
-                          <div className="space-y-4">
-                            <div>
-                              <Label>Farby (oddelené čiarkou)</Label>
-                              <Input
-                                value={newColors}
-                                onChange={(e) => setNewColors(e.target.value)}
-                                placeholder="Červená, Modrá, Zelená, Čierna"
-                              />
-                              <p className="text-xs text-gray-500 mt-1">Napríklad: Červená, Modrá, Zelená</p>
-                            </div>
-                          </div>
-                          <DialogFooter>
-                            <Button variant="outline" onClick={() => setShowColorDialog(false)}>
-                              Zrušiť
-                            </Button>
-                            <Button 
-                              onClick={() => {
-                                if (newColors.trim()) {
-                                  addColorAttribute(newColors.split(',').map(c => c.trim()).filter(c => c));
-                                  setNewColors('');
-                                  setShowColorDialog(false);
-                                }
-                              }}
-                            >
-                              Pridať farby
-                            </Button>
-                          </DialogFooter>
-                        </DialogContent>
-                      </Dialog>
+                      <Button 
+                        variant="outline" 
+                        size="sm" 
+                        className="flex-1"
+                        onClick={() => openMultiSelect('colors')}
+                      >
+                        🎨 Vybrať farby
+                      </Button>
 
-                      <Dialog open={showSizeDialog} onOpenChange={setShowSizeDialog}>
-                        <DialogTrigger asChild>
-                          <Button variant="outline" size="sm" className="flex-1">
-                            📏 Pridať veľkosť
-                          </Button>
-                        </DialogTrigger>
-                        <DialogContent>
-                          <DialogHeader>
-                            <DialogTitle>📏 Pridať veľkosti</DialogTitle>
-                          </DialogHeader>
-                          <div className="space-y-4">
-                            <div>
-                              <Label>Veľkosti (oddelené čiarkou)</Label>
-                              <Input
-                                value={newSizes}
-                                onChange={(e) => setNewSizes(e.target.value)}
-                                placeholder="XS, S, M, L, XL, XXL"
-                              />
-                              <p className="text-xs text-gray-500 mt-1">Napríklad: XS, S, M, L, XL</p>
-                            </div>
-                          </div>
-                          <DialogFooter>
-                            <Button variant="outline" onClick={() => setShowSizeDialog(false)}>
-                              Zrušiť
-                            </Button>
-                            <Button 
-                              onClick={() => {
-                                if (newSizes.trim()) {
-                                  addSizeAttribute(newSizes.split(',').map(s => s.trim()).filter(s => s));
-                                  setNewSizes('');
-                                  setShowSizeDialog(false);
-                                }
-                              }}
-                            >
-                              Pridať veľkosti
-                            </Button>
-                          </DialogFooter>
-                        </DialogContent>
-                      </Dialog>
+                      <Button 
+                        variant="outline" 
+                        size="sm" 
+                        className="flex-1"
+                        onClick={() => openMultiSelect('sizes')}
+                      >
+                        📏 Vybrať veľkosti
+                      </Button>
 
                       <Dialog open={showPredefinedDialog} onOpenChange={setShowPredefinedDialog}>
                         <DialogTrigger asChild>
@@ -885,6 +874,167 @@ export default function ProductEdit() {
                               }}
                             >
                               Pridať atribút
+                            </Button>
+                          </DialogFooter>
+                        </DialogContent>
+                      </Dialog>
+
+                      {/* NOVÝ MULTI-SELECT DIALOG S CHECKBOXMI */}
+                      <Dialog open={showMultiSelectDialog} onOpenChange={setShowMultiSelectDialog}>
+                        <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
+                          <DialogHeader>
+                            <DialogTitle>
+                              {multiSelectType === 'colors' 
+                                ? '🎨 Vyberte farby pre produkt'
+                                : '📏 Vyberte veľkosti pre produkt'
+                              }
+                            </DialogTitle>
+                          </DialogHeader>
+                          
+                          <div className="space-y-4">
+                            {multiSelectType === 'colors' && (
+                              <>
+                                <div className="text-sm text-gray-600 mb-3">
+                                  📁 Vyberte konkrétne farby ktoré chěete pre tento produkt:
+                                </div>
+                                <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 max-h-96 overflow-y-auto">
+                                  {predefinedAttributes.colors.values.map((color) => (
+                                    <div key={color} className="flex items-center space-x-2">
+                                      <Checkbox 
+                                        id={color}
+                                        checked={selectedColors.includes(color)}
+                                        onCheckedChange={() => toggleSelection(color, 'colors')}
+                                      />
+                                      <Label 
+                                        htmlFor={color} 
+                                        className="text-sm cursor-pointer hover:font-medium"
+                                      >
+                                        {color}
+                                      </Label>
+                                    </div>
+                                  ))}
+                                </div>
+                                <div className="flex items-center justify-between p-2 bg-blue-50 rounded border">
+                                  <span className="text-sm font-medium">Vybrané farby: {selectedColors.length}</span>
+                                  <div className="space-x-2">
+                                    <Button 
+                                      variant="outline" 
+                                      size="sm" 
+                                      onClick={() => setSelectedColors([])}
+                                    >
+                                      Vyčistiť
+                                    </Button>
+                                    <Button 
+                                      variant="outline" 
+                                      size="sm" 
+                                      onClick={() => setSelectedColors(predefinedAttributes.colors.values.slice(0, 6))}
+                                    >
+                                      Vybrať základné
+                                    </Button>
+                                  </div>
+                                </div>
+                              </>
+                            )}
+                            
+                            {multiSelectType === 'sizes' && (
+                              <>
+                                <div className="text-sm text-gray-600 mb-3">
+                                  📁 Vyberte konkrétne veľkosti ktoré chěete pre tento produkt:
+                                </div>
+                                <div className="space-y-4">
+                                  <div>
+                                    <h4 className="font-medium mb-2">Oblečenie (písmená)</h4>
+                                    <div className="grid grid-cols-6 md:grid-cols-8 gap-2">
+                                      {['XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL'].map((size) => (
+                                        <div key={size} className="flex items-center space-x-2">
+                                          <Checkbox 
+                                            id={size}
+                                            checked={selectedSizes.includes(size)}
+                                            onCheckedChange={() => toggleSelection(size, 'sizes')}
+                                          />
+                                          <Label htmlFor={size} className="text-sm cursor-pointer">{size}</Label>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  </div>
+                                  
+                                  <div>
+                                    <h4 className="font-medium mb-2">Oblečenie (číselné - párne)</h4>
+                                    <div className="grid grid-cols-6 md:grid-cols-12 gap-2 max-h-32 overflow-y-auto">
+                                      {Array.from({ length: 24 }, (_, i) => (24 + i * 2).toString()).map((size) => (
+                                        <div key={size} className="flex items-center space-x-2">
+                                          <Checkbox 
+                                            id={size}
+                                            checked={selectedSizes.includes(size)}
+                                            onCheckedChange={() => toggleSelection(size, 'sizes')}
+                                          />
+                                          <Label htmlFor={size} className="text-xs cursor-pointer">{size}</Label>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  </div>
+                                  
+                                  <div>
+                                    <h4 className="font-medium mb-2">Obuv (34-44)</h4>
+                                    <div className="grid grid-cols-6 md:grid-cols-11 gap-2">
+                                      {Array.from({ length: 11 }, (_, i) => (34 + i).toString()).map((size) => (
+                                        <div key={size} className="flex items-center space-x-2">
+                                          <Checkbox 
+                                            id={`shoe-${size}`}
+                                            checked={selectedSizes.includes(size)}
+                                            onCheckedChange={() => toggleSelection(size, 'sizes')}
+                                          />
+                                          <Label htmlFor={`shoe-${size}`} className="text-sm cursor-pointer">{size}</Label>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  </div>
+                                </div>
+                                
+                                <div className="flex items-center justify-between p-2 bg-green-50 rounded border">
+                                  <span className="text-sm font-medium">Vybrané veľkosti: {selectedSizes.length}</span>
+                                  <div className="space-x-2">
+                                    <Button 
+                                      variant="outline" 
+                                      size="sm" 
+                                      onClick={() => setSelectedSizes([])}
+                                    >
+                                      Vyčistiť
+                                    </Button>
+                                    <Button 
+                                      variant="outline" 
+                                      size="sm" 
+                                      onClick={() => setSelectedSizes(['S', 'M', 'L', 'XL'])}
+                                    >
+                                      Vybrať základné
+                                    </Button>
+                                  </div>
+                                </div>
+                              </>
+                            )}
+                          </div>
+                          
+                          <DialogFooter>
+                            <Button 
+                              variant="outline" 
+                              onClick={() => {
+                                setShowMultiSelectDialog(false);
+                                setSelectedColors([]);
+                                setSelectedSizes([]);
+                              }}
+                            >
+                              Zrušiť
+                            </Button>
+                            <Button 
+                              onClick={generateSelectedVariants}
+                              disabled={
+                                (multiSelectType === 'colors' && selectedColors.length === 0) ||
+                                (multiSelectType === 'sizes' && selectedSizes.length === 0)
+                              }
+                              className="bg-green-600 hover:bg-green-700"
+                            >
+                              ✨ Generovať varianty 
+                              ({multiSelectType === 'colors' ? selectedColors.length : selectedSizes.length})
                             </Button>
                           </DialogFooter>
                         </DialogContent>
