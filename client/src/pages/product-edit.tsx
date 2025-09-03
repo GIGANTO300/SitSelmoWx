@@ -636,7 +636,7 @@ export default function ProductEdit() {
     );
   }
 
-  if (!product) {
+  if (!product && !isNewProduct) {
     return (
       <div className="p-6">
         <Card>
@@ -662,8 +662,12 @@ export default function ProductEdit() {
             Späť na produkty
           </Button>
           <div>
-            <h1 className="text-3xl font-bold">📝 Upraviť produkt</h1>
-            <p className="text-gray-600">{product.name}</p>
+            <h1 className="text-3xl font-bold">
+              {isNewProduct ? "🆕 Pridať nový produkt" : "📝 Upraviť produkt"}
+            </h1>
+            {!isNewProduct && product && (
+              <p className="text-gray-600">{product.name}</p>
+            )}
           </div>
         </div>
       </div>
