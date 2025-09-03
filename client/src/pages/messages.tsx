@@ -14,9 +14,55 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import type { Message, Customer } from "@shared/schema";
-import { MessageCircle, Send, Facebook, Instagram, Paperclip, Image, CheckCheck, Check, Clock, Phone, VideoIcon, MoreVertical, Search, Smile } from "lucide-react";
+import { MessageCircle, Send, Facebook, Instagram, Paperclip, Image, CheckCheck, Check, Clock, Phone, VideoIcon, MoreVertical, Search, Smile, Tag, ShoppingCart, AlertCircle, HelpCircle, X } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { EmojiReactionPicker } from "@/components/EmojiReactionPicker";
+
+// Rýchle odpovede (Quick Reply Templates)
+const QUICK_REPLIES = [
+  { 
+    category: "Pozdravy", 
+    templates: [
+      "Dobrý deň! Ďakujeme, že nás kontaktujete. Ako vám môžeme pomôcť?",
+      "Ahoj! 👋 Vitajte v našom obchode. S čím vám môžem pomôcť?",
+      "Ďakujeme za váš záujem! Som tu pre vás."
+    ]
+  },
+  { 
+    category: "Objednávky", 
+    templates: [
+      "Vaša objednávka bola úspešne prijatá a bude expedovaná do 24 hodín.",
+      "Bohužiaľ, tento produkt je momentálne vypredaný. Môžem vám ponúknuť alternatívy?",
+      "Prosím, pošlite mi kód produktu, o ktorý máte záujem.",
+      "Súhrn vašej objednávky:\n\nCelková suma: €\nDoprava: €5\n\nProsím potvrďte objednávku."
+    ]
+  },
+  { 
+    category: "Doprava", 
+    templates: [
+      "Doprava trvá zvyčajne 2-3 pracovné dni.",
+      "Vaša zásielka bola odoslaná. Sledovacie číslo: ",
+      "Doprava je ZDARMA pri objednávkach nad 50€.",
+      "Doručujeme po celom Slovensku. Cena dopravy je 5€."
+    ]
+  },
+  { 
+    category: "Platba", 
+    templates: [
+      "Prijímame platbu kartou, prevodom alebo dobierkou.",
+      "Platobné údaje:\nIBAN: SK...\nVS: číslo objednávky\nSuma: €",
+      "Platba bola úspešne prijatá. Ďakujeme!"
+    ]
+  },
+  { 
+    category: "Záver", 
+    templates: [
+      "Ďakujeme za váš nákup! Prajeme pekný deň! 😊",
+      "Ak budete mať ďalšie otázky, neváhajte nás kontaktovať.",
+      "Tešíme sa na váš ďalší nákup! 🛍️"
+    ]
+  }
+];
 
 export default function MessagesPage() {
   const { toast } = useToast();
@@ -27,6 +73,8 @@ export default function MessagesPage() {
   const [showAttachments, setShowAttachments] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
+  const [showQuickReplies, setShowQuickReplies] = useState(false);
+  const [conversationTags, setConversationTags] = useState<Record<string, string>>({});
   const [pendingAttachments, setPendingAttachments] = useState<Array<{
     id: string;
     file: File;
@@ -45,8 +93,8 @@ export default function MessagesPage() {
   // Fetch conversations with customer info
   const { data: conversations = [], isLoading } = useQuery<any[]>({
     queryKey: ["/api/conversations"],
-    refetchInterval: 8000, // Auto-refresh every 8 seconds (optimized)
-    staleTime: 3000, // Cache for 3 seconds to reduce duplicates
+    refetchInterval: 3000, // Auto-refresh every 3 seconds for real-time feel
+    staleTime: 1000, // Cache for 1 second only
     gcTime: 10000, // Cache for 10 seconds (gcTime replaces cacheTime in v5)
   });
 
@@ -55,8 +103,8 @@ export default function MessagesPage() {
   const { data: conversationMessages = [] } = useQuery<Message[]>({
     queryKey: ["/api/conversations", selectedCustomerId, "messages"],
     enabled: !!selectedCustomerId,
-    refetchInterval: 3000, // Refresh every 3 seconds for faster sync
-    staleTime: 1000, // Keep fresh for only 1 second
+    refetchInterval: 1500, // Refresh every 1.5 seconds for near real-time sync
+    staleTime: 500, // Keep fresh for only 0.5 second
     gcTime: 10000, // Cache for 10 seconds
   });
 
@@ -488,9 +536,35 @@ export default function MessagesPage() {
                             </div>
                             <div className="flex-1 min-w-0">
                               <div className="flex items-center justify-between">
-                                <p className="text-sm font-semibold text-gray-900 dark:text-white truncate">
-                                  {conversation.customerName}
-                                </p>
+                                <div className="flex items-center gap-2">
+                                  <p className="text-sm font-semibold text-gray-900 dark:text-white truncate">
+                                    {conversation.customerName}
+                                  </p>
+                                  {/* Zobrazenie tagu konverzácie */}
+                                  {conversationTags[conversation.customerId] && (
+                                    <div className="flex items-center gap-1 px-1.5 py-0.5 rounded-full text-xs bg-opacity-20" 
+                                      style={{ 
+                                        backgroundColor: 
+                                          conversationTags[conversation.customerId] === 'order' ? 'rgba(34, 197, 94, 0.2)' :
+                                          conversationTags[conversation.customerId] === 'complaint' ? 'rgba(239, 68, 68, 0.2)' :
+                                          conversationTags[conversation.customerId] === 'question' ? 'rgba(59, 130, 246, 0.2)' :
+                                          'rgba(156, 163, 175, 0.2)'
+                                      }}>
+                                      {conversationTags[conversation.customerId] === 'order' && <ShoppingCart className="h-3 w-3 text-green-600" />}
+                                      {conversationTags[conversation.customerId] === 'complaint' && <AlertCircle className="h-3 w-3 text-red-600" />}
+                                      {conversationTags[conversation.customerId] === 'question' && <HelpCircle className="h-3 w-3 text-blue-600" />}
+                                      <span className={`
+                                        ${conversationTags[conversation.customerId] === 'order' ? 'text-green-700' : ''}
+                                        ${conversationTags[conversation.customerId] === 'complaint' ? 'text-red-700' : ''}
+                                        ${conversationTags[conversation.customerId] === 'question' ? 'text-blue-700' : ''}
+                                      `}>
+                                        {conversationTags[conversation.customerId] === 'order' ? 'Objednávka' :
+                                         conversationTags[conversation.customerId] === 'complaint' ? 'Sťažnosť' :
+                                         conversationTags[conversation.customerId] === 'question' ? 'Otázka' : ''}
+                                      </span>
+                                    </div>
+                                  )}
+                                </div>
                                 <span className="text-xs text-gray-500">{timeAgo}</span>
                               </div>
                               <div className="flex items-center justify-between">
@@ -559,6 +633,80 @@ export default function MessagesPage() {
                         <Button size="sm" variant="ghost" className="h-8 w-8 p-0">
                           <MoreVertical className="h-4 w-4" />
                         </Button>
+                      </div>
+                    </div>
+                    
+                    {/* Tagy konverzácie */}
+                    <div className="flex items-center gap-2 mt-3">
+                      <span className="text-xs text-gray-500">Označiť ako:</span>
+                      <div className="flex gap-1">
+                        <button
+                          onClick={() => {
+                            setConversationTags(prev => ({
+                              ...prev,
+                              [selectedCustomerId!]: prev[selectedCustomerId!] === 'order' ? '' : 'order'
+                            }));
+                          }}
+                          className={`px-2 py-1 rounded-full text-xs flex items-center gap-1 transition-colors ${
+                            conversationTags[selectedCustomerId!] === 'order'
+                              ? 'bg-green-100 text-green-700 border border-green-300'
+                              : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                          }`}
+                          data-testid="tag-order"
+                        >
+                          <ShoppingCart className="h-3 w-3" />
+                          Objednávka
+                        </button>
+                        <button
+                          onClick={() => {
+                            setConversationTags(prev => ({
+                              ...prev,
+                              [selectedCustomerId!]: prev[selectedCustomerId!] === 'complaint' ? '' : 'complaint'
+                            }));
+                          }}
+                          className={`px-2 py-1 rounded-full text-xs flex items-center gap-1 transition-colors ${
+                            conversationTags[selectedCustomerId!] === 'complaint'
+                              ? 'bg-red-100 text-red-700 border border-red-300'
+                              : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                          }`}
+                          data-testid="tag-complaint"
+                        >
+                          <AlertCircle className="h-3 w-3" />
+                          Sťažnosť
+                        </button>
+                        <button
+                          onClick={() => {
+                            setConversationTags(prev => ({
+                              ...prev,
+                              [selectedCustomerId!]: prev[selectedCustomerId!] === 'question' ? '' : 'question'
+                            }));
+                          }}
+                          className={`px-2 py-1 rounded-full text-xs flex items-center gap-1 transition-colors ${
+                            conversationTags[selectedCustomerId!] === 'question'
+                              ? 'bg-blue-100 text-blue-700 border border-blue-300'
+                              : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                          }`}
+                          data-testid="tag-question"
+                        >
+                          <HelpCircle className="h-3 w-3" />
+                          Otázka
+                        </button>
+                        {conversationTags[selectedCustomerId!] && (
+                          <button
+                            onClick={() => {
+                              setConversationTags(prev => {
+                                const updated = { ...prev };
+                                delete updated[selectedCustomerId!];
+                                return updated;
+                              });
+                            }}
+                            className="px-2 py-1 rounded-full text-xs bg-gray-200 text-gray-600 hover:bg-gray-300 flex items-center gap-1"
+                            data-testid="tag-clear"
+                          >
+                            <X className="h-3 w-3" />
+                            Zrušiť
+                          </button>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -647,6 +795,53 @@ export default function MessagesPage() {
                     </div>
                   </ScrollArea>
                   
+                  {/* Quick Replies */}
+                  {showQuickReplies && (
+                    <div className="border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900">
+                      <div className="p-3">
+                        <div className="flex items-center justify-between mb-2">
+                          <h4 className="text-sm font-semibold text-gray-700 dark:text-gray-300">Rýchle odpovede</h4>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => setShowQuickReplies(false)}
+                            className="h-6 w-6 p-0"
+                          >
+                            ×
+                          </Button>
+                        </div>
+                        <ScrollArea className="h-48">
+                          <div className="space-y-2">
+                            {QUICK_REPLIES.map((category, idx) => (
+                              <div key={idx}>
+                                <div className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">
+                                  {category.category}
+                                </div>
+                                <div className="space-y-1">
+                                  {category.templates.map((template, templateIdx) => (
+                                    <button
+                                      key={templateIdx}
+                                      onClick={() => {
+                                        setNewMessage(template);
+                                        setShowQuickReplies(false);
+                                      }}
+                                      className="text-left w-full px-2 py-1.5 text-xs bg-white dark:bg-gray-800 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-md border border-gray-200 dark:border-gray-700 transition-colors"
+                                      data-testid={`quick-reply-${idx}-${templateIdx}`}
+                                    >
+                                      <p className="text-gray-700 dark:text-gray-300 line-clamp-2">
+                                        {template}
+                                      </p>
+                                    </button>
+                                  ))}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </ScrollArea>
+                      </div>
+                    </div>
+                  )}
+                  
                   {/* Message Input */}
                   <div className="p-4 border-t border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
                     {/* Pending Attachments Preview */}
@@ -693,6 +888,18 @@ export default function MessagesPage() {
                     )}
                     <div className="flex items-end space-x-3">
                       <div className="flex space-x-2">
+                        {/* Quick Replies Button */}
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="h-8 w-8 p-0"
+                          onClick={() => setShowQuickReplies(!showQuickReplies)}
+                          disabled={!selectedCustomerId}
+                          data-testid="button-quick-replies"
+                          title="Rýchle odpovede"
+                        >
+                          <MessageCircle className="h-4 w-4" />
+                        </Button>
                         {/* Skryté file input pre súbory */}
                         <input
                           type="file"

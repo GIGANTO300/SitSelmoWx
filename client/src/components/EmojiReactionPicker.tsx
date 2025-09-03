@@ -110,13 +110,14 @@ export function EmojiReactionPicker({
   // Toggle reakcie mutation
   const toggleReactionMutation = useMutation({
     mutationFn: async (emoji: string) => {
-      return await apiRequest('POST', '/api/reactions/toggle', {
+      const response = await apiRequest('POST', '/api/reactions/toggle', {
         targetType,
         targetId,
         emoji,
         platform: 'dashboard',
         context: 'live_commerce'
       });
+      return response.json();
     },
     onSuccess: (data: any, emoji: string) => {
       // Invalidate cache pre refresh
