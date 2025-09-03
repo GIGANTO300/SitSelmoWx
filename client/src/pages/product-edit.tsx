@@ -26,6 +26,7 @@ import { GamifiedProductReviewSystem } from '@/components/GamifiedProductReviewS
 import { ContextualProductRecommendations } from '@/components/ContextualProductRecommendations';
 import { AdvancedInventoryManager } from '@/components/AdvancedInventoryManager';
 import { BulkProductOperations } from '@/components/BulkProductOperations';
+import { AIEcommerceAssistant } from '@/components/AIEcommerceAssistant';
 
 const formSchema = z.object({
   name: z.string().min(1, "Názov je povinný"),
@@ -224,7 +225,7 @@ export default function ProductEdit() {
   }
 
   return (
-    <div className="p-6 max-w-6xl mx-auto">
+    <div className="p-4 w-full max-w-none">
       {/* Header */}
       <div className="mb-6">
         <div className="flex items-center gap-4 mb-4">
@@ -241,8 +242,8 @@ export default function ProductEdit() {
 
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
         <Tabs defaultValue="basic" className="w-full">
-          <TabsList className="grid w-full grid-cols-6 lg:grid-cols-12 bg-gradient-to-r from-blue-50 to-purple-50 dark:from-gray-800 dark:to-gray-700">
-            <TabsTrigger value="basic" className="flex items-center gap-2 data-[state=active]:bg-white data-[state=active]:shadow-lg">
+          <TabsList className="grid w-full grid-cols-3 md:grid-cols-6 lg:grid-cols-12 bg-gradient-to-r from-blue-50 to-purple-50 dark:from-gray-800 dark:to-gray-700 p-2 gap-1">
+            <TabsTrigger value="basic" className="flex items-center gap-2 data-[state=active]:bg-white data-[state=active]:shadow-lg text-xs md:text-sm px-2 py-3">
               <Package className="w-4 h-4" />
               📝 Základné
             </TabsTrigger>
@@ -294,6 +295,34 @@ export default function ProductEdit() {
 
           {/* Basic Info Tab */}
           <TabsContent value="basic" className="space-y-6">
+            {/* 🤖 AI Ecommerce Assistant - BRUTÁLNA ÚROVEŇ! */}
+            <AIEcommerceAssistant
+              productData={{
+                name: form.watch("name") || "",
+                description: form.watch("description") || "",
+                price: form.watch("price") ? parseFloat(form.watch("price")) : undefined
+              }}
+              onSuggestionApply={(suggestion) => {
+                // Apply AI suggestions to form
+                if (suggestion.optimizedTitle) {
+                  form.setValue("name", suggestion.optimizedTitle);
+                }
+                if (suggestion.optimizedDescription) {
+                  form.setValue("description", suggestion.optimizedDescription);
+                }
+                if (suggestion.optimizedContent) {
+                  form.setValue("description", suggestion.optimizedContent);
+                }
+                if (suggestion.suggestedPrice) {
+                  form.setValue("price", suggestion.suggestedPrice.toString());
+                }
+                if (suggestion.category) {
+                  // Could update category if we had category field
+                  console.log("AI suggested category:", suggestion.category);
+                }
+              }}
+              className="mb-6"
+            />
             <Card>
               <CardHeader>
                 <CardTitle>📦 Základné informácie</CardTitle>
@@ -1156,7 +1185,7 @@ export default function ProductEdit() {
         </Tabs>
 
         {/* Submit Button */}
-        <div className="flex justify-end space-x-4 pt-6 border-t">
+        <div className="flex justify-end space-x-4 pt-6 border-t mt-8 bg-white dark:bg-gray-900 sticky bottom-0 z-10 pb-4">
           <Button
             type="button"
             variant="outline"

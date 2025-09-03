@@ -18,11 +18,15 @@ import { setupAuth, isAuthenticated } from "./replitAuth";
 import { tenantContext, setUserRole, getTenantId } from "./tenant-middleware";
 import multer from 'multer';
 import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
-import { aiProductService } from "./ai-service";
+import { aiEcommerceService } from "./ai-service";
+import { registerAIRoutes } from "./ai-routes";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware setup
   await setupAuth(app);
+  
+  // Register AI routes
+  registerAIRoutes(app);
   
   // Multer setup for file uploads
   const upload = multer({
@@ -397,7 +401,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log(`🤖 AI Enhancement request: ${productName}, style: ${style}`);
 
       // Použije AI service na vylepšenie popisu
-      const enhancedData = await aiProductService.enhanceProductDescription({
+      const enhancedData = await aiEcommerceService.enhanceProductDescription({
         originalText: originalText.trim(),
         productName: productName.trim(),
         productPrice,
