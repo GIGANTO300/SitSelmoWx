@@ -954,6 +954,25 @@ export default function ProductEdit() {
                                 : '📏 Vyberte veľkosti pre produkt'
                               }
                             </DialogTitle>
+                            
+                            {/* Dostupné atribúty a funkcie */}
+                            <div className="mt-4 p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
+                              <h3 className="font-semibold mb-3 text-blue-800 dark:text-blue-200">📋 Dostupné atribúty a funkcie:</h3>
+                              <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-sm">
+                                <div className="bg-white dark:bg-gray-800 p-2 rounded border">
+                                  <strong>🎨 Farby:</strong> {predefinedAttributes.colors.values.length} možností
+                                </div>
+                                <div className="bg-white dark:bg-gray-800 p-2 rounded border">
+                                  <strong>📏 Veľkosti:</strong> S-XXXL + číselné + topánky
+                                </div>
+                                <div className="bg-white dark:bg-gray-800 p-2 rounded border">
+                                  <strong>⚡ Funkcie:</strong> Hromadné označenie/vyčistenie
+                                </div>
+                                <div className="bg-white dark:bg-gray-800 p-2 rounded border">
+                                  <strong>✏️ Upravovanie:</strong> Individuálne ceny/skladové zásoby
+                                </div>
+                              </div>
+                            </div>
                           </DialogHeader>
                           
                           <div className="space-y-4">
