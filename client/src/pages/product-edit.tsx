@@ -881,7 +881,7 @@ export default function ProductEdit() {
 
                       {/* NOVÝ MULTI-SELECT DIALOG S CHECKBOXMI */}
                       <Dialog open={showMultiSelectDialog} onOpenChange={setShowMultiSelectDialog}>
-                        <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
+                        <DialogContent className="max-w-7xl w-[95vw] max-h-[90vh] overflow-y-auto">
                           <DialogHeader>
                             <DialogTitle>
                               {multiSelectType === 'colors' 
@@ -894,28 +894,29 @@ export default function ProductEdit() {
                           <div className="space-y-4">
                             {multiSelectType === 'colors' && (
                               <>
-                                <div className="text-sm text-gray-600 mb-3">
-                                  📁 Vyberte konkrétne farby ktoré chěete pre tento produkt:
+                                <div className="text-base font-medium text-gray-700 mb-4 p-3 bg-blue-50 rounded-lg border">
+                                  🎨 Vyberte konkrétne farby ktoré chěete pre tento produkt (zatvorením alebo klikáním):
                                 </div>
-                                <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 max-h-96 overflow-y-auto">
+                                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 max-h-[50vh] overflow-y-auto p-4 border rounded-lg bg-gray-50">
                                   {predefinedAttributes.colors.values.map((color) => (
-                                    <div key={color} className="flex items-center space-x-2">
+                                    <div key={color} className="flex items-center space-x-3 p-3 border rounded-lg bg-white hover:bg-blue-50 transition-colors">
                                       <Checkbox 
                                         id={color}
                                         checked={selectedColors.includes(color)}
                                         onCheckedChange={() => toggleSelection(color, 'colors')}
+                                        className="scale-125"
                                       />
                                       <Label 
                                         htmlFor={color} 
-                                        className="text-sm cursor-pointer hover:font-medium"
+                                        className="text-base font-medium cursor-pointer select-none flex-1"
                                       >
                                         {color}
                                       </Label>
                                     </div>
                                   ))}
                                 </div>
-                                <div className="flex items-center justify-between p-2 bg-blue-50 rounded border">
-                                  <span className="text-sm font-medium">Vybrané farby: {selectedColors.length}</span>
+                                <div className="flex items-center justify-between p-4 bg-blue-100 rounded-lg border-2 border-blue-200">
+                                  <span className="text-lg font-bold text-blue-800">Vybrané farby: {selectedColors.length}</span>
                                   <div className="space-x-2">
                                     <Button 
                                       variant="outline" 
@@ -938,61 +939,64 @@ export default function ProductEdit() {
                             
                             {multiSelectType === 'sizes' && (
                               <>
-                                <div className="text-sm text-gray-600 mb-3">
-                                  📁 Vyberte konkrétne veľkosti ktoré chěete pre tento produkt:
+                                <div className="text-base font-medium text-gray-700 mb-4 p-3 bg-green-50 rounded-lg border">
+                                  📏 Vyberte konkrétne veľkosti ktoré chěete pre tento produkt:
                                 </div>
-                                <div className="space-y-4">
-                                  <div>
-                                    <h4 className="font-medium mb-2">Oblečenie (písmená)</h4>
-                                    <div className="grid grid-cols-6 md:grid-cols-8 gap-2">
+                                <div className="space-y-6 p-4 border rounded-lg bg-gray-50">
+                                  <div className="p-4 bg-white rounded-lg border">
+                                    <h4 className="text-lg font-bold mb-4 text-green-700">👕 Oblečenie (písmená)</h4>
+                                    <div className="grid grid-cols-4 md:grid-cols-7 gap-3">
                                       {['XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL'].map((size) => (
-                                        <div key={size} className="flex items-center space-x-2">
+                                        <div key={size} className="flex items-center space-x-2 p-3 border rounded bg-gray-50 hover:bg-green-50 transition-colors">
                                           <Checkbox 
                                             id={size}
                                             checked={selectedSizes.includes(size)}
                                             onCheckedChange={() => toggleSelection(size, 'sizes')}
+                                            className="scale-125"
                                           />
-                                          <Label htmlFor={size} className="text-sm cursor-pointer">{size}</Label>
+                                          <Label htmlFor={size} className="text-base font-bold cursor-pointer select-none">{size}</Label>
                                         </div>
                                       ))}
                                     </div>
                                   </div>
                                   
-                                  <div>
-                                    <h4 className="font-medium mb-2">Oblečenie (číselné - párne)</h4>
-                                    <div className="grid grid-cols-6 md:grid-cols-12 gap-2 max-h-32 overflow-y-auto">
+                                  <div className="p-4 bg-white rounded-lg border">
+                                    <h4 className="text-lg font-bold mb-4 text-green-700">👖 Oblečenie (číselné - párne)</h4>
+                                    <div className="grid grid-cols-6 md:grid-cols-12 xl:grid-cols-16 gap-2 max-h-48 overflow-y-auto">
                                       {Array.from({ length: 24 }, (_, i) => (24 + i * 2).toString()).map((size) => (
-                                        <div key={size} className="flex items-center space-x-2">
+                                        <div key={size} className="flex items-center space-x-1 p-2 border rounded bg-gray-50 hover:bg-green-50 transition-colors">
                                           <Checkbox 
                                             id={size}
                                             checked={selectedSizes.includes(size)}
                                             onCheckedChange={() => toggleSelection(size, 'sizes')}
+                                            className="scale-110"
                                           />
-                                          <Label htmlFor={size} className="text-xs cursor-pointer">{size}</Label>
+                                          <Label htmlFor={size} className="text-sm font-medium cursor-pointer select-none">{size}</Label>
                                         </div>
                                       ))}
                                     </div>
                                   </div>
                                   
-                                  <div>
-                                    <h4 className="font-medium mb-2">Obuv (34-44)</h4>
-                                    <div className="grid grid-cols-6 md:grid-cols-11 gap-2">
+                                  <div className="p-4 bg-white rounded-lg border">
+                                    <h4 className="text-lg font-bold mb-4 text-green-700">👠 Obuv (34-44)</h4>
+                                    <div className="grid grid-cols-5 md:grid-cols-11 gap-3">
                                       {Array.from({ length: 11 }, (_, i) => (34 + i).toString()).map((size) => (
-                                        <div key={size} className="flex items-center space-x-2">
+                                        <div key={size} className="flex items-center space-x-2 p-3 border rounded bg-gray-50 hover:bg-green-50 transition-colors">
                                           <Checkbox 
                                             id={`shoe-${size}`}
                                             checked={selectedSizes.includes(size)}
                                             onCheckedChange={() => toggleSelection(size, 'sizes')}
+                                            className="scale-125"
                                           />
-                                          <Label htmlFor={`shoe-${size}`} className="text-sm cursor-pointer">{size}</Label>
+                                          <Label htmlFor={`shoe-${size}`} className="text-base font-bold cursor-pointer select-none">{size}</Label>
                                         </div>
                                       ))}
                                     </div>
                                   </div>
                                 </div>
                                 
-                                <div className="flex items-center justify-between p-2 bg-green-50 rounded border">
-                                  <span className="text-sm font-medium">Vybrané veľkosti: {selectedSizes.length}</span>
+                                <div className="flex items-center justify-between p-4 bg-green-100 rounded-lg border-2 border-green-200">
+                                  <span className="text-lg font-bold text-green-800">Vybrané veľkosti: {selectedSizes.length}</span>
                                   <div className="space-x-2">
                                     <Button 
                                       variant="outline" 
