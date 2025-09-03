@@ -774,6 +774,77 @@ export const facebookLiveEvents = pgTable("facebook_live_events", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// 🎭 EMOJI REACTIONS SYSTEM - Univerzálne reakcie pre správy, produkty, live streamy
+export const reactions = pgTable("reactions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
+  
+  // Na čo sa reaguje
+  targetType: text("target_type").notNull(), // 'message', 'product', 'live_stream', 'order', 'customer'
+  targetId: varchar("target_id").notNull(), // ID cieľového objektu
+  
+  // Kto reaguje
+  userId: varchar("user_id").references(() => users.id), // null pre reakcie zákazníkov
+  customerId: varchar("customer_id").references(() => customers.id), // null pre reakcie operátorov
+  
+  // Aká reakcia
+  emoji: text("emoji").notNull(), // '👍', '❤️', '😍', '🔥', '👎', '🤔', '💯', '😂', '😱', '💀'
+  emojiName: text("emoji_name").notNull(), // 'thumbs_up', 'heart', 'heart_eyes', 'fire', 'thumbs_down', 'thinking'
+  
+  // Kontext
+  platform: text("platform").default("dashboard"), // 'dashboard', 'messenger', 'instagram', 'whatsapp'
+  context: text("context"), // 'live_commerce', 'customer_support', 'product_feedback'
+  metadata: jsonb("metadata"), // Dodatočné dáta
+  
+  // Sledovanie
+  isActive: boolean("is_active").notNull().default(true), // Pre soft delete
+  
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => {
+  return {
+    // Unique constraint - jeden človek môže mať len jednu reakciu na jeden target
+    uniqueReaction: index("unique_reaction_idx").on(
+      table.targetType, 
+      table.targetId, 
+      table.userId, 
+      table.customerId,
+      table.tenantId
+    ),
+    // Index pre rýchle vyhľadávanie
+    targetLookup: index("reactions_target_idx").on(table.targetType, table.targetId, table.tenantId),
+    // Index pre časové dotazy
+    timeIndex: index("reactions_time_idx").on(table.createdAt),
+  };
+});
+
+// 🎯 QUICK RESPONSE TEMPLATES - Prednastavené emoji odpovede pre rýchlu komunikáciu
+export const quickResponseTemplates = pgTable("quick_response_templates", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
+  
+  // Template info
+  name: text("name").notNull(), // "Pozitívna odpoveď", "Ospravedlnenie", "Ďakujem"
+  emoji: text("emoji").notNull(), // '👍❤️😊'
+  text: text("text"), // Voliteľný text s emoji
+  
+  // Kategorizácia
+  category: text("category").notNull(), // 'positive', 'negative', 'neutral', 'question', 'urgent'
+  context: text("context").notNull(), // 'customer_support', 'live_commerce', 'general'
+  platform: text("platform").array().default([]), // ['messenger', 'instagram', 'dashboard']
+  
+  // Nastavenia
+  isActive: boolean("is_active").notNull().default(true),
+  sortOrder: integer("sort_order").notNull().default(0),
+  
+  // Použitie
+  usageCount: integer("usage_count").notNull().default(0),
+  lastUsed: timestamp("last_used"),
+  
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // PHP Webhook Compatible Tables - Presne ako v PHP systéme
 export const messagesIn = pgTable("messages_in", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -873,6 +944,36 @@ export const insertFacebookWebhookEventSchema = createInsertSchema(facebookWebho
 export const insertFacebookInteractionSchema = createInsertSchema(facebookInteractions).omit({ id: true, createdAt: true });
 export const insertFacebookMessengerEventSchema = createInsertSchema(facebookMessengerEvents).omit({ id: true, createdAt: true });
 export const insertFacebookLiveEventSchema = createInsertSchema(facebookLiveEvents).omit({ id: true, createdAt: true });
+
+// 🎭 EMOJI REACTIONS - TypeScript typy
+export const insertReactionSchema = createInsertSchema(reactions).omit({ 
+  id: true, 
+  createdAt: true, 
+  updatedAt: true 
+});
+export const insertQuickResponseTemplateSchema = createInsertSchema(quickResponseTemplates).omit({ 
+  id: true, 
+  createdAt: true, 
+  updatedAt: true,
+  usageCount: true,
+  lastUsed: true
+});
+
+export type Reaction = typeof reactions.$inferSelect;
+export type InsertReaction = z.infer<typeof insertReactionSchema>;
+export type QuickResponseTemplate = typeof quickResponseTemplates.$inferSelect;
+export type InsertQuickResponseTemplate = z.infer<typeof insertQuickResponseTemplateSchema>;
+
+// 🎭 Extended types pre API responses s reakciami
+export type MessageWithReactions = Message & {
+  reactions?: Reaction[];
+  reactionCounts?: Record<string, number>;
+};
+
+export type ProductWithReactions = Product & {
+  reactions?: Reaction[];
+  reactionCounts?: Record<string, number>;
+};
 
 // Cart Insert Schemas  
 export const insertCartSchema = createInsertSchema(carts).omit({ id: true, createdAt: true, updatedAt: true });

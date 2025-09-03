@@ -11,9 +11,14 @@ import {
   type FacebookPost, type InsertFacebookPost,
   type FacebookPageSettings, type InsertFacebookPageSettings,
   type FacebookApiSettings, type InsertFacebookApiSettings,
+  // 🎭 EMOJI REACTIONS TYPES
+  type Reaction, type InsertReaction, type MessageWithReactions, type ProductWithReactions,
+  type QuickResponseTemplate, type InsertQuickResponseTemplate,
   users, tenants, subscriptions, products, customers, orders, liveStreams, socialComments, messages, facebookPosts, facebookPageSettings, facebookApiSettings,
   // PrestaShop-inspired e-commerce tables
-  productCategories, attributeGroups, attributes, productCombinations, productImages, productFeatures, featureValues
+  productCategories, attributeGroups, attributes, productCombinations, productImages, productFeatures, featureValues,
+  // 🎭 EMOJI REACTIONS TABLES  
+  reactions, quickResponseTemplates
 } from "@shared/schema";
 import {
   facebookWebhookEvents,
@@ -206,6 +211,30 @@ export interface IStorage {
   feedComment(commentData: InsertFeedComments): Promise<void>;
   feedReaction(reactionData: InsertFeedReactions): Promise<void>;
   feedPost(postData: InsertFeedPosts): Promise<void>;
+
+  // 🎭 EMOJI REACTIONS SYSTEM - Univerzálny systém reakcií
+  // Reaction CRUD
+  getReactions(targetType: string, targetId: string, tenantId: string): Promise<Reaction[]>;
+  getReactionsByUser(userId: string, tenantId: string): Promise<Reaction[]>;
+  getReactionsByCustomer(customerId: string, tenantId: string): Promise<Reaction[]>;
+  getReactionCounts(targetType: string, targetId: string, tenantId: string): Promise<Record<string, number>>;
+  addReaction(reaction: InsertReaction): Promise<Reaction>;
+  removeReaction(targetType: string, targetId: string, userId?: string, customerId?: string, tenantId?: string): Promise<boolean>;
+  toggleReaction(reaction: InsertReaction): Promise<{ reaction: Reaction | null, action: 'added' | 'removed' }>;
+  
+  // Quick Response Templates CRUD  
+  getQuickResponseTemplates(tenantId: string, context?: string, category?: string): Promise<QuickResponseTemplate[]>;
+  getQuickResponseTemplate(id: string, tenantId: string): Promise<QuickResponseTemplate | undefined>;
+  createQuickResponseTemplate(template: InsertQuickResponseTemplate): Promise<QuickResponseTemplate>;
+  updateQuickResponseTemplate(id: string, template: Partial<QuickResponseTemplate>, tenantId: string): Promise<QuickResponseTemplate | undefined>;
+  deleteQuickResponseTemplate(id: string, tenantId: string): Promise<boolean>;
+  incrementTemplateUsage(id: string, tenantId: string): Promise<void>;
+
+  // Enhanced methods with reactions
+  getMessageWithReactions(id: string, tenantId: string): Promise<MessageWithReactions | undefined>;
+  getProductWithReactions(id: string, tenantId: string): Promise<ProductWithReactions | undefined>;
+  getMessagesWithReactions(tenantId: string, customerId?: string): Promise<MessageWithReactions[]>;
+  getProductsWithReactions(tenantId: string): Promise<ProductWithReactions[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -1845,6 +1874,250 @@ export class DatabaseStorage implements IStorage {
 
   async feedPost(postData: InsertFeedPosts): Promise<void> {
     await db.insert(feedPosts).values(postData);
+  }
+
+  // 🎭 EMOJI REACTIONS SYSTEM - Implementácie metód
+  
+  // Reaction CRUD operations
+  async getReactions(targetType: string, targetId: string, tenantId: string): Promise<Reaction[]> {
+    return await db.select().from(reactions)
+      .where(and(
+        eq(reactions.targetType, targetType),
+        eq(reactions.targetId, targetId),
+        eq(reactions.tenantId, tenantId),
+        eq(reactions.isActive, true)
+      ))
+      .orderBy(desc(reactions.createdAt));
+  }
+
+  async getReactionsByUser(userId: string, tenantId: string): Promise<Reaction[]> {
+    return await db.select().from(reactions)
+      .where(and(
+        eq(reactions.userId, userId),
+        eq(reactions.tenantId, tenantId),
+        eq(reactions.isActive, true)
+      ))
+      .orderBy(desc(reactions.createdAt));
+  }
+
+  async getReactionsByCustomer(customerId: string, tenantId: string): Promise<Reaction[]> {
+    return await db.select().from(reactions)
+      .where(and(
+        eq(reactions.customerId, customerId),
+        eq(reactions.tenantId, tenantId),
+        eq(reactions.isActive, true)
+      ))
+      .orderBy(desc(reactions.createdAt));
+  }
+
+  async getReactionCounts(targetType: string, targetId: string, tenantId: string): Promise<Record<string, number>> {
+    const results = await db.select({
+      emoji: reactions.emoji,
+      count: sql<number>`count(*)`
+    })
+    .from(reactions)
+    .where(and(
+      eq(reactions.targetType, targetType),
+      eq(reactions.targetId, targetId),
+      eq(reactions.tenantId, tenantId),
+      eq(reactions.isActive, true)
+    ))
+    .groupBy(reactions.emoji);
+
+    return results.reduce((acc, { emoji, count }) => {
+      acc[emoji] = count;
+      return acc;
+    }, {} as Record<string, number>);
+  }
+
+  async addReaction(reaction: InsertReaction): Promise<Reaction> {
+    const [newReaction] = await db.insert(reactions).values(reaction).returning();
+    return newReaction;
+  }
+
+  async removeReaction(targetType: string, targetId: string, userId?: string, customerId?: string, tenantId?: string): Promise<boolean> {
+    const conditions = [
+      eq(reactions.targetType, targetType),
+      eq(reactions.targetId, targetId)
+    ];
+
+    if (tenantId) conditions.push(eq(reactions.tenantId, tenantId));
+    if (userId) conditions.push(eq(reactions.userId, userId));
+    if (customerId) conditions.push(eq(reactions.customerId, customerId));
+
+    const result = await db.delete(reactions).where(and(...conditions));
+    return (result.rowCount ?? 0) > 0;
+  }
+
+  async toggleReaction(reaction: InsertReaction): Promise<{ reaction: Reaction | null, action: 'added' | 'removed' }> {
+    // Check if reaction already exists
+    const existing = await db.select().from(reactions)
+      .where(and(
+        eq(reactions.targetType, reaction.targetType),
+        eq(reactions.targetId, reaction.targetId),
+        eq(reactions.tenantId, reaction.tenantId),
+        reaction.userId ? eq(reactions.userId, reaction.userId) : sql`user_id IS NULL`,
+        reaction.customerId ? eq(reactions.customerId, reaction.customerId) : sql`customer_id IS NULL`,
+        eq(reactions.isActive, true)
+      ));
+
+    if (existing.length > 0) {
+      // Remove existing reaction
+      await db.delete(reactions).where(eq(reactions.id, existing[0].id));
+      return { reaction: null, action: 'removed' };
+    } else {
+      // Add new reaction
+      const [newReaction] = await db.insert(reactions).values(reaction).returning();
+      return { reaction: newReaction, action: 'added' };
+    }
+  }
+
+  // Quick Response Templates CRUD
+  async getQuickResponseTemplates(tenantId: string, context?: string, category?: string): Promise<QuickResponseTemplate[]> {
+    let conditions = [
+      eq(quickResponseTemplates.tenantId, tenantId),
+      eq(quickResponseTemplates.isActive, true)
+    ];
+
+    if (context) {
+      conditions.push(eq(quickResponseTemplates.context, context));
+    }
+
+    if (category) {
+      conditions.push(eq(quickResponseTemplates.category, category));
+    }
+
+    return await db.select().from(quickResponseTemplates)
+      .where(and(...conditions))
+      .orderBy(quickResponseTemplates.sortOrder, quickResponseTemplates.name);
+  }
+
+  async getQuickResponseTemplate(id: string, tenantId: string): Promise<QuickResponseTemplate | undefined> {
+    const [template] = await db.select().from(quickResponseTemplates)
+      .where(and(
+        eq(quickResponseTemplates.id, id),
+        eq(quickResponseTemplates.tenantId, tenantId),
+        eq(quickResponseTemplates.isActive, true)
+      ));
+    return template;
+  }
+
+  async createQuickResponseTemplate(template: InsertQuickResponseTemplate): Promise<QuickResponseTemplate> {
+    const [newTemplate] = await db.insert(quickResponseTemplates).values(template).returning();
+    return newTemplate;
+  }
+
+  async updateQuickResponseTemplate(id: string, template: Partial<QuickResponseTemplate>, tenantId: string): Promise<QuickResponseTemplate | undefined> {
+    const [updatedTemplate] = await db.update(quickResponseTemplates)
+      .set({
+        ...template,
+        updatedAt: new Date()
+      })
+      .where(and(
+        eq(quickResponseTemplates.id, id),
+        eq(quickResponseTemplates.tenantId, tenantId)
+      ))
+      .returning();
+    return updatedTemplate;
+  }
+
+  async deleteQuickResponseTemplate(id: string, tenantId: string): Promise<boolean> {
+    const result = await db.update(quickResponseTemplates)
+      .set({ 
+        isActive: false,
+        updatedAt: new Date()
+      })
+      .where(and(
+        eq(quickResponseTemplates.id, id),
+        eq(quickResponseTemplates.tenantId, tenantId)
+      ));
+    return (result.rowCount ?? 0) > 0;
+  }
+
+  async incrementTemplateUsage(id: string, tenantId: string): Promise<void> {
+    await db.update(quickResponseTemplates)
+      .set({
+        usageCount: sql`usage_count + 1`,
+        lastUsed: new Date(),
+        updatedAt: new Date()
+      })
+      .where(and(
+        eq(quickResponseTemplates.id, id),
+        eq(quickResponseTemplates.tenantId, tenantId)
+      ));
+  }
+
+  // Enhanced methods with reactions
+  async getMessageWithReactions(id: string, tenantId: string): Promise<MessageWithReactions | undefined> {
+    // Get specific message by ID
+    const [message] = await db.select().from(messages)
+      .where(and(eq(messages.id, id), eq(messages.tenantId, tenantId)));
+    if (!message) return undefined;
+
+    const messageReactions = await this.getReactions('message', id, tenantId);
+    const reactionCounts = await this.getReactionCounts('message', id, tenantId);
+
+    return {
+      ...message,
+      reactions: messageReactions,
+      reactionCounts
+    };
+  }
+
+  async getProductWithReactions(id: string, tenantId: string): Promise<ProductWithReactions | undefined> {
+    const product = await this.getProduct(id, tenantId);
+    if (!product) return undefined;
+
+    const productReactions = await this.getReactions('product', id, tenantId);
+    const reactionCounts = await this.getReactionCounts('product', id, tenantId);
+
+    return {
+      ...product,
+      reactions: productReactions,
+      reactionCounts
+    };
+  }
+
+  async getMessagesWithReactions(tenantId: string, customerId?: string): Promise<MessageWithReactions[]> {
+    const messages = customerId ? 
+      await this.getMessagesByCustomer(customerId, tenantId) :
+      await this.getMessages(tenantId);
+
+    // Add reactions to each message
+    const messagesWithReactions = await Promise.all(
+      messages.map(async (message) => {
+        const messageReactions = await this.getReactions('message', message.id, tenantId);
+        const reactionCounts = await this.getReactionCounts('message', message.id, tenantId);
+        
+        return {
+          ...message,
+          reactions: messageReactions,
+          reactionCounts
+        } as MessageWithReactions;
+      })
+    );
+
+    return messagesWithReactions;
+  }
+
+  async getProductsWithReactions(tenantId: string): Promise<ProductWithReactions[]> {
+    const products = await this.getProducts(tenantId);
+
+    // Add reactions to each product
+    const productsWithReactions = await Promise.all(
+      products.map(async (product) => {
+        const productReactions = await this.getReactions('product', product.id, tenantId);
+        const reactionCounts = await this.getReactionCounts('product', product.id, tenantId);
+        
+        return {
+          ...product,
+          reactions: productReactions,
+          reactionCounts
+        } as ProductWithReactions;
+      })
+    );
+
+    return productsWithReactions;
   }
 }
 

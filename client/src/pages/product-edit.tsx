@@ -13,22 +13,46 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  DialogFooter,
+} from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Camera, Save, Package, Euro, Ruler, Globe, Sparkles, Eye, Search, Image, Video, Plus, Trash2, Edit, Copy } from "lucide-react";
+import {
+  ArrowLeft,
+  Camera,
+  Save,
+  Package,
+  Euro,
+  Ruler,
+  Globe,
+  Sparkles,
+  Eye,
+  Search,
+  Image,
+  Video,
+  Plus,
+  Trash2,
+  Edit,
+  Copy,
+} from "lucide-react";
 import { ObjectUploader } from "@/components/ObjectUploader";
 import { RichTextEditor } from "@/components/RichTextEditor";
 import { MediaUploader } from "@/components/MediaUploader";
 import { SEOOptimizer } from "@/components/SEOOptimizer";
 import type { Product } from "@shared/schema";
-import { ProductDescriptionEnhancer } from '@/components/ProductDescriptionEnhancer';
-import { Interactive360ProductPreview } from '@/components/Interactive360ProductPreview';
-import { DynamicPriceComparisonWidget } from '@/components/DynamicPriceComparisonWidget';
-import { GamifiedProductReviewSystem } from '@/components/GamifiedProductReviewSystem';
-import { ContextualProductRecommendations } from '@/components/ContextualProductRecommendations';
-import { AdvancedInventoryManager } from '@/components/AdvancedInventoryManager';
-import { BulkProductOperations } from '@/components/BulkProductOperations';
-import { AIEcommerceAssistant } from '@/components/AIEcommerceAssistant';
+import { ProductDescriptionEnhancer } from "@/components/ProductDescriptionEnhancer";
+import { Interactive360ProductPreview } from "@/components/Interactive360ProductPreview";
+import { DynamicPriceComparisonWidget } from "@/components/DynamicPriceComparisonWidget";
+import { GamifiedProductReviewSystem } from "@/components/GamifiedProductReviewSystem";
+import { ContextualProductRecommendations } from "@/components/ContextualProductRecommendations";
+import { AdvancedInventoryManager } from "@/components/AdvancedInventoryManager";
+import { BulkProductOperations } from "@/components/BulkProductOperations";
+import { AIEcommerceAssistant } from "@/components/AIEcommerceAssistant";
 
 const formSchema = z.object({
   name: z.string().min(1, "Názov je povinný"),
@@ -63,65 +87,135 @@ export default function ProductEdit() {
   const [editMatch, editParams] = useRoute("/products/:id/edit");
   const [newMatch] = useRoute("/products/new");
   const [uploadedImages, setUploadedImages] = useState<string[]>([]);
-  const [seoData, setSeoData] = useState<any>({}); 
-  const [richContent, setRichContent] = useState('');
+  const [seoData, setSeoData] = useState<any>({});
+  const [richContent, setRichContent] = useState("");
   const [previewMode, setPreviewMode] = useState(false);
-  
+
   // 🎨 VARIANTY STATE MANAGEMENT
   const [attributes, setAttributes] = useState<any[]>([]);
   const [variants, setVariants] = useState<any[]>([]);
   const [showColorDialog, setShowColorDialog] = useState(false);
   const [showSizeDialog, setShowSizeDialog] = useState(false);
-  const [showCustomAttributeDialog, setShowCustomAttributeDialog] = useState(false);
-  const [newColors, setNewColors] = useState('');
-  const [newSizes, setNewSizes] = useState('');
-  const [customAttrName, setCustomAttrName] = useState('');
-  const [customAttrValues, setCustomAttrValues] = useState('');
+  const [showCustomAttributeDialog, setShowCustomAttributeDialog] =
+    useState(false);
+  const [newColors, setNewColors] = useState("");
+  const [newSizes, setNewSizes] = useState("");
+  const [customAttrName, setCustomAttrName] = useState("");
+  const [customAttrValues, setCustomAttrValues] = useState("");
   const [selectedColors, setSelectedColors] = useState<string[]>([]);
   const [selectedSizes, setSelectedSizes] = useState<string[]>([]);
   const [showMultiSelectDialog, setShowMultiSelectDialog] = useState(false);
-  const [multiSelectType, setMultiSelectType] = useState<'colors' | 'sizes' | null>(null);
+  const [multiSelectType, setMultiSelectType] = useState<
+    "colors" | "sizes" | null
+  >(null);
   const [showPredefinedDialog, setShowPredefinedDialog] = useState(false);
-  
+
   // 🎨 PREDNASTAVENÉ ATRIBÚTY PRE DÁMSKU MÓDU
   const predefinedAttributes = {
     colors: {
-      name: 'Farba',
+      name: "Farba",
       values: [
-        'Červená', 'Biela', 'Modrá', 'Čierna', 'Sivá', 'Hnedá', 
-        'Zelená', 'Žltá', 'Ružová', 'Fialová', 'Oranžová', 'Bordová',
-        'Námornícka modrá', 'Kremová', 'Béžová', 'Zlatá', 'Strieborá',
-        'Tyrkysová', 'Khaki', 'Olivová', 'Burgundská', 'Koralová',
+        "Červená",
+        "Biela",
+        "Modrá",
+        "Čierna",
+        "Sivá",
+        "Hnedá",
+        "Zelená",
+        "Žltá",
+        "Ružová",
+        "Fialová",
+        "Oranžová",
+        "Bordová",
+        "Námornícka modrá",
+        "Kremová",
+        "Béžová",
+        "Zlatá",
+        "Strieborá",
+        "Tyrkysová",
+        "Khaki",
+        "Olivová",
+        "Burgundská",
+        "Koralová",
         // NOVÉ ROZŠÍRENÉ FARBY 🎨
-        'Marhuľová', 'Lososová', 'Perleťová', 'Šampanská', 'Vanilková',
-        'Karamelová', 'Čokoládová', 'Kávová', 'Mahagón', 'Terakota',
-        'Citrónová', 'Limetková', 'Mätová', 'Oceánska', 'Indigová',
-        'Levanduľová', 'Magenta', 'Cyklamenová', 'Antracitová', 'Grafitová',
-        'Platinová', 'Bronzová', 'Medená', 'Ružové zlato', 'Titánová',
-        'Neon zelená', 'Neon ružová', 'Elektricky modrá', 'Fluo žltá',
-        'Pastelovo modrá', 'Pastelovo ružová', 'Pastelovo zelená', 'Dusty rose',
-        'Sage zelená', 'Burnt orange', 'Forest green', 'Navy blue'
-      ]
+        "Marhuľová",
+        "Lososová",
+        "Perleťová",
+        "Šampanská",
+        "Vanilková",
+        "Karamelová",
+        "Čokoládová",
+        "Kávová",
+        "Mahagón",
+        "Terakota",
+        "Citrónová",
+        "Limetková",
+        "Mätová",
+        "Oceánska",
+        "Indigová",
+        "Levanduľová",
+        "Magenta",
+        "Cyklamenová",
+        "Antracitová",
+        "Grafitová",
+        "Platinová",
+        "Bronzová",
+        "Medená",
+        "Ružové zlato",
+        "Titánová",
+        "Neon zelená",
+        "Neon ružová",
+        "Elektricky modrá",
+        "Fluo žltá",
+        "Pastelovo modrá",
+        "Pastelovo ružová",
+        "Pastelovo zelená",
+        "Dusty rose",
+        "Sage zelená",
+        "Burnt orange",
+        "Forest green",
+        "Navy blue",
+      ],
     },
     clothingSizes: {
-      name: 'Veľkosť oblečenia',
+      name: "Veľkosť oblečenia",
       values: [
-        ...['XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL'],
-        ...Array.from({ length: 24 }, (_, i) => (24 + i * 2).toString()) // 24, 26, 28, ..., 70
-      ]
+        ...["XS", "S", "M", "L", "XL", "XXL", "XXXL"],
+        ...Array.from({ length: 24 }, (_, i) => (24 + i * 2).toString()), // 24, 26, 28, ..., 70
+      ],
     },
     shoeSizes: {
-      name: 'Veľkosť obuvi',
-      values: Array.from({ length: 11 }, (_, i) => (34 + i).toString()) // 34, 35, 36, ..., 44
+      name: "Veľkosť obuvi",
+      values: Array.from({ length: 11 }, (_, i) => (34 + i).toString()), // 34, 35, 36, ..., 44
     },
     materials: {
-      name: 'Materiál',
-      values: ['Bavlna', 'Polyester', 'Hodváb', 'Vlna', 'Lán', 'Denim', 'Koža', 'Umelá koža', 'Viskoza', 'Spandex']
+      name: "Materiál",
+      values: [
+        "Bavlna",
+        "Polyester",
+        "Hodváb",
+        "Vlna",
+        "Lán",
+        "Denim",
+        "Koža",
+        "Umelá koža",
+        "Viskoza",
+        "Spandex",
+      ],
     },
     styles: {
-      name: 'Štýl',
-      values: ['Casual', 'Elegantný', 'Športový', 'Večerný', 'Business', 'Boho', 'Vintage', 'Moderný']
-    }
+      name: "Štýl",
+      values: [
+        "Casual",
+        "Elegantný",
+        "Športový",
+        "Večerný",
+        "Business",
+        "Boho",
+        "Vintage",
+        "Moderný",
+      ],
+    },
   };
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -159,22 +253,22 @@ export default function ProductEdit() {
           form.setValue(key as keyof ProductFormData, String(value));
         }
       });
-      
+
       // Initialize media
       setUploadedImages(product.images || []);
-      
+
       // Initialize rich content
-      setRichContent(product.description || '');
-      
+      setRichContent(product.description || "");
+
       // Initialize SEO data
       setSeoData({
         title: product.metaTitle || product.name,
         description: product.metaDescription || product.shortDescription,
         keywords: [],
-        slug: product.linkRewrite || '',
-        focusKeyword: '',
-        content: product.description || '',
-        altTexts: []
+        slug: product.linkRewrite || "",
+        focusKeyword: "",
+        content: product.description || "",
+        altTexts: [],
       });
     }
   }, [product, form, isNewProduct]);
@@ -186,20 +280,24 @@ export default function ProductEdit() {
       const productData: any = {
         ...data,
         // Povinné polia - nesmú byť undefined
-        name: data.name || '',
+        name: data.name || "",
         price: data.price ? parseFloat(data.price) : 0,
         active: data.active !== undefined ? data.active : true,
         available: data.available !== undefined ? data.available : true,
         showPrice: data.showPrice !== undefined ? data.showPrice : true,
         onlineOnly: data.onlineOnly !== undefined ? data.onlineOnly : false,
         stockQuantity: data.stockQuantity ? parseInt(data.stockQuantity) : 0,
-        minimalQuantity: data.minimalQuantity ? parseInt(data.minimalQuantity) : 1,
-        
+        minimalQuantity: data.minimalQuantity
+          ? parseInt(data.minimalQuantity)
+          : 1,
+
         // Voliteľné polia - môžu byť null
         description: data.description || null,
         shortDescription: data.shortDescription || null,
         reference: data.reference || null,
-        wholesalePrice: data.wholesalePrice ? parseFloat(data.wholesalePrice) : null,
+        wholesalePrice: data.wholesalePrice
+          ? parseFloat(data.wholesalePrice)
+          : null,
         unitPrice: data.unitPrice ? parseFloat(data.unitPrice) : null,
         livePrice: data.livePrice ? parseFloat(data.livePrice) : null,
         weight: data.weight ? parseFloat(data.weight) : null,
@@ -208,59 +306,69 @@ export default function ProductEdit() {
         depth: data.depth ? parseFloat(data.depth) : null,
         images: uploadedImages.length > 0 ? uploadedImages : [],
       };
-      
+
       // Odstráň undefined hodnoty
-      Object.keys(productData).forEach(key => {
+      Object.keys(productData).forEach((key) => {
         if (productData[key] === undefined) {
           delete productData[key];
         }
       });
-      
-      console.log('🔧 Sending data:', JSON.stringify(productData, null, 2));
-      
+
+      console.log("🔧 Sending data:", JSON.stringify(productData, null, 2));
+
       const method = isNewProduct ? "POST" : "PUT";
-      const endpoint = isNewProduct ? "/api/products" : `/api/products/${productId}`;
-      
-      console.log('📡 Making API request:', { method, endpoint });
-      
+      const endpoint = isNewProduct
+        ? "/api/products"
+        : `/api/products/${productId}`;
+
+      console.log("📡 Making API request:", { method, endpoint });
+
       try {
         const response = await apiRequest(method, endpoint, productData);
-        console.log('✅ API Request successful:', response.status, response.statusText);
+        console.log(
+          "✅ API Request successful:",
+          response.status,
+          response.statusText,
+        );
         const result = await response.json();
-        console.log('📦 Response data:', result);
+        console.log("📦 Response data:", result);
         return result;
       } catch (error) {
-        console.error('💥 API Request failed:', error);
+        console.error("💥 API Request failed:", error);
         throw error;
       }
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["/api/products"] });
       if (!isNewProduct) {
-        queryClient.invalidateQueries({ queryKey: [`/api/products/${productId}`] });
+        queryClient.invalidateQueries({
+          queryKey: [`/api/products/${productId}`],
+        });
       }
       toast({
         title: isNewProduct ? "✅ Vytvorené!" : "✅ Aktualizované!",
-        description: isNewProduct ? "Brutálny produkt úspešne vytvorený" : "Produkt úspešne aktualizovaný",
+        description: isNewProduct
+          ? "Brutálny produkt úspešne vytvorený"
+          : "Produkt úspešne aktualizovaný",
       });
-      
+
       // Redirect to products list
       setLocation("/products");
     },
     onError: (error: any) => {
-      console.error('❌ Update error:', error);
-      
+      console.error("❌ Update error:", error);
+
       // Detailed error handling
       let errorMessage = "Nepodarilo sa aktualizovať produkt";
-      
-      if (error?.message?.includes('price')) {
+
+      if (error?.message?.includes("price")) {
         errorMessage = "📌 Cena musí byť vyplnená a platná";
-      } else if (error?.message?.includes('name')) {
+      } else if (error?.message?.includes("name")) {
         errorMessage = "📌 Názov produktu je povinný";
       } else if (error?.message) {
         errorMessage = error.message;
       }
-      
+
       toast({
         title: "❌ Chyba pri ukladaní",
         description: errorMessage,
@@ -297,38 +405,50 @@ export default function ProductEdit() {
   const addColorAttribute = (colors: string[]) => {
     const colorAttr = {
       id: Date.now().toString(),
-      type: 'color',
-      name: 'Farba',
-      values: colors.map(color => ({ value: color, label: color }))
+      type: "color",
+      name: "Farba",
+      values: colors.map((color) => ({ value: color, label: color })),
     };
-    setAttributes(prev => [...prev.filter(attr => attr.type !== 'color'), colorAttr]);
-    generateVariants([...attributes.filter(attr => attr.type !== 'color'), colorAttr]);
+    setAttributes((prev) => [
+      ...prev.filter((attr) => attr.type !== "color"),
+      colorAttr,
+    ]);
+    generateVariants([
+      ...attributes.filter((attr) => attr.type !== "color"),
+      colorAttr,
+    ]);
   };
 
   const addSizeAttribute = (sizes: string[]) => {
     const sizeAttr = {
       id: Date.now().toString(),
-      type: 'size',
-      name: 'Veľkosť',
-      values: sizes.map(size => ({ value: size, label: size }))
+      type: "size",
+      name: "Veľkosť",
+      values: sizes.map((size) => ({ value: size, label: size })),
     };
-    setAttributes(prev => [...prev.filter(attr => attr.type !== 'size'), sizeAttr]);
-    generateVariants([...attributes.filter(attr => attr.type !== 'size'), sizeAttr]);
+    setAttributes((prev) => [
+      ...prev.filter((attr) => attr.type !== "size"),
+      sizeAttr,
+    ]);
+    generateVariants([
+      ...attributes.filter((attr) => attr.type !== "size"),
+      sizeAttr,
+    ]);
   };
 
   const addCustomAttribute = (name: string, values: string[]) => {
     const customAttr = {
       id: Date.now().toString(),
-      type: 'custom',
+      type: "custom",
       name,
-      values: values.map(value => ({ value, label: value }))
+      values: values.map((value) => ({ value, label: value })),
     };
-    setAttributes(prev => [...prev, customAttr]);
+    setAttributes((prev) => [...prev, customAttr]);
     generateVariants([...attributes, customAttr]);
   };
 
   const removeAttribute = (attrId: string) => {
-    const newAttributes = attributes.filter(attr => attr.id !== attrId);
+    const newAttributes = attributes.filter((attr) => attr.id !== attrId);
     setAttributes(newAttributes);
     generateVariants(newAttributes);
   };
@@ -344,10 +464,25 @@ export default function ProductEdit() {
       const newCombinations: any[] = [];
       attr.values.forEach((value: any) => {
         if (acc.length === 0) {
-          newCombinations.push([{ attrId: attr.id, attrName: attr.name, value: value.value, label: value.label }]);
+          newCombinations.push([
+            {
+              attrId: attr.id,
+              attrName: attr.name,
+              value: value.value,
+              label: value.label,
+            },
+          ]);
         } else {
           acc.forEach((combination: any) => {
-            newCombinations.push([...combination, { attrId: attr.id, attrName: attr.name, value: value.value, label: value.label }]);
+            newCombinations.push([
+              ...combination,
+              {
+                attrId: attr.id,
+                attrName: attr.name,
+                value: value.value,
+                label: value.label,
+              },
+            ]);
           });
         }
       });
@@ -355,17 +490,19 @@ export default function ProductEdit() {
     }, []);
 
     // Create variant objects
-    const basePrice = parseFloat(form.getValues('price') || '0');
+    const basePrice = parseFloat(form.getValues("price") || "0");
     const newVariants = combinations.map((combination: any, index: number) => {
-      const reference = combination.map((attr: any) => attr.value.toUpperCase()).join('-');
+      const reference = combination
+        .map((attr: any) => attr.value.toUpperCase())
+        .join("-");
       return {
         id: `variant-${Date.now()}-${index}`,
         combination,
         price: basePrice,
         stock: 0,
-        reference: `${form.getValues('reference') || 'PROD'}-${reference}`,
+        reference: `${form.getValues("reference") || "PROD"}-${reference}`,
         active: true,
-        image: null as string | null
+        image: null as string | null,
       };
     });
 
@@ -373,102 +510,109 @@ export default function ProductEdit() {
   };
 
   const updateVariant = (variantId: string, field: string, value: any) => {
-    setVariants(prev => prev.map(variant => 
-      variant.id === variantId 
-        ? { ...variant, [field]: value }
-        : variant
-    ));
+    setVariants((prev) =>
+      prev.map((variant) =>
+        variant.id === variantId ? { ...variant, [field]: value } : variant,
+      ),
+    );
   };
-  
+
   // 🗑️ FUNKCIE PRE SPRÁVU KOMBINÁCIÍ - ĽUDIA ROBIA CHYBY!
   const deleteVariant = (variantId: string) => {
-    setVariants(prev => prev.filter(variant => variant.id !== variantId));
+    setVariants((prev) => prev.filter((variant) => variant.id !== variantId));
   };
-  
+
   const deleteAllVariants = () => {
     setVariants([]);
     setAttributes([]);
   };
-  
+
   const addSingleVariant = () => {
     const newVariant = {
       id: `variant-${Date.now()}`,
       combination: [],
-      price: parseFloat(form.getValues('price') || '0'),
+      price: parseFloat(form.getValues("price") || "0"),
       stock: 0,
-      reference: `${form.getValues('reference') || 'PROD'}-MANUAL`,
+      reference: `${form.getValues("reference") || "PROD"}-MANUAL`,
       active: true,
-      image: null as string | null
+      image: null as string | null,
     };
-    setVariants(prev => [...prev, newVariant]);
+    setVariants((prev) => [...prev, newVariant]);
   };
-  
+
   const duplicateVariant = (variantId: string) => {
-    const originalVariant = variants.find(v => v.id === variantId);
+    const originalVariant = variants.find((v) => v.id === variantId);
     if (!originalVariant) return;
-    
+
     const duplicatedVariant = {
       ...originalVariant,
       id: `variant-${Date.now()}`,
-      reference: `${originalVariant.reference}-COPY`
+      reference: `${originalVariant.reference}-COPY`,
     };
-    setVariants(prev => [...prev, duplicatedVariant]);
+    setVariants((prev) => [...prev, duplicatedVariant]);
   };
-  
-  const addPredefinedAttribute = (attrKey: string, selectedValues: string[]) => {
-    const predefined = predefinedAttributes[attrKey as keyof typeof predefinedAttributes];
+
+  const addPredefinedAttribute = (
+    attrKey: string,
+    selectedValues: string[],
+  ) => {
+    const predefined =
+      predefinedAttributes[attrKey as keyof typeof predefinedAttributes];
     if (!predefined || selectedValues.length === 0) return;
-    
+
     const newAttr = {
       id: Date.now().toString(),
       type: attrKey,
       name: predefined.name,
-      values: selectedValues.map(value => ({ value, label: value }))
+      values: selectedValues.map((value) => ({ value, label: value })),
     };
-    
+
     // Remove existing attribute of same type
-    const updatedAttributes = [...attributes.filter(attr => attr.type !== attrKey), newAttr];
+    const updatedAttributes = [
+      ...attributes.filter((attr) => attr.type !== attrKey),
+      newAttr,
+    ];
     setAttributes(updatedAttributes);
     generateVariants(updatedAttributes);
   };
-  
+
   const uploadVariantImage = async (variantId: string, file: File) => {
     // TODO: Implement image upload for variant
-    console.log('Upload image for variant:', variantId, file);
+    console.log("Upload image for variant:", variantId, file);
     // This will be implemented with object storage
   };
-  
+
   // 🎉 MULTI-SELECT FUNKCIE PRE CHECKBOX SELECTION
-  const openMultiSelect = (type: 'colors' | 'sizes') => {
+  const openMultiSelect = (type: "colors" | "sizes") => {
     setMultiSelectType(type);
-    if (type === 'colors') {
+    if (type === "colors") {
       setSelectedColors([]);
     } else {
       setSelectedSizes([]);
     }
     setShowMultiSelectDialog(true);
   };
-  
-  const toggleSelection = (value: string, type: 'colors' | 'sizes') => {
-    if (type === 'colors') {
-      setSelectedColors(prev => 
-        prev.includes(value) 
-          ? prev.filter(v => v !== value)
-          : [...prev, value]
+
+  const toggleSelection = (value: string, type: "colors" | "sizes") => {
+    if (type === "colors") {
+      setSelectedColors((prev) =>
+        prev.includes(value)
+          ? prev.filter((v) => v !== value)
+          : [...prev, value],
       );
     } else {
-      setSelectedSizes(prev => 
-        prev.includes(value) 
-          ? prev.filter(v => v !== value)
-          : [...prev, value]
+      setSelectedSizes((prev) =>
+        prev.includes(value)
+          ? prev.filter((v) => v !== value)
+          : [...prev, value],
       );
     }
   };
-  
+
   const generateSelectedVariants = () => {
-    if (multiSelectType === 'colors' && selectedColors.length > 0) {
+    if (multiSelectType === "colors" && selectedColors.length > 0) {
       addColorAttribute(selectedColors);
-    } else if (multiSelectType === 'sizes' && selectedSizes.length > 0) {
+    } else if (multiSelectType === "sizes" && selectedSizes.length > 0) {
       addSizeAttribute(selectedSizes);
     }
     setShowMultiSelectDialog(false);
@@ -527,53 +671,87 @@ export default function ProductEdit() {
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
         <Tabs defaultValue="basic" className="w-full">
           <TabsList className="grid w-full grid-cols-3 md:grid-cols-6 lg:grid-cols-12 bg-gradient-to-r from-blue-50 to-purple-50 dark:from-gray-800 dark:to-gray-700 p-2 gap-1">
-            <TabsTrigger value="basic" className="flex items-center gap-2 data-[state=active]:bg-white data-[state=active]:shadow-lg text-xs md:text-sm px-2 py-3">
+            <TabsTrigger
+              value="basic"
+              className="flex items-center gap-2 data-[state=active]:bg-white data-[state=active]:shadow-lg text-xs md:text-sm px-2 py-3"
+            >
               <Package className="w-4 h-4" />
               📝 Základné
             </TabsTrigger>
-            <TabsTrigger value="content" className="flex items-center gap-2 data-[state=active]:bg-white data-[state=active]:shadow-lg">
-              <Sparkles className="w-4 h-4" />
-              ✨ Rich Editor
+            <TabsTrigger
+              value="content"
+              className="flex items-center gap-2 data-[state=active]:bg-white data-[state=active]:shadow-lg"
+            >
+              <Sparkles className="w-4 h-4" />✨ Rich Editor
             </TabsTrigger>
-            <TabsTrigger value="media" className="flex items-center gap-2 data-[state=active]:bg-white data-[state=active]:shadow-lg">
+            <TabsTrigger
+              value="media"
+              className="flex items-center gap-2 data-[state=active]:bg-white data-[state=active]:shadow-lg"
+            >
               <Image className="w-4 h-4" />
               🎬 Médiá
             </TabsTrigger>
-            <TabsTrigger value="pricing" className="flex items-center gap-2 data-[state=active]:bg-white data-[state=active]:shadow-lg">
+            <TabsTrigger
+              value="pricing"
+              className="flex items-center gap-2 data-[state=active]:bg-white data-[state=active]:shadow-lg"
+            >
               <Euro className="w-4 h-4" />
               💰 Ceny
             </TabsTrigger>
-            <TabsTrigger value="seo" className="flex items-center gap-2 data-[state=active]:bg-white data-[state=active]:shadow-lg">
+            <TabsTrigger
+              value="seo"
+              className="flex items-center gap-2 data-[state=active]:bg-white data-[state=active]:shadow-lg"
+            >
               <Search className="w-4 h-4" />
               🚀 SEO
             </TabsTrigger>
-            <TabsTrigger value="preview" className="flex items-center gap-2 data-[state=active]:bg-white data-[state=active]:shadow-lg">
+            <TabsTrigger
+              value="preview"
+              className="flex items-center gap-2 data-[state=active]:bg-white data-[state=active]:shadow-lg"
+            >
               <Eye className="w-4 h-4" />
               👁️ Náhľad
             </TabsTrigger>
-            <TabsTrigger value="preview360" className="flex items-center gap-2 data-[state=active]:bg-white data-[state=active]:shadow-lg">
+            <TabsTrigger
+              value="preview360"
+              className="flex items-center gap-2 data-[state=active]:bg-white data-[state=active]:shadow-lg"
+            >
               <Video className="w-4 h-4" />
               🔄 360° Preview
             </TabsTrigger>
-            <TabsTrigger value="analytics" className="flex items-center gap-2 data-[state=active]:bg-white data-[state=active]:shadow-lg">
+            <TabsTrigger
+              value="analytics"
+              className="flex items-center gap-2 data-[state=active]:bg-white data-[state=active]:shadow-lg"
+            >
               <Search className="w-4 h-4" />
               📊 Analýzy
             </TabsTrigger>
-            <TabsTrigger value="reviews" className="flex items-center gap-2 data-[state=active]:bg-white data-[state=active]:shadow-lg">
+            <TabsTrigger
+              value="reviews"
+              className="flex items-center gap-2 data-[state=active]:bg-white data-[state=active]:shadow-lg"
+            >
               <Camera className="w-4 h-4" />
               🎮 Recenzie
             </TabsTrigger>
-            <TabsTrigger value="recommendations" className="flex items-center gap-2 data-[state=active]:bg-white data-[state=active]:shadow-lg">
+            <TabsTrigger
+              value="recommendations"
+              className="flex items-center gap-2 data-[state=active]:bg-white data-[state=active]:shadow-lg"
+            >
               <Sparkles className="w-4 h-4" />
               🎯 Odporúčania
             </TabsTrigger>
-            <TabsTrigger value="inventory" className="flex items-center gap-2 data-[state=active]:bg-white data-[state=active]:shadow-lg">
+            <TabsTrigger
+              value="inventory"
+              className="flex items-center gap-2 data-[state=active]:bg-white data-[state=active]:shadow-lg"
+            >
               <Package className="w-4 h-4" />
               📦 Inventory
             </TabsTrigger>
-            <TabsTrigger value="bulk" className="flex items-center gap-2 data-[state=active]:bg-white data-[state=active]:shadow-lg">
-              <Sparkles className="w-4 h-4" />
-              ⚡ Bulk Ops
+            <TabsTrigger
+              value="bulk"
+              className="flex items-center gap-2 data-[state=active]:bg-white data-[state=active]:shadow-lg"
+            >
+              <Sparkles className="w-4 h-4" />⚡ Bulk Ops
             </TabsTrigger>
           </TabsList>
 
@@ -593,7 +771,9 @@ export default function ProductEdit() {
                     placeholder="Napr. Elegantné večerné šaty"
                   />
                   {form.formState.errors.name && (
-                    <p className="text-red-600 text-sm mt-1">{form.formState.errors.name.message}</p>
+                    <p className="text-red-600 text-sm mt-1">
+                      {form.formState.errors.name.message}
+                    </p>
                   )}
                 </div>
 
@@ -640,22 +820,33 @@ export default function ProductEdit() {
                     productData={{
                       name: form.watch("name") || "",
                       description: form.watch("description") || "",
-                      price: form.watch("price") ? parseFloat(form.watch("price")) : undefined
+                      price: form.watch("price")
+                        ? parseFloat(form.watch("price"))
+                        : undefined,
                     }}
                     onSuggestionApply={(suggestion) => {
                       if (suggestion.optimizedTitle) {
                         form.setValue("name", suggestion.optimizedTitle);
                       }
                       if (suggestion.optimizedDescription) {
-                        form.setValue("description", suggestion.optimizedDescription);
+                        form.setValue(
+                          "description",
+                          suggestion.optimizedDescription,
+                        );
                         setRichContent(suggestion.optimizedDescription);
                       }
                       if (suggestion.optimizedContent) {
-                        form.setValue("description", suggestion.optimizedContent);
+                        form.setValue(
+                          "description",
+                          suggestion.optimizedContent,
+                        );
                         setRichContent(suggestion.optimizedContent);
                       }
                       if (suggestion.suggestedPrice) {
-                        form.setValue("price", suggestion.suggestedPrice.toString());
+                        form.setValue(
+                          "price",
+                          suggestion.suggestedPrice.toString(),
+                        );
                       }
                     }}
                     className="bg-transparent border-0 shadow-none p-0"
@@ -665,7 +856,10 @@ export default function ProductEdit() {
                 {/* TEXTOVÉ POLIA A NÁSTROJE */}
                 <div className="space-y-4">
                   <div>
-                    <Label htmlFor="description" className="flex items-center gap-2">
+                    <Label
+                      htmlFor="description"
+                      className="flex items-center gap-2"
+                    >
                       📄 Základný text
                       {form.watch("description") && (
                         <span className="text-sm text-green-600">
@@ -680,17 +874,17 @@ export default function ProductEdit() {
                       rows={4}
                       className="mb-2"
                     />
-                    
+
                     {/* NÁSTROJE NA TEXT */}
                     <div className="flex flex-wrap gap-2">
                       {form.watch("description") && (
                         <ProductDescriptionEnhancer
-                          originalText={form.getValues('description') || ''}
-                          productName={form.getValues('name') || ''}
-                          productPrice={form.getValues('price') || ''}
+                          originalText={form.getValues("description") || ""}
+                          productName={form.getValues("name") || ""}
+                          productPrice={form.getValues("price") || ""}
                           onEnhanced={(enhancedText) => {
                             setRichContent(enhancedText);
-                            form.setValue('description', enhancedText);
+                            form.setValue("description", enhancedText);
                             toast({
                               title: "🤖 AI popis vylepšený!",
                               description: "Text bol inteligentne vylepšený",
@@ -753,22 +947,31 @@ export default function ProductEdit() {
                     <h4 className="font-semibold flex items-center gap-2">
                       🏷️ Dostupné atribúty
                     </h4>
-                    
+
                     {attributes.length === 0 ? (
                       <div className="border border-dashed border-gray-300 rounded-lg p-4 text-center text-gray-500">
                         <Package className="w-8 h-8 mx-auto mb-2 text-gray-400" />
                         <p className="text-sm">Zatiaľ žiadne atribúty</p>
-                        <p className="text-xs text-gray-400">Pridajte farby, veľkosti alebo vlastné atribúty</p>
+                        <p className="text-xs text-gray-400">
+                          Pridajte farby, veľkosti alebo vlastné atribúty
+                        </p>
                       </div>
                     ) : (
                       <div className="space-y-2">
-                        {attributes.map(attr => (
-                          <div key={attr.id} className="flex items-center justify-between p-3 border rounded-lg">
+                        {attributes.map((attr) => (
+                          <div
+                            key={attr.id}
+                            className="flex items-center justify-between p-3 border rounded-lg"
+                          >
                             <div>
                               <div className="font-medium">{attr.name}</div>
                               <div className="flex gap-1 flex-wrap mt-1">
                                 {attr.values.map((val: any) => (
-                                  <Badge key={val.value} variant="outline" className="text-xs">
+                                  <Badge
+                                    key={val.value}
+                                    variant="outline"
+                                    className="text-xs"
+                                  >
                                     {val.label}
                                   </Badge>
                                 ))}
@@ -793,9 +996,14 @@ export default function ProductEdit() {
                         variant="secondary"
                         size="sm"
                         onClick={() => {
-                          addColorAttribute(['Červená', 'Biela', 'Modrá', 'Čierna']);
+                          addColorAttribute([
+                            "Červená",
+                            "Biela",
+                            "Modrá",
+                            "Čierna",
+                          ]);
                           setTimeout(() => {
-                            addSizeAttribute(['S', 'M', 'L', 'XL']);
+                            addSizeAttribute(["S", "M", "L", "XL"]);
                           }, 100);
                         }}
                       >
@@ -805,7 +1013,14 @@ export default function ProductEdit() {
                         variant="secondary"
                         size="sm"
                         onClick={() => {
-                          addColorAttribute(['Červená', 'Modrá', 'Čierna', 'Sivá', 'Hnědá', 'Zelená']);
+                          addColorAttribute([
+                            "Červená",
+                            "Modrá",
+                            "Čierna",
+                            "Sivá",
+                            "Hnědá",
+                            "Zelená",
+                          ]);
                         }}
                       >
                         🎨 Rozšírené farby
@@ -814,87 +1029,123 @@ export default function ProductEdit() {
                         variant="secondary"
                         size="sm"
                         onClick={() => {
-                          addSizeAttribute(['34', '35', '36', '37', '38', '39', '40', '41', '42']);
+                          addSizeAttribute([
+                            "34",
+                            "35",
+                            "36",
+                            "37",
+                            "38",
+                            "39",
+                            "40",
+                            "41",
+                            "42",
+                          ]);
                         }}
                       >
                         👠 Veľkosti obuvi
                       </Button>
                     </div>
-                    
+
                     <div className="flex gap-2">
-                      <Button 
-                        variant="outline" 
-                        size="sm" 
+                      <Button
+                        variant="outline"
+                        size="sm"
                         className="flex-1"
-                        onClick={() => openMultiSelect('colors')}
+                        onClick={() => openMultiSelect("colors")}
                       >
                         🎨 Vybrať farby
                       </Button>
 
-                      <Button 
-                        variant="outline" 
-                        size="sm" 
+                      <Button
+                        variant="outline"
+                        size="sm"
                         className="flex-1"
-                        onClick={() => openMultiSelect('sizes')}
+                        onClick={() => openMultiSelect("sizes")}
                       >
                         📏 Vybrať veľkosti
                       </Button>
 
-                      <Dialog open={showPredefinedDialog} onOpenChange={setShowPredefinedDialog}>
+                      <Dialog
+                        open={showPredefinedDialog}
+                        onOpenChange={setShowPredefinedDialog}
+                      >
                         <DialogTrigger asChild>
-                          <Button variant="outline" size="sm" className="flex-1">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="flex-1"
+                          >
                             📋 Prednastavené
                           </Button>
                         </DialogTrigger>
                         <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
                           <DialogHeader>
-                            <DialogTitle>📋 Vybrať z prednastavenič atribútov</DialogTitle>
+                            <DialogTitle>
+                              📋 Vybrať z prednastavenič atribútov
+                            </DialogTitle>
                           </DialogHeader>
                           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            {Object.entries(predefinedAttributes).map(([key, attr]) => (
-                              <div key={key} className="border rounded-lg p-4">
-                                <h4 className="font-medium mb-3">{attr.name}</h4>
-                                <div className="grid grid-cols-3 gap-2 max-h-40 overflow-y-auto">
-                                  {attr.values.map((value) => (
-                                    <Button
-                                      key={value}
-                                      variant="outline"
-                                      size="sm"
-                                      className="text-xs h-8"
-                                      onClick={() => {
-                                        addPredefinedAttribute(key, [value]);
-                                        setShowPredefinedDialog(false);
-                                      }}
-                                    >
-                                      {value}
-                                    </Button>
-                                  ))}
-                                </div>
-                                <Button
-                                  variant="default"
-                                  size="sm"
-                                  className="w-full mt-3"
-                                  onClick={() => {
-                                    addPredefinedAttribute(key, attr.values);
-                                    setShowPredefinedDialog(false);
-                                  }}
+                            {Object.entries(predefinedAttributes).map(
+                              ([key, attr]) => (
+                                <div
+                                  key={key}
+                                  className="border rounded-lg p-4"
                                 >
-                                  ✓ Vybrať všetky {attr.name.toLowerCase()}
-                                </Button>
-                              </div>
-                            ))}
+                                  <h4 className="font-medium mb-3">
+                                    {attr.name}
+                                  </h4>
+                                  <div className="grid grid-cols-3 gap-2 max-h-40 overflow-y-auto">
+                                    {attr.values.map((value) => (
+                                      <Button
+                                        key={value}
+                                        variant="outline"
+                                        size="sm"
+                                        className="text-xs h-8"
+                                        onClick={() => {
+                                          addPredefinedAttribute(key, [value]);
+                                          setShowPredefinedDialog(false);
+                                        }}
+                                      >
+                                        {value}
+                                      </Button>
+                                    ))}
+                                  </div>
+                                  <Button
+                                    variant="default"
+                                    size="sm"
+                                    className="w-full mt-3"
+                                    onClick={() => {
+                                      addPredefinedAttribute(key, attr.values);
+                                      setShowPredefinedDialog(false);
+                                    }}
+                                  >
+                                    ✓ Vybrať všetky {attr.name.toLowerCase()}
+                                  </Button>
+                                </div>
+                              ),
+                            )}
                           </div>
                           <DialogFooter>
-                            <Button variant="outline" onClick={() => setShowPredefinedDialog(false)}>
+                            <Button
+                              variant="outline"
+                              onClick={() => setShowPredefinedDialog(false)}
+                            >
                               Zavrieť
                             </Button>
                           </DialogFooter>
                         </DialogContent>
                       </Dialog>
 
-                      <Dialog open={showCustomAttributeDialog} onOpenChange={setShowCustomAttributeDialog}>
+                      <Dialog
+                        open={showCustomAttributeDialog}
+                        onOpenChange={setShowCustomAttributeDialog}
+                      >
                         <DialogTrigger asChild>
-                          <Button variant="outline" size="sm" className="flex-1">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="flex-1"
+                          >
                             ⚙️ Vlastný atribút
                           </Button>
                         </DialogTrigger>
@@ -907,7 +1158,9 @@ export default function ProductEdit() {
                               <Label>Názov atribútu</Label>
                               <Input
                                 value={customAttrName}
-                                onChange={(e) => setCustomAttrName(e.target.value)}
+                                onChange={(e) =>
+                                  setCustomAttrName(e.target.value)
+                                }
                                 placeholder="Materiál, Štýl, Kategória..."
                               />
                             </div>
@@ -915,25 +1168,40 @@ export default function ProductEdit() {
                               <Label>Hodnoty (oddelené čiarkou)</Label>
                               <Input
                                 value={customAttrValues}
-                                onChange={(e) => setCustomAttrValues(e.target.value)}
+                                onChange={(e) =>
+                                  setCustomAttrValues(e.target.value)
+                                }
                                 placeholder="Bavlna, Polyester, Hodváb"
                               />
-                              <p className="text-xs text-gray-500 mt-1">Napríklad: Bavlna, Polyester, Hodváb</p>
+                              <p className="text-xs text-gray-500 mt-1">
+                                Napríklad: Bavlna, Polyester, Hodváb
+                              </p>
                             </div>
                           </div>
                           <DialogFooter>
-                            <Button variant="outline" onClick={() => setShowCustomAttributeDialog(false)}>
+                            <Button
+                              variant="outline"
+                              onClick={() =>
+                                setShowCustomAttributeDialog(false)
+                              }
+                            >
                               Zrušiť
                             </Button>
-                            <Button 
+                            <Button
                               onClick={() => {
-                                if (customAttrName.trim() && customAttrValues.trim()) {
+                                if (
+                                  customAttrName.trim() &&
+                                  customAttrValues.trim()
+                                ) {
                                   addCustomAttribute(
                                     customAttrName.trim(),
-                                    customAttrValues.split(',').map(v => v.trim()).filter(v => v)
+                                    customAttrValues
+                                      .split(",")
+                                      .map((v) => v.trim())
+                                      .filter((v) => v),
                                   );
-                                  setCustomAttrName('');
-                                  setCustomAttrValues('');
+                                  setCustomAttrName("");
+                                  setCustomAttrValues("");
                                   setShowCustomAttributeDialog(false);
                                 }
                               }}
@@ -945,74 +1213,102 @@ export default function ProductEdit() {
                       </Dialog>
 
                       {/* NOVÝ MULTI-SELECT DIALOG S CHECKBOXMI */}
-                      <Dialog open={showMultiSelectDialog} onOpenChange={setShowMultiSelectDialog}>
+                      <Dialog
+                        open={showMultiSelectDialog}
+                        onOpenChange={setShowMultiSelectDialog}
+                      >
                         <DialogContent className="max-w-7xl w-[95vw] max-h-[90vh] overflow-y-auto">
                           <DialogHeader>
                             <DialogTitle>
-                              {multiSelectType === 'colors' 
-                                ? '🎨 Vyberte farby pre produkt'
-                                : '📏 Vyberte veľkosti pre produkt'
-                              }
+                              {multiSelectType === "colors"
+                                ? "🎨 Vyberte farby pre produkt"
+                                : "📏 Vyberte veľkosti pre produkt"}
                             </DialogTitle>
-                            
+
                             {/* Dostupné atribúty a funkcie */}
                             <div className="mt-4 p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
-                              <h3 className="font-semibold mb-3 text-blue-800 dark:text-blue-200">📋 Dostupné atribúty a funkcie:</h3>
+                              <h3 className="font-semibold mb-3 text-blue-800 dark:text-blue-200">
+                                📋 Dostupné atribúty a funkcie:
+                              </h3>
                               <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-sm">
                                 <div className="bg-white dark:bg-gray-800 p-2 rounded border">
-                                  <strong>🎨 Farby:</strong> {predefinedAttributes.colors.values.length} možností
+                                  <strong>🎨 Farby:</strong>{" "}
+                                  {predefinedAttributes.colors.values.length}{" "}
+                                  možností
                                 </div>
                                 <div className="bg-white dark:bg-gray-800 p-2 rounded border">
-                                  <strong>📏 Veľkosti:</strong> S-XXXL + číselné + topánky
+                                  <strong>📏 Veľkosti:</strong> S-XXXL + číselné
+                                  + topánky
                                 </div>
                                 <div className="bg-white dark:bg-gray-800 p-2 rounded border">
-                                  <strong>⚡ Funkcie:</strong> Hromadné označenie/vyčistenie
+                                  <strong>⚡ Funkcie:</strong> Hromadné
+                                  označenie/vyčistenie
                                 </div>
                                 <div className="bg-white dark:bg-gray-800 p-2 rounded border">
-                                  <strong>✏️ Upravovanie:</strong> Individuálne ceny/skladové zásoby
+                                  <strong>✏️ Upravovanie:</strong> Individuálne
+                                  ceny/skladové zásoby
                                 </div>
                               </div>
                             </div>
                           </DialogHeader>
-                          
+
                           <div className="space-y-4">
-                            {multiSelectType === 'colors' && (
+                            {multiSelectType === "colors" && (
                               <>
                                 <div className="text-base font-medium text-gray-700 mb-4 p-3 bg-blue-50 rounded-lg border">
-                                  🎨 Vyberte konkrétne farby ktoré chěete pre tento produkt (zatvorením alebo klikáním):
+                                  🎨 Vyberte konkrétne farby ktoré chěete pre
+                                  tento produkt (zatvorením alebo klikáním):
                                 </div>
                                 <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 max-h-[50vh] overflow-y-auto p-4 border rounded-lg bg-gray-50">
-                                  {predefinedAttributes.colors.values.map((color) => (
-                                    <div key={color} className="flex items-center space-x-3 p-3 border rounded-lg bg-white hover:bg-blue-50 transition-colors">
-                                      <Checkbox 
-                                        id={color}
-                                        checked={selectedColors.includes(color)}
-                                        onCheckedChange={() => toggleSelection(color, 'colors')}
-                                        className="scale-125"
-                                      />
-                                      <Label 
-                                        htmlFor={color} 
-                                        className="text-base font-medium cursor-pointer select-none flex-1"
+                                  {predefinedAttributes.colors.values.map(
+                                    (color) => (
+                                      <div
+                                        key={color}
+                                        className="flex items-center space-x-3 p-3 border rounded-lg bg-white hover:bg-blue-50 transition-colors"
                                       >
-                                        {color}
-                                      </Label>
-                                    </div>
-                                  ))}
+                                        <Checkbox
+                                          id={color}
+                                          checked={selectedColors.includes(
+                                            color,
+                                          )}
+                                          onCheckedChange={() =>
+                                            toggleSelection(color, "colors")
+                                          }
+                                          className="scale-125"
+                                        />
+                                        <Label
+                                          htmlFor={color}
+                                          className="text-base font-medium cursor-pointer select-none flex-1"
+                                        >
+                                          {color}
+                                        </Label>
+                                      </div>
+                                    ),
+                                  )}
                                 </div>
                                 <div className="flex items-center justify-between p-4 bg-blue-100 rounded-lg border-2 border-blue-200">
-                                  <span className="text-lg font-bold text-blue-800">Vybrané farby: {selectedColors.length}</span>
+                                  <span className="text-lg font-bold text-blue-800">
+                                    Vybrané farby: {selectedColors.length}
+                                  </span>
                                   <div className="space-x-2">
-                                    <Button 
-                                      variant="outline" 
-                                      size="sm" 
+                                    <Button
+                                      variant="outline"
+                                      size="sm"
                                       onClick={() => setSelectedColors([])}
                                     >
                                       Vyčistiť
                                     </Button>
-                                    <Button 
-                                      variant="outline" 
-                                      size="sm" 
-                                      onClick={() => setSelectedColors(predefinedAttributes.colors.values.slice(0, 6))}
+                                    <Button
+                                      variant="outline"
+                                      size="sm"
+                                      onClick={() =>
+                                        setSelectedColors(
+                                          predefinedAttributes.colors.values.slice(
+                                            0,
+                                            6,
+                                          ),
+                                        )
+                                      }
                                     >
                                       Vybrať základné
                                     </Button>
@@ -1020,79 +1316,138 @@ export default function ProductEdit() {
                                 </div>
                               </>
                             )}
-                            
-                            {multiSelectType === 'sizes' && (
+
+                            {multiSelectType === "sizes" && (
                               <>
                                 <div className="text-base font-medium text-gray-700 mb-4 p-3 bg-green-50 rounded-lg border">
-                                  📏 Vyberte konkrétne veľkosti ktoré chěete pre tento produkt:
+                                  📏 Vyberte konkrétne veľkosti ktoré chěete pre
+                                  tento produkt:
                                 </div>
                                 <div className="space-y-6 p-4 border rounded-lg bg-gray-50">
                                   <div className="p-4 bg-white rounded-lg border">
-                                    <h4 className="text-lg font-bold mb-4 text-green-700">👕 Oblečenie (písmená)</h4>
+                                    <h4 className="text-lg font-bold mb-4 text-green-700">
+                                      👕 Oblečenie (písmená)
+                                    </h4>
                                     <div className="grid grid-cols-4 md:grid-cols-7 gap-3">
-                                      {['XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL'].map((size) => (
-                                        <div key={size} className="flex items-center space-x-2 p-3 border rounded bg-gray-50 hover:bg-green-50 transition-colors">
-                                          <Checkbox 
+                                      {[
+                                        "XS",
+                                        "S",
+                                        "M",
+                                        "L",
+                                        "XL",
+                                        "XXL",
+                                        "XXXL",
+                                      ].map((size) => (
+                                        <div
+                                          key={size}
+                                          className="flex items-center space-x-2 p-3 border rounded bg-gray-50 hover:bg-green-50 transition-colors"
+                                        >
+                                          <Checkbox
                                             id={size}
-                                            checked={selectedSizes.includes(size)}
-                                            onCheckedChange={() => toggleSelection(size, 'sizes')}
+                                            checked={selectedSizes.includes(
+                                              size,
+                                            )}
+                                            onCheckedChange={() =>
+                                              toggleSelection(size, "sizes")
+                                            }
                                             className="scale-125"
                                           />
-                                          <Label htmlFor={size} className="text-base font-bold cursor-pointer select-none">{size}</Label>
+                                          <Label
+                                            htmlFor={size}
+                                            className="text-base font-bold cursor-pointer select-none"
+                                          >
+                                            {size}
+                                          </Label>
                                         </div>
                                       ))}
                                     </div>
                                   </div>
-                                  
+
                                   <div className="p-4 bg-white rounded-lg border">
-                                    <h4 className="text-lg font-bold mb-4 text-green-700">👖 Oblečenie (číselné - párne)</h4>
+                                    <h4 className="text-lg font-bold mb-4 text-green-700">
+                                      👖 Oblečenie (číselné - párne)
+                                    </h4>
                                     <div className="grid grid-cols-6 md:grid-cols-12 xl:grid-cols-16 gap-2 max-h-48 overflow-y-auto">
-                                      {Array.from({ length: 24 }, (_, i) => (24 + i * 2).toString()).map((size) => (
-                                        <div key={size} className="flex items-center space-x-1 p-2 border rounded bg-gray-50 hover:bg-green-50 transition-colors">
-                                          <Checkbox 
+                                      {Array.from({ length: 24 }, (_, i) =>
+                                        (24 + i * 2).toString(),
+                                      ).map((size) => (
+                                        <div
+                                          key={size}
+                                          className="flex items-center space-x-1 p-2 border rounded bg-gray-50 hover:bg-green-50 transition-colors"
+                                        >
+                                          <Checkbox
                                             id={size}
-                                            checked={selectedSizes.includes(size)}
-                                            onCheckedChange={() => toggleSelection(size, 'sizes')}
+                                            checked={selectedSizes.includes(
+                                              size,
+                                            )}
+                                            onCheckedChange={() =>
+                                              toggleSelection(size, "sizes")
+                                            }
                                             className="scale-110"
                                           />
-                                          <Label htmlFor={size} className="text-sm font-medium cursor-pointer select-none">{size}</Label>
+                                          <Label
+                                            htmlFor={size}
+                                            className="text-sm font-medium cursor-pointer select-none"
+                                          >
+                                            {size}
+                                          </Label>
                                         </div>
                                       ))}
                                     </div>
                                   </div>
-                                  
+
                                   <div className="p-4 bg-white rounded-lg border">
-                                    <h4 className="text-lg font-bold mb-4 text-green-700">👠 Obuv (34-44)</h4>
+                                    <h4 className="text-lg font-bold mb-4 text-green-700">
+                                      👠 Obuv (34-44)
+                                    </h4>
                                     <div className="grid grid-cols-5 md:grid-cols-11 gap-3">
-                                      {Array.from({ length: 11 }, (_, i) => (34 + i).toString()).map((size) => (
-                                        <div key={size} className="flex items-center space-x-2 p-3 border rounded bg-gray-50 hover:bg-green-50 transition-colors">
-                                          <Checkbox 
+                                      {Array.from({ length: 11 }, (_, i) =>
+                                        (34 + i).toString(),
+                                      ).map((size) => (
+                                        <div
+                                          key={size}
+                                          className="flex items-center space-x-2 p-3 border rounded bg-gray-50 hover:bg-green-50 transition-colors"
+                                        >
+                                          <Checkbox
                                             id={`shoe-${size}`}
-                                            checked={selectedSizes.includes(size)}
-                                            onCheckedChange={() => toggleSelection(size, 'sizes')}
+                                            checked={selectedSizes.includes(
+                                              size,
+                                            )}
+                                            onCheckedChange={() =>
+                                              toggleSelection(size, "sizes")
+                                            }
                                             className="scale-125"
                                           />
-                                          <Label htmlFor={`shoe-${size}`} className="text-base font-bold cursor-pointer select-none">{size}</Label>
+                                          <Label
+                                            htmlFor={`shoe-${size}`}
+                                            className="text-base font-bold cursor-pointer select-none"
+                                          >
+                                            {size}
+                                          </Label>
                                         </div>
                                       ))}
                                     </div>
                                   </div>
                                 </div>
-                                
+
                                 <div className="flex items-center justify-between p-4 bg-green-100 rounded-lg border-2 border-green-200">
-                                  <span className="text-lg font-bold text-green-800">Vybrané veľkosti: {selectedSizes.length}</span>
+                                  <span className="text-lg font-bold text-green-800">
+                                    Vybrané veľkosti: {selectedSizes.length}
+                                  </span>
                                   <div className="space-x-2">
-                                    <Button 
-                                      variant="outline" 
-                                      size="sm" 
+                                    <Button
+                                      variant="outline"
+                                      size="sm"
                                       onClick={() => setSelectedSizes([])}
                                     >
                                       Vyčistiť
                                     </Button>
-                                    <Button 
-                                      variant="outline" 
-                                      size="sm" 
-                                      onClick={() => setSelectedSizes(['S', 'M', 'L', 'XL'])}
+                                    <Button
+                                      variant="outline"
+                                      size="sm"
+                                      onClick={() =>
+                                        setSelectedSizes(["S", "M", "L", "XL"])
+                                      }
                                     >
                                       Vybrať základné
                                     </Button>
@@ -1101,10 +1456,10 @@ export default function ProductEdit() {
                               </>
                             )}
                           </div>
-                          
+
                           <DialogFooter>
-                            <Button 
-                              variant="outline" 
+                            <Button
+                              variant="outline"
                               onClick={() => {
                                 setShowMultiSelectDialog(false);
                                 setSelectedColors([]);
@@ -1113,16 +1468,21 @@ export default function ProductEdit() {
                             >
                               Zrušiť
                             </Button>
-                            <Button 
+                            <Button
                               onClick={generateSelectedVariants}
                               disabled={
-                                (multiSelectType === 'colors' && selectedColors.length === 0) ||
-                                (multiSelectType === 'sizes' && selectedSizes.length === 0)
+                                (multiSelectType === "colors" &&
+                                  selectedColors.length === 0) ||
+                                (multiSelectType === "sizes" &&
+                                  selectedSizes.length === 0)
                               }
                               className="bg-green-600 hover:bg-green-700"
                             >
-                              ✨ Generovať varianty 
-                              ({multiSelectType === 'colors' ? selectedColors.length : selectedSizes.length})
+                              ✨ Generovať varianty (
+                              {multiSelectType === "colors"
+                                ? selectedColors.length
+                                : selectedSizes.length}
+                              )
                             </Button>
                           </DialogFooter>
                         </DialogContent>
@@ -1135,62 +1495,77 @@ export default function ProductEdit() {
                     <h4 className="font-semibold flex items-center gap-2">
                       🔄 Generované varianty
                     </h4>
-                    
+
                     <div className="flex items-center justify-between mb-4">
                       <span className="text-sm font-medium text-gray-700">
-                        {variants.length > 0 ? `${variants.length} variantov` : 'Žiadne varianty'}
+                        {variants.length > 0
+                          ? `${variants.length} variantov`
+                          : "Žiadne varianty"}
                       </span>
                       <div className="flex gap-2">
-                        <Button 
-                          type="button" 
-                          variant="outline" 
-                          size="sm" 
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
                           onClick={addSingleVariant}
                           data-testid="button-add-variant"
                         >
-                          <Plus className="w-4 h-4 mr-1" />Pridať variant
+                          <Plus className="w-4 h-4 mr-1" />
+                          Pridať variant
                         </Button>
                         {variants.length > 0 && (
-                          <Button 
-                            type="button" 
-                            variant="outline" 
-                            size="sm" 
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
                             onClick={deleteAllVariants}
                             className="text-red-600 hover:text-red-700 border-red-300 hover:border-red-400"
                             data-testid="button-delete-all-variants"
                           >
-                            <Trash2 className="w-4 h-4 mr-1" />Vymazať všetko
+                            <Trash2 className="w-4 h-4 mr-1" />
+                            Vymazať všetko
                           </Button>
                         )}
                       </div>
                     </div>
-                    
+
                     {variants.length === 0 ? (
                       <div className="border border-dashed border-gray-300 rounded-lg p-4 text-center text-gray-500">
                         <Sparkles className="w-8 h-8 mx-auto mb-2 text-gray-400" />
                         <p className="text-sm">Žiadne varianty</p>
-                        <p className="text-xs text-gray-400">Použite tlačidlá vyššie na vytvorenie alebo pridanie variantov</p>
+                        <p className="text-xs text-gray-400">
+                          Použite tlačidlá vyššie na vytvorenie alebo pridanie
+                          variantov
+                        </p>
                       </div>
                     ) : (
                       <div className="space-y-3 max-h-64 overflow-y-auto">
-                        {variants.map(variant => (
-                          <div key={variant.id} className="border rounded-lg p-3 space-y-2">
+                        {variants.map((variant) => (
+                          <div
+                            key={variant.id}
+                            className="border rounded-lg p-3 space-y-2"
+                          >
                             <div className="flex items-center justify-between">
                               <div className="font-medium text-sm">
-                                {variant.combination.length > 0 
-                                  ? variant.combination.map((attr: any) => attr.label).join(' + ')
-                                  : 'Manuálny variant'
-                                }
+                                {variant.combination.length > 0
+                                  ? variant.combination
+                                      .map((attr: any) => attr.label)
+                                      .join(" + ")
+                                  : "Manuálny variant"}
                               </div>
                               <div className="flex items-center gap-2">
-                                <Badge variant={variant.active ? "default" : "secondary"}>
-                                  {variant.active ? 'Aktívny' : 'Neaktívny'}
+                                <Badge
+                                  variant={
+                                    variant.active ? "default" : "secondary"
+                                  }
+                                >
+                                  {variant.active ? "Aktívny" : "Neaktívny"}
                                 </Badge>
                                 <div className="flex gap-1">
-                                  <Button 
-                                    type="button" 
-                                    variant="ghost" 
-                                    size="sm" 
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
                                     onClick={() => duplicateVariant(variant.id)}
                                     className="h-6 w-6 p-0"
                                     data-testid={`button-duplicate-variant-${variant.id}`}
@@ -1198,10 +1573,10 @@ export default function ProductEdit() {
                                   >
                                     <Copy className="w-3 h-3" />
                                   </Button>
-                                  <Button 
-                                    type="button" 
-                                    variant="ghost" 
-                                    size="sm" 
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
                                     onClick={() => deleteVariant(variant.id)}
                                     className="h-6 w-6 p-0 text-red-600 hover:text-red-700"
                                     data-testid={`button-delete-variant-${variant.id}`}
@@ -1215,41 +1590,65 @@ export default function ProductEdit() {
                             <div className="space-y-3">
                               <div className="grid grid-cols-3 gap-2 text-sm">
                                 <div>
-                                  <Label className="text-xs text-gray-500">Cena</Label>
+                                  <Label className="text-xs text-gray-500">
+                                    Cena
+                                  </Label>
                                   <Input
                                     type="number"
                                     step="0.01"
                                     value={variant.price}
-                                    onChange={(e) => updateVariant(variant.id, 'price', parseFloat(e.target.value) || 0)}
+                                    onChange={(e) =>
+                                      updateVariant(
+                                        variant.id,
+                                        "price",
+                                        parseFloat(e.target.value) || 0,
+                                      )
+                                    }
                                     className="h-8 text-sm"
                                   />
                                 </div>
                                 <div>
-                                  <Label className="text-xs text-gray-500">Sklad</Label>
+                                  <Label className="text-xs text-gray-500">
+                                    Sklad
+                                  </Label>
                                   <Input
                                     type="number"
                                     value={variant.stock}
-                                    onChange={(e) => updateVariant(variant.id, 'stock', parseInt(e.target.value) || 0)}
+                                    onChange={(e) =>
+                                      updateVariant(
+                                        variant.id,
+                                        "stock",
+                                        parseInt(e.target.value) || 0,
+                                      )
+                                    }
                                     className="h-8 text-sm"
                                   />
                                 </div>
                                 <div>
-                                  <Label className="text-xs text-gray-500">Referencia</Label>
+                                  <Label className="text-xs text-gray-500">
+                                    Referencia
+                                  </Label>
                                   <Input
                                     value={variant.reference}
-                                    onChange={(e) => updateVariant(variant.id, 'reference', e.target.value)}
+                                    onChange={(e) =>
+                                      updateVariant(
+                                        variant.id,
+                                        "reference",
+                                        e.target.value,
+                                      )
+                                    }
                                     className="h-8 text-sm"
                                   />
                                 </div>
                               </div>
-                              
+
                               {/* FOTKA PRE VARIANT */}
                               <div className="flex items-center gap-3 p-2 bg-gray-50 rounded border">
                                 <div className="flex-shrink-0">
                                   {variant.image ? (
-                                    <img 
-                                      src={variant.image} 
-                                      alt={`Variant ${variant.combination.map((attr: any) => attr.label).join(' + ')}`}
+                                    <img
+                                      src={variant.image}
+                                      alt={`Variant ${variant.combination.map((attr: any) => attr.label).join(" + ")}`}
                                       className="w-12 h-12 object-cover rounded border"
                                     />
                                   ) : (
@@ -1259,22 +1658,32 @@ export default function ProductEdit() {
                                   )}
                                 </div>
                                 <div className="flex-1">
-                                  <div className="text-xs text-gray-500 mb-1">Fotka pre tento variant</div>
+                                  <div className="text-xs text-gray-500 mb-1">
+                                    Fotka pre tento variant
+                                  </div>
                                   <div className="flex gap-2">
                                     <Button
                                       variant="outline"
                                       size="sm"
                                       className="h-7 text-xs"
                                       onClick={() => {
-                                        const input = document.createElement('input');
-                                        input.type = 'file';
-                                        input.accept = 'image/*';
+                                        const input =
+                                          document.createElement("input");
+                                        input.type = "file";
+                                        input.accept = "image/*";
                                         input.onchange = (e) => {
-                                          const file = (e.target as HTMLInputElement).files?.[0];
+                                          const file = (
+                                            e.target as HTMLInputElement
+                                          ).files?.[0];
                                           if (file) {
                                             // Create preview URL
-                                            const url = URL.createObjectURL(file);
-                                            updateVariant(variant.id, 'image', url);
+                                            const url =
+                                              URL.createObjectURL(file);
+                                            updateVariant(
+                                              variant.id,
+                                              "image",
+                                              url,
+                                            );
                                             // TODO: Upload to server
                                           }
                                         };
@@ -1288,7 +1697,13 @@ export default function ProductEdit() {
                                         variant="outline"
                                         size="sm"
                                         className="h-7 text-xs text-red-500 hover:text-red-700"
-                                        onClick={() => updateVariant(variant.id, 'image', null)}
+                                        onClick={() =>
+                                          updateVariant(
+                                            variant.id,
+                                            "image",
+                                            null,
+                                          )
+                                        }
                                       >
                                         ❌ Odstrániť
                                       </Button>
@@ -1304,8 +1719,9 @@ export default function ProductEdit() {
 
                     <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3">
                       <p className="text-sm text-yellow-800">
-                        💡 <strong>Tip:</strong> Varianty sa generujú automaticky po pridaní atribútov. 
-                        Pre každý variant môžete nastaviť vlastnú cenu a skladové množstvo.
+                        💡 <strong>Tip:</strong> Varianty sa generujú
+                        automaticky po pridaní atribútov. Pre každý variant
+                        môžete nastaviť vlastnú cenu a skladové množstvo.
                       </p>
                     </div>
                   </div>
@@ -1315,26 +1731,38 @@ export default function ProductEdit() {
                 {variants.length > 0 && (
                   <div className="border border-blue-200 rounded-lg p-4 bg-blue-50">
                     <div className="flex items-center justify-between mb-3">
-                      <h5 className="font-medium text-blue-800">📊 Súhrn variantov</h5>
-                      <Badge variant="secondary">{variants.length} variantov</Badge>
+                      <h5 className="font-medium text-blue-800">
+                        📊 Súhrn variantov
+                      </h5>
+                      <Badge variant="secondary">
+                        {variants.length} variantov
+                      </Badge>
                     </div>
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
                       <div>
                         <strong>Celkový sklad:</strong>
                         <div className="text-orange-600">
-                          {variants.reduce((sum, v) => sum + (v.stock || 0), 0)} ks
+                          {variants.reduce((sum, v) => sum + (v.stock || 0), 0)}{" "}
+                          ks
                         </div>
                       </div>
                       <div>
                         <strong>Priem. cena:</strong>
                         <div className="text-green-600">
-                          €{(variants.reduce((sum, v) => sum + (v.price || 0), 0) / variants.length).toFixed(2)}
+                          €
+                          {(
+                            variants.reduce(
+                              (sum, v) => sum + (v.price || 0),
+                              0,
+                            ) / variants.length
+                          ).toFixed(2)}
                         </div>
                       </div>
                       <div>
                         <strong>Aktívnych:</strong>
                         <div className="text-blue-600">
-                          {variants.filter(v => v.active).length} / {variants.length}
+                          {variants.filter((v) => v.active).length} /{" "}
+                          {variants.length}
                         </div>
                       </div>
                       <div>
@@ -1361,7 +1789,9 @@ export default function ProductEdit() {
               </CardHeader>
               <CardContent>
                 <p className="text-gray-600 text-center py-8">
-                  🔄 Všetky funkcie pre editovanie textu (Rich Editor, AI Enhancer) sú teraz v tabe <strong>"📦 Základné"</strong> pre lepšiu organizáciu.
+                  🔄 Všetky funkcie pre editovanie textu (Rich Editor, AI
+                  Enhancer) sú teraz v tabe <strong>"📦 Základné"</strong> pre
+                  lepšiu organizáciu.
                 </p>
               </CardContent>
             </Card>
@@ -1379,7 +1809,7 @@ export default function ProductEdit() {
               <CardContent>
                 <MediaUploader
                   onFilesChange={(files) => {
-                    const imageUrls = files.map(file => file.url);
+                    const imageUrls = files.map((file) => file.url);
                     setUploadedImages(imageUrls);
                   }}
                   maxFiles={20}
@@ -1409,7 +1839,9 @@ export default function ProductEdit() {
                       placeholder="29.99"
                     />
                     {form.formState.errors.price && (
-                      <p className="text-red-600 text-sm mt-1">{form.formState.errors.price.message}</p>
+                      <p className="text-red-600 text-sm mt-1">
+                        {form.formState.errors.price.message}
+                      </p>
                     )}
                   </div>
 
@@ -1437,7 +1869,9 @@ export default function ProductEdit() {
                   </div>
 
                   <div>
-                    <Label htmlFor="minimalQuantity">🔢 Minimálne množstvo</Label>
+                    <Label htmlFor="minimalQuantity">
+                      🔢 Minimálne množstvo
+                    </Label>
                     <Input
                       id="minimalQuantity"
                       type="number"
@@ -1516,13 +1950,10 @@ export default function ProductEdit() {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <SEOOptimizer
-                  data={seoData}
-                  onChange={setSeoData}
-                />
+                <SEOOptimizer data={seoData} onChange={setSeoData} />
               </CardContent>
             </Card>
-            
+
             <Card>
               <CardHeader>
                 <CardTitle>🔴 Live Commerce nastavenia</CardTitle>
@@ -1569,49 +2000,68 @@ export default function ProductEdit() {
                     <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-4 bg-white dark:bg-gray-900 shadow-lg">
                       {uploadedImages.length > 0 && (
                         <div className="aspect-square rounded-lg overflow-hidden mb-4 bg-gray-100 dark:bg-gray-800">
-                          <img 
-                            src={uploadedImages[0]} 
+                          <img
+                            src={uploadedImages[0]}
                             alt="Product preview"
                             className="w-full h-full object-cover"
                             data-testid="preview-product-image"
                           />
                         </div>
                       )}
-                      
+
                       <div className="space-y-2">
-                        <h4 className="font-bold text-lg text-gray-900 dark:text-gray-100" data-testid="preview-product-name">
-                          {form.watch('name') || 'Názov produktu'}
+                        <h4
+                          className="font-bold text-lg text-gray-900 dark:text-gray-100"
+                          data-testid="preview-product-name"
+                        >
+                          {form.watch("name") || "Názov produktu"}
                         </h4>
-                        
-                        <p className="text-gray-600 dark:text-gray-400 text-sm" data-testid="preview-product-description">
-                          {form.watch('shortDescription') || 'Krátky popis produktu'}
+
+                        <p
+                          className="text-gray-600 dark:text-gray-400 text-sm"
+                          data-testid="preview-product-description"
+                        >
+                          {form.watch("shortDescription") ||
+                            "Krátky popis produktu"}
                         </p>
-                        
+
                         <div className="flex items-center justify-between">
                           <div className="space-y-1">
-                            {form.watch('livePrice') && (
-                              <p className="text-2xl font-bold text-red-600" data-testid="preview-live-price">
-                                €{form.watch('livePrice')}
+                            {form.watch("livePrice") && (
+                              <p
+                                className="text-2xl font-bold text-red-600"
+                                data-testid="preview-live-price"
+                              >
+                                €{form.watch("livePrice")}
                               </p>
                             )}
-                            {form.watch('price') && (
-                              <p className={`text-lg ${form.watch('livePrice') ? 'line-through text-gray-500' : 'font-bold'}`} data-testid="preview-regular-price">
-                                €{form.watch('price')}
+                            {form.watch("price") && (
+                              <p
+                                className={`text-lg ${form.watch("livePrice") ? "line-through text-gray-500" : "font-bold"}`}
+                                data-testid="preview-regular-price"
+                              >
+                                €{form.watch("price")}
                               </p>
                             )}
                           </div>
-                          
-                          {form.watch('liveCode') && (
-                            <div className="bg-red-100 text-red-800 px-2 py-1 rounded-full text-xs font-bold" data-testid="preview-live-code">
-                              {form.watch('liveCode')}
+
+                          {form.watch("liveCode") && (
+                            <div
+                              className="bg-red-100 text-red-800 px-2 py-1 rounded-full text-xs font-bold"
+                              data-testid="preview-live-code"
+                            >
+                              {form.watch("liveCode")}
                             </div>
                           )}
                         </div>
-                        
-                        {form.watch('livePromo') && (
+
+                        {form.watch("livePromo") && (
                           <div className="bg-gradient-to-r from-blue-100 to-purple-100 dark:from-blue-900 dark:to-purple-900 p-3 rounded-lg">
-                            <p className="text-sm font-medium text-blue-800 dark:text-blue-200" data-testid="preview-live-promo">
-                              🎯 {form.watch('livePromo')}
+                            <p
+                              className="text-sm font-medium text-blue-800 dark:text-blue-200"
+                              data-testid="preview-live-promo"
+                            >
+                              🎯 {form.watch("livePromo")}
                             </p>
                           </div>
                         )}
@@ -1621,24 +2071,43 @@ export default function ProductEdit() {
 
                   {/* SEO Preview */}
                   <div className="space-y-4">
-                    <h3 className="font-semibold text-lg">🔍 Náhľad vo vyhľadávačoch</h3>
+                    <h3 className="font-semibold text-lg">
+                      🔍 Náhľad vo vyhľadávačoch
+                    </h3>
                     <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-4 bg-white dark:bg-gray-900">
-                      <div className="text-blue-600 hover:underline text-lg cursor-pointer font-medium" data-testid="preview-seo-title">
-                        {seoData.title || form.watch('name') || 'Názov produktu'}
+                      <div
+                        className="text-blue-600 hover:underline text-lg cursor-pointer font-medium"
+                        data-testid="preview-seo-title"
+                      >
+                        {seoData.title ||
+                          form.watch("name") ||
+                          "Názov produktu"}
                       </div>
-                      <div className="text-green-600 text-sm mt-1" data-testid="preview-seo-url">
-                        https://nexus.live/products/{seoData.slug || 'produkt-url'}
+                      <div
+                        className="text-green-600 text-sm mt-1"
+                        data-testid="preview-seo-url"
+                      >
+                        https://nexus.live/products/
+                        {seoData.slug || "produkt-url"}
                       </div>
-                      <div className="text-gray-600 dark:text-gray-400 text-sm mt-2 leading-relaxed" data-testid="preview-seo-description">
-                        {seoData.description || form.watch('shortDescription') || 'Popis produktu sa zobrazí tu...'}
+                      <div
+                        className="text-gray-600 dark:text-gray-400 text-sm mt-2 leading-relaxed"
+                        data-testid="preview-seo-description"
+                      >
+                        {seoData.description ||
+                          form.watch("shortDescription") ||
+                          "Popis produktu sa zobrazí tu..."}
                       </div>
                     </div>
-                    
+
                     {/* Rich Content Preview */}
                     {richContent && (
                       <div>
                         <h4 className="font-semibold mb-2">📄 Rich obsah</h4>
-                        <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-4 bg-gray-50 dark:bg-gray-800 max-h-40 overflow-y-auto" data-testid="preview-rich-content">
+                        <div
+                          className="border border-gray-200 dark:border-gray-700 rounded-lg p-4 bg-gray-50 dark:bg-gray-800 max-h-40 overflow-y-auto"
+                          data-testid="preview-rich-content"
+                        >
                           <div className="prose prose-sm dark:prose-invert">
                             {richContent}
                           </div>
@@ -1657,13 +2126,13 @@ export default function ProductEdit() {
               images={(() => {
                 const mockImages = [
                   "/placeholder-product.jpg",
-                  "/placeholder-product.jpg", 
-                  "/placeholder-product.jpg"
+                  "/placeholder-product.jpg",
+                  "/placeholder-product.jpg",
                 ];
                 return mockImages;
               })()}
-              productName={form.getValues('name') || 'Product Preview'}
-              onImageSelect={(index) => console.log('Selected image:', index)}
+              productName={form.getValues("name") || "Product Preview"}
+              onImageSelect={(index) => console.log("Selected image:", index)}
               className="mb-6"
             />
           </TabsContent>
@@ -1673,27 +2142,43 @@ export default function ProductEdit() {
             <DynamicPriceComparisonWidget
               priceData={(() => {
                 const mockPriceData = {
-                  basePrice: parseFloat(form.getValues('price')) || 100,
-                  currentPrice: parseFloat(form.getValues('price')) || 100,
-                  livePrice: form.getValues('livePrice') ? parseFloat(form.getValues('livePrice') || '0') : undefined,
-                  wholesalePrice: form.getValues('wholesalePrice') ? parseFloat(form.getValues('wholesalePrice') || '0') : undefined,
+                  basePrice: parseFloat(form.getValues("price")) || 100,
+                  currentPrice: parseFloat(form.getValues("price")) || 100,
+                  livePrice: form.getValues("livePrice")
+                    ? parseFloat(form.getValues("livePrice") || "0")
+                    : undefined,
+                  wholesalePrice: form.getValues("wholesalePrice")
+                    ? parseFloat(form.getValues("wholesalePrice") || "0")
+                    : undefined,
                   competitorPrices: [
-                    { name: "Konkurent 1", price: 120, url: "https://konkurent1.sk" },
-                    { name: "Konkurent 2", price: 95, url: "https://konkurent2.sk" },
-                    { name: "Konkurent 3", price: 110, url: "https://konkurent3.sk" }
+                    {
+                      name: "Konkurent 1",
+                      price: 120,
+                      url: "https://konkurent1.sk",
+                    },
+                    {
+                      name: "Konkurent 2",
+                      price: 95,
+                      url: "https://konkurent2.sk",
+                    },
+                    {
+                      name: "Konkurent 3",
+                      price: 110,
+                      url: "https://konkurent3.sk",
+                    },
                   ],
                   historicalPrices: [
                     { date: "2024-01-01", price: 90 },
                     { date: "2024-02-01", price: 95 },
-                    { date: "2024-03-01", price: 100 }
-                  ]
+                    { date: "2024-03-01", price: 100 },
+                  ],
                 };
                 return mockPriceData;
               })()}
-              productName={form.getValues('name') || 'Product'}
+              productName={form.getValues("name") || "Product"}
               currency="€"
               onPriceChange={(newPrice) => {
-                form.setValue('price', newPrice.toString());
+                form.setValue("price", newPrice.toString());
                 toast({
                   title: "💰 Cena aktualizovaná",
                   description: `Nová cena: €${newPrice.toFixed(2)}`,
@@ -1706,22 +2191,23 @@ export default function ProductEdit() {
           {/* GAMIFIED REVIEWS TAB - BRUTÁLNA ÚROVEŇ! */}
           <TabsContent value="reviews" className="space-y-6">
             <GamifiedProductReviewSystem
-              productId={productId || 'new'}
-              productName={form.getValues('name') || 'Product'}
+              productId={productId || "new"}
+              productName={form.getValues("name") || "Product"}
               reviews={(() => {
                 const mockReviews = [
                   {
                     id: "1",
                     customerName: "Mária Nováková",
                     rating: 5,
-                    comment: "Výborný produkt, odporúčam všetkým! Kvalita je naozaj na vysokej úrovni.",
+                    comment:
+                      "Výborný produkt, odporúčam všetkým! Kvalita je naozaj na vysokej úrovni.",
                     date: "2024-12-01",
                     verified: true,
                     helpful: 15,
-                    level: 'gold' as const,
+                    level: "gold" as const,
                     badges: ["Overený nákup", "Top recenzent"],
                     points: 75,
-                    images: ["/placeholder-product.jpg"]
+                    images: ["/placeholder-product.jpg"],
                   },
                   {
                     id: "2",
@@ -1731,24 +2217,25 @@ export default function ProductEdit() {
                     date: "2024-11-28",
                     verified: true,
                     helpful: 8,
-                    level: 'silver' as const,
+                    level: "silver" as const,
                     badges: ["Overený nákup"],
                     points: 50,
-                    images: []
+                    images: [],
                   },
                   {
                     id: "3",
                     customerName: "Jana Svobodová",
                     rating: 5,
-                    comment: "Úžasné! Presne to, čo som hľadala. Určite budem nakupovať ďalej.",
+                    comment:
+                      "Úžasné! Presne to, čo som hľadala. Určite budem nakupovať ďalej.",
                     date: "2024-11-25",
                     verified: false,
                     helpful: 12,
-                    level: 'bronze' as const,
+                    level: "bronze" as const,
                     badges: ["Aktívny recenzent"],
                     points: 60,
-                    images: []
-                  }
+                    images: [],
+                  },
                 ];
                 return mockReviews;
               })()}
@@ -1760,10 +2247,25 @@ export default function ProductEdit() {
                   totalPoints: 1250,
                   monthlyGrowth: 15,
                   topReviewers: [
-                    { name: "Mária Nováková", points: 250, level: "gold", avatar: "" },
-                    { name: "Peter Kováč", points: 180, level: "silver", avatar: "" },
-                    { name: "Jana Svobodová", points: 150, level: "bronze", avatar: "" }
-                  ]
+                    {
+                      name: "Mária Nováková",
+                      points: 250,
+                      level: "gold",
+                      avatar: "",
+                    },
+                    {
+                      name: "Peter Kováč",
+                      points: 180,
+                      level: "silver",
+                      avatar: "",
+                    },
+                    {
+                      name: "Jana Svobodová",
+                      points: 150,
+                      level: "bronze",
+                      avatar: "",
+                    },
+                  ],
                 };
                 return mockReviewStats;
               })()}
@@ -1776,7 +2278,8 @@ export default function ProductEdit() {
               onRewardClaim={(reviewId) => {
                 toast({
                   title: "🎁 Odmena aktivovaná!",
-                  description: "Gratulujeme k získaniu odmeny za aktívnu recenziu!",
+                  description:
+                    "Gratulujeme k získaniu odmeny za aktívnu recenziu!",
                 });
               }}
               className="mb-6"
@@ -1787,11 +2290,11 @@ export default function ProductEdit() {
           <TabsContent value="recommendations" className="space-y-6">
             <ContextualProductRecommendations
               currentProduct={{
-                id: productId || 'new',
-                name: form.getValues('name') || 'Current Product',
-                category: 'Fashion',
-                price: parseFloat(form.getValues('price')) || 100,
-                tags: ['trendy', 'popular', 'new']
+                id: productId || "new",
+                name: form.getValues("name") || "Current Product",
+                category: "Fashion",
+                price: parseFloat(form.getValues("price")) || 100,
+                tags: ["trendy", "popular", "new"],
               }}
               recommendations={(() => {
                 const mockRecommendations = [
@@ -1808,11 +2311,11 @@ export default function ProductEdit() {
                     conversionRate: 0.15,
                     viewCount: 1250,
                     recommendationScore: 0.92,
-                    recommendationType: 'similar' as const,
+                    recommendationType: "similar" as const,
                     aiReason: "Podobné vlastnosti a kategória",
                     discount: 15,
                     inStock: true,
-                    fastShipping: true
+                    fastShipping: true,
                   },
                   {
                     id: "rec2",
@@ -1826,10 +2329,10 @@ export default function ProductEdit() {
                     conversionRate: 0.22,
                     viewCount: 890,
                     recommendationScore: 0.88,
-                    recommendationType: 'complementary' as const,
+                    recommendationType: "complementary" as const,
                     aiReason: "Často nakupované spolu",
                     inStock: true,
-                    fastShipping: false
+                    fastShipping: false,
                   },
                   {
                     id: "rec3",
@@ -1844,11 +2347,11 @@ export default function ProductEdit() {
                     conversionRate: 0.18,
                     viewCount: 2100,
                     recommendationScore: 0.95,
-                    recommendationType: 'trending' as const,
+                    recommendationType: "trending" as const,
                     aiReason: "Najvyšší nárast popularity",
                     discount: 20,
                     inStock: true,
-                    fastShipping: true
+                    fastShipping: true,
                   },
                   {
                     id: "rec4",
@@ -1862,11 +2365,12 @@ export default function ProductEdit() {
                     conversionRate: 0.25,
                     viewCount: 1580,
                     recommendationScore: 0.91,
-                    recommendationType: 'ai-suggested' as const,
-                    aiReason: "Inteligentné odporúčanie na základe správania užívateľov",
+                    recommendationType: "ai-suggested" as const,
+                    aiReason:
+                      "Inteligentné odporúčanie na základe správania užívateľov",
                     inStock: true,
-                    fastShipping: true
-                  }
+                    fastShipping: true,
+                  },
                 ];
                 return mockRecommendations;
               })()}
@@ -1877,7 +2381,7 @@ export default function ProductEdit() {
                   conversionRate: 3.2,
                   revenueGenerated: 2500,
                   topPerformingCategory: "Fashion",
-                  monthlyGrowth: 25
+                  monthlyGrowth: 25,
                 };
                 return mockRecommendationStats;
               })()}
@@ -1901,10 +2405,14 @@ export default function ProductEdit() {
                 const mockInventory = [
                   {
                     id: "inv1",
-                    name: form.getValues('name') || "Current Product",
-                    sku: form.getValues('reference') || "PROD-001",
-                    currentStock: parseInt(form.getValues('stockQuantity') || '0'),
-                    minStock: parseInt(form.getValues('minimalQuantity') || '1'),
+                    name: form.getValues("name") || "Current Product",
+                    sku: form.getValues("reference") || "PROD-001",
+                    currentStock: parseInt(
+                      form.getValues("stockQuantity") || "0",
+                    ),
+                    minStock: parseInt(
+                      form.getValues("minimalQuantity") || "1",
+                    ),
                     maxStock: 100,
                     reservedStock: 5,
                     averageSales: 2.5,
@@ -1912,12 +2420,16 @@ export default function ProductEdit() {
                     supplier: "Hlavný dodávateľ s.r.o.",
                     warehouse: "Skladové centrum Bratislava",
                     category: "Fashion",
-                    cost: parseFloat(form.getValues('wholesalePrice') || '50'),
-                    sellPrice: parseFloat(form.getValues('price') || '100'),
-                    status: parseInt(form.getValues('stockQuantity') || '0') > 10 ? 'in_stock' as const : 
-                            parseInt(form.getValues('stockQuantity') || '0') > 0 ? 'low_stock' as const : 'out_of_stock' as const,
-                    trend: 'up' as const,
-                    forecastDays: 15
+                    cost: parseFloat(form.getValues("wholesalePrice") || "50"),
+                    sellPrice: parseFloat(form.getValues("price") || "100"),
+                    status:
+                      parseInt(form.getValues("stockQuantity") || "0") > 10
+                        ? ("in_stock" as const)
+                        : parseInt(form.getValues("stockQuantity") || "0") > 0
+                          ? ("low_stock" as const)
+                          : ("out_of_stock" as const),
+                    trend: "up" as const,
+                    forecastDays: 15,
                   },
                   {
                     id: "inv2",
@@ -1934,9 +2446,9 @@ export default function ProductEdit() {
                     category: "Fashion",
                     cost: 45,
                     sellPrice: 85,
-                    status: 'low_stock' as const,
-                    trend: 'down' as const,
-                    forecastDays: 3
+                    status: "low_stock" as const,
+                    trend: "down" as const,
+                    forecastDays: 3,
                   },
                   {
                     id: "inv3",
@@ -1953,10 +2465,10 @@ export default function ProductEdit() {
                     category: "Accessories",
                     cost: 25,
                     sellPrice: 45,
-                    status: 'out_of_stock' as const,
-                    trend: 'stable' as const,
-                    forecastDays: 0
-                  }
+                    status: "out_of_stock" as const,
+                    trend: "stable" as const,
+                    forecastDays: 0,
+                  },
                 ];
                 return mockInventory;
               })()}
@@ -1969,7 +2481,7 @@ export default function ProductEdit() {
                   totalProducts: 3,
                   monthlyTurnover: 2.4,
                   stockAccuracy: 94.5,
-                  averageStockDays: 28
+                  averageStockDays: 28,
                 };
                 return mockStats;
               })()}
@@ -1984,7 +2496,7 @@ export default function ProductEdit() {
                     leadTimeDays: 5,
                     reliability: 96,
                     totalOrders: 124,
-                    activeProducts: 45
+                    activeProducts: 45,
                   },
                   {
                     id: "sup2",
@@ -1995,14 +2507,14 @@ export default function ProductEdit() {
                     leadTimeDays: 7,
                     reliability: 89,
                     totalOrders: 67,
-                    activeProducts: 28
-                  }
+                    activeProducts: 28,
+                  },
                 ];
                 return mockSuppliers;
               })()}
               onStockUpdate={(itemId, newStock) => {
                 if (itemId === "inv1") {
-                  form.setValue('stockQuantity', newStock.toString());
+                  form.setValue("stockQuantity", newStock.toString());
                 }
                 toast({
                   title: "📦 Stav zásob aktualizovaný",
@@ -2037,65 +2549,67 @@ export default function ProductEdit() {
               products={(() => {
                 const mockProducts = [
                   {
-                    id: productId || 'current',
-                    name: form.getValues('name') || 'Current Product',
-                    sku: form.getValues('reference') || 'PROD-001',
-                    price: parseFloat(form.getValues('price') || '100'),
-                    category: 'Fashion',
-                    status: form.getValues('active') ? 'active' as const : 'inactive' as const,
-                    selected: false
+                    id: productId || "current",
+                    name: form.getValues("name") || "Current Product",
+                    sku: form.getValues("reference") || "PROD-001",
+                    price: parseFloat(form.getValues("price") || "100"),
+                    category: "Fashion",
+                    status: form.getValues("active")
+                      ? ("active" as const)
+                      : ("inactive" as const),
+                    selected: false,
                   },
                   {
-                    id: 'prod1',
-                    name: 'Elegantné večerné šaty',
-                    sku: 'DRESS-001',
+                    id: "prod1",
+                    name: "Elegantné večerné šaty",
+                    sku: "DRESS-001",
                     price: 89.99,
-                    category: 'Fashion',
-                    status: 'active' as const,
-                    selected: false
+                    category: "Fashion",
+                    status: "active" as const,
+                    selected: false,
                   },
                   {
-                    id: 'prod2',
-                    name: 'Dámske kožené topánky',
-                    sku: 'SHOES-002',
-                    price: 129.50,
-                    category: 'Footwear',
-                    status: 'active' as const,
-                    selected: false
+                    id: "prod2",
+                    name: "Dámske kožené topánky",
+                    sku: "SHOES-002",
+                    price: 129.5,
+                    category: "Footwear",
+                    status: "active" as const,
+                    selected: false,
                   },
                   {
-                    id: 'prod3',
-                    name: 'Štýlová kabelka',
-                    sku: 'BAG-003',
+                    id: "prod3",
+                    name: "Štýlová kabelka",
+                    sku: "BAG-003",
                     price: 59.99,
-                    category: 'Accessories',
-                    status: 'inactive' as const,
-                    selected: false
+                    category: "Accessories",
+                    status: "inactive" as const,
+                    selected: false,
                   },
                   {
-                    id: 'prod4',
-                    name: 'Pánska košeľa',
-                    sku: 'SHIRT-004',
-                    price: 45.00,
-                    category: 'Fashion',
-                    status: 'active' as const,
-                    selected: false
+                    id: "prod4",
+                    name: "Pánska košeľa",
+                    sku: "SHIRT-004",
+                    price: 45.0,
+                    category: "Fashion",
+                    status: "active" as const,
+                    selected: false,
                   },
                   {
-                    id: 'prod5',
-                    name: 'Hodinky unisex',
-                    sku: 'WATCH-005',
+                    id: "prod5",
+                    name: "Hodinky unisex",
+                    sku: "WATCH-005",
                     price: 199.99,
-                    category: 'Accessories',
-                    status: 'active' as const,
-                    selected: false
-                  }
+                    category: "Accessories",
+                    status: "active" as const,
+                    selected: false,
+                  },
                 ];
                 return mockProducts;
               })()}
               onBulkOperation={async (operation, selectedIds, data) => {
                 // Simulate processing time
-                await new Promise(resolve => setTimeout(resolve, 2000));
+                await new Promise((resolve) => setTimeout(resolve, 2000));
 
                 let success = 0;
                 let failed = 0;
@@ -2103,7 +2617,8 @@ export default function ProductEdit() {
 
                 selectedIds.forEach((id, index) => {
                   // Simulate some failures
-                  if (Math.random() > 0.1) { // 90% success rate
+                  if (Math.random() > 0.1) {
+                    // 90% success rate
                     success++;
                   } else {
                     failed++;
@@ -2116,24 +2631,28 @@ export default function ProductEdit() {
                   failed,
                   total: selectedIds.length,
                   errors: errors.slice(0, 3), // Max 3 errors shown
-                  processedItems: selectedIds.slice(0, success)
+                  processedItems: selectedIds.slice(0, success),
                 };
 
                 // Update form if current product was affected and it was a price update
-                if (operation === 'price_update' && selectedIds.includes(productId || 'current') && data?.price) {
-                  form.setValue('price', data.price);
+                if (
+                  operation === "price_update" &&
+                  selectedIds.includes(productId || "current") &&
+                  data?.price
+                ) {
+                  form.setValue("price", data.price);
                 }
 
                 toast({
                   title: `⚡ Hromadná operácia dokončená`,
                   description: `${success} úspešných, ${failed} neúspešných`,
-                  variant: failed > 0 ? "destructive" : "default"
+                  variant: failed > 0 ? "destructive" : "default",
                 });
 
                 return result;
               }}
               onProductSelection={(selectedIds) => {
-                console.log('Selected products:', selectedIds);
+                console.log("Selected products:", selectedIds);
               }}
               className="mb-6"
             />
@@ -2158,8 +2677,7 @@ export default function ProductEdit() {
               <>⏳ Ukladám...</>
             ) : (
               <>
-                <Save className="mr-2 h-4 w-4" />
-                ✅ Uložiť zmeny
+                <Save className="mr-2 h-4 w-4" />✅ Uložiť zmeny
               </>
             )}
           </Button>

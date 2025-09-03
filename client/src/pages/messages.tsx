@@ -16,6 +16,7 @@ import { Separator } from "@/components/ui/separator";
 import type { Message, Customer } from "@shared/schema";
 import { MessageCircle, Send, Facebook, Instagram, Paperclip, Image, CheckCheck, Check, Clock, Phone, VideoIcon, MoreVertical, Search, Smile } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { EmojiReactionPicker } from "@/components/EmojiReactionPicker";
 
 export default function MessagesPage() {
   const { toast } = useToast();
@@ -619,6 +620,23 @@ export default function MessagesPage() {
                                       )}
                                     </div>
                                   )}
+                                </div>
+                                {/* 🎭 Emoji reakcie pre každú správu */}
+                                <div className={`mt-2 ${isFromCustomer ? 'text-left' : 'text-right'}`}>
+                                  <EmojiReactionPicker
+                                    targetType="message"
+                                    targetId={message.id}
+                                    size="sm"
+                                    showCounts={true}
+                                    className="inline-flex"
+                                    onReactionChange={(action, emoji) => {
+                                      console.log(`🎭 Message reaction ${action}:`, { 
+                                        messageId: message.id, 
+                                        emoji, 
+                                        isFromCustomer 
+                                      });
+                                    }}
+                                  />
                                 </div>
                               </div>
                             </div>

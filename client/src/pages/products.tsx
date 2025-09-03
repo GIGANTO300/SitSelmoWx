@@ -23,6 +23,7 @@ import type { Product, InsertProduct } from "@shared/schema";
 import { Plus, Search, Edit, Trash2, Package, Euro, Image, Video, Globe, Ruler, Weight, Tag, Send, Users, Camera, MessageSquare, Zap, Star, Eye } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { ObjectUploader } from "@/components/ObjectUploader";
+import { EmojiReactionPicker } from "@/components/EmojiReactionPicker";
 import type { UploadResult } from "@uppy/core";
 import { z } from "zod";
 
@@ -529,6 +530,28 @@ export default function Products() {
                               </AlertDialogFooter>
                             </AlertDialogContent>
                           </AlertDialog>
+                        </div>
+
+                        {/* 🎭 Product Emoji Reakcie */}
+                        <div className="pt-3 border-t border-gray-100 dark:border-gray-700">
+                          <EmojiReactionPicker
+                            targetType="product"
+                            targetId={product.id}
+                            size="sm"
+                            showCounts={true}
+                            className="justify-center"
+                            onReactionChange={(action, emoji) => {
+                              console.log(`🎭 Product reaction ${action}:`, { 
+                                productId: product.id, 
+                                productName: product.name,
+                                emoji 
+                              });
+                              toast({
+                                title: `${action === 'added' ? '➕' : '➖'} ${emoji}`,
+                                description: `Reakcia na produkt ${product.name}`,
+                              });
+                            }}
+                          />
                         </div>
                       </div>
                     </CardContent>

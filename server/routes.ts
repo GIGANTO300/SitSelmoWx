@@ -2519,6 +2519,106 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // 🎭 EMOJI REACTIONS API - Univerzálny systém reakcií pre live commerce
+  
+  // Toggle reaction (pridaj/odoberaj)
+  app.post('/api/reactions/toggle', isAuthenticated, tenantContext, async (req, res) => {
+    try {
+      const tenantId = getTenantId(req);
+      const userId = req.user?.claims?.sub;
+      
+      const reactionData = {
+        ...req.body,
+        tenantId,
+        userId: userId || null,
+        platform: req.body.platform || 'dashboard',
+        context: req.body.context || 'live_commerce'
+      };
+
+      const result = await storage.toggleReaction(reactionData);
+      
+      res.json({
+        success: true,
+        action: result.action,
+        reaction: result.reaction
+      });
+    } catch (error: any) {
+      console.error('❌ Chyba pri toggle reaction:', error);
+      res.status(500).json({ error: 'Failed to toggle reaction' });
+    }
+  });
+
+  // Získať reakcie pre konkrétny target (message/product/live_stream)
+  app.get('/api/reactions/:targetType/:targetId', isAuthenticated, tenantContext, async (req, res) => {
+    try {
+      const { targetType, targetId } = req.params;
+      const tenantId = getTenantId(req);
+
+      const reactions = await storage.getReactions(targetType, targetId, tenantId);
+      const reactionCounts = await storage.getReactionCounts(targetType, targetId, tenantId);
+
+      res.json({
+        reactions,
+        counts: reactionCounts
+      });
+    } catch (error: any) {
+      console.error('❌ Chyba pri získavaní reakcií:', error);
+      res.status(500).json({ error: 'Failed to get reactions' });
+    }
+  });
+
+  // QUICK RESPONSE TEMPLATES API
+  
+  // Získať všetky quick response templates
+  app.get('/api/quick-templates', isAuthenticated, tenantContext, async (req, res) => {
+    try {
+      const tenantId = getTenantId(req);
+      const { context, category } = req.query as { context?: string, category?: string };
+
+      const templates = await storage.getQuickResponseTemplates(tenantId, context, category);
+      res.json({ templates });
+    } catch (error: any) {
+      console.error('❌ Chyba pri získavaní quick templates:', error);
+      res.status(500).json({ error: 'Failed to get quick templates' });
+    }
+  });
+
+  // Vytvorenie nového quick response template
+  app.post('/api/quick-templates', isAuthenticated, tenantContext, async (req, res) => {
+    try {
+      const tenantId = getTenantId(req);
+      
+      const templateData = {
+        ...req.body,
+        tenantId
+      };
+
+      const template = await storage.createQuickResponseTemplate(templateData);
+      
+      res.json({
+        success: true,
+        template
+      });
+    } catch (error: any) {
+      console.error('❌ Chyba pri vytváraní quick template:', error);
+      res.status(500).json({ error: 'Failed to create quick template' });
+    }
+  });
+
+  // Enhanced API pre správy s reakciami
+  app.get('/api/messages-with-reactions', isAuthenticated, tenantContext, async (req, res) => {
+    try {
+      const tenantId = getTenantId(req);
+      const { customerId } = req.query as { customerId?: string };
+
+      const messages = await storage.getMessagesWithReactions(tenantId, customerId);
+      res.json({ messages });
+    } catch (error: any) {
+      console.error('❌ Chyba pri získavaní messages with reactions:', error);
+      res.status(500).json({ error: 'Failed to get messages with reactions' });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
