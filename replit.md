@@ -108,15 +108,21 @@ Preferred communication style: Simple, everyday language (Slovak).
 
 # Known Issues & Solutions
 
-## Duplicate Message Sending to Facebook Messenger ✅ RESOLVED
+## Duplicate Message Sending to Facebook Messenger ✅ RESOLVED (Sept 3, 2025)
 
-**Problem**: Messages sent from dashboard appeared twice in real Facebook Messenger and UI
-**Root Cause**: Two different API endpoints (`/api/customers/:id/message` and `/api/conversations/:customerId/messages`) both called Facebook API separately
+**Problem**: Messages sent from dashboard appeared twice in real Facebook Messenger and UI (returned after initial fix)
+**Root Causes**: 
+1. Two different API endpoints both called Facebook API separately
+2. Duplicate cache invalidation between handleSendMessage and mutation onSuccess
+3. Deprecated onKeyPress event handler causing issues
+4. No debouncing mechanism to prevent rapid duplicate sends
 **Solution**: 
 1. Consolidated both endpoints to use single `storage.sendMessageToCustomer()` method
-2. Fixed deduplicated display in UI with content-based deduplification (2-minute window)
-3. Added messageId generation for outgoing messages to prevent database duplicates
-**Files affected**: `server/routes.ts`, `server/database-storage.ts`
+2. Removed duplicate cache invalidation from handleSendMessage (keeping only in onSuccess)
+3. Changed deprecated `onKeyPress` to `onKeyDown` for Enter key handling
+4. Added mutation.isPending check to prevent sending while already in progress
+5. Implemented 3-second debounce using useRef to prevent identical messages
+**Files affected**: `client/src/pages/messages.tsx`, `server/routes.ts`, `server/database-storage.ts`
 
 ## Message Synchronization Issues ✅ RESOLVED
 

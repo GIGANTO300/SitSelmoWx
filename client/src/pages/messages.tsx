@@ -85,6 +85,8 @@ export default function MessagesPage() {
 
   // Auto-scroll to bottom when new messages arrive
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const lastSentMessageRef = useRef<string>('');
+  const lastSentTimeRef = useRef<number>(0);
   
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -340,6 +342,21 @@ export default function MessagesPage() {
 
   const handleSendMessage = async () => {
     if (!selectedCustomerId || (!newMessage.trim() && pendingAttachments.length === 0)) return;
+    
+    // Prevent double-sending while mutation is pending
+    if (sendMessageMutation.isPending) {
+      console.log('⚠️ Message already being sent, preventing duplicate');
+      return;
+    }
+    
+    // Prevent duplicate messages within 3 seconds
+    const now = Date.now();
+    if (newMessage.trim() === lastSentMessageRef.current && 
+        now - lastSentTimeRef.current < 3000) {
+      console.log('⚠️ Duplicate message detected within 3s, ignoring');
+      return;
+    }
+    
     if (!selectedPage) {
       toast({
         title: "Chyba",
@@ -361,21 +378,22 @@ export default function MessagesPage() {
       
       // Ak máme textovú správu, pošli ju
       if (newMessage.trim()) {
+        const messageContent = newMessage.trim();
+        lastSentMessageRef.current = messageContent;
+        lastSentTimeRef.current = Date.now();
+        
         sendMessageMutation.mutate({
           customerId: selectedCustomerId,
-          content: newMessage.trim(),
+          content: messageContent,
           platform: selectedPage.includes('instagram') ? 'instagram' : 'facebook',
           pageId: selectedPage,
           messageType,
         });
       }
       
-      // Vyčisti pending attachments a správu
+      // Vyčisti pending attachments
       setPendingAttachments([]);
-      setNewMessage('');
-      
-      // Refresh správy
-      queryClient.invalidateQueries({ queryKey: ["/api/conversations", selectedCustomerId, "messages"] });
+      // Note: setNewMessage('') is handled in onSuccess to avoid clearing if send fails
       
     } catch (error) {
       console.error('Error sending message with attachments:', error);
@@ -958,7 +976,7 @@ export default function MessagesPage() {
                           onChange={(e) => setNewMessage(e.target.value)}
                           placeholder="Napíšte správu..."
                           className="pr-12 bg-gray-100 dark:bg-gray-700 border-0 focus:ring-2 focus:ring-blue-500 rounded-full"
-                          onKeyPress={(e) => {
+                          onKeyDown={(e) => {
                             if (e.key === 'Enter' && !e.shiftKey) {
                               e.preventDefault();
                               handleSendMessage();
