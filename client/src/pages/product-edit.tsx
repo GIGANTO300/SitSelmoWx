@@ -77,6 +77,39 @@ export default function ProductEdit() {
   const [newSizes, setNewSizes] = useState('');
   const [customAttrName, setCustomAttrName] = useState('');
   const [customAttrValues, setCustomAttrValues] = useState('');
+  const [showPredefinedDialog, setShowPredefinedDialog] = useState(false);
+  
+  // 🎨 PREDNASTAVENÉ ATRIBÚTY PRE DÁMSKU MÓDU
+  const predefinedAttributes = {
+    colors: {
+      name: 'Farba',
+      values: [
+        'Červená', 'Biela', 'Modrá', 'Čierna', 'Sivá', 'Hnědá', 
+        'Zelená', 'Žltá', 'Ružová', 'Fialová', 'Oranžová', 'Borčová',
+        'Námornícka modrá', 'Kremová', 'Bežová', 'Zlatá', 'Strieborá',
+        'Tyrkysová', 'Khaki', 'Olivová', 'Burgundská', 'Koralová'
+      ]
+    },
+    clothingSizes: {
+      name: 'Veľkosť oblečenia',
+      values: [
+        ...['XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL'],
+        ...Array.from({ length: 24 }, (_, i) => (24 + i * 2).toString()) // 24, 26, 28, ..., 70
+      ]
+    },
+    shoeSizes: {
+      name: 'Veľkosť obuvi',
+      values: Array.from({ length: 11 }, (_, i) => (34 + i).toString()) // 34, 35, 36, ..., 44
+    },
+    materials: {
+      name: 'Materiál',
+      values: ['Bavlna', 'Polyester', 'Hodváb', 'Vlna', 'Lán', 'Denim', 'Koža', 'Umelá koža', 'Viskoza', 'Spandex']
+    },
+    styles: {
+      name: 'Štýl',
+      values: ['Casual', 'Elegantný', 'Športový', 'Večerný', 'Business', 'Boho', 'Vintage', 'Moderný']
+    }
+  };
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -264,13 +297,13 @@ export default function ProductEdit() {
     }
 
     // Generate all combinations of attribute values
-    const combinations = attrs.reduce((acc, attr) => {
+    const combinations = attrs.reduce((acc: any[], attr) => {
       const newCombinations: any[] = [];
       attr.values.forEach((value: any) => {
         if (acc.length === 0) {
           newCombinations.push([{ attrId: attr.id, attrName: attr.name, value: value.value, label: value.label }]);
         } else {
-          acc.forEach(combination => {
+          acc.forEach((combination: any) => {
             newCombinations.push([...combination, { attrId: attr.id, attrName: attr.name, value: value.value, label: value.label }]);
           });
         }
@@ -288,7 +321,8 @@ export default function ProductEdit() {
         price: basePrice,
         stock: 0,
         reference: `${form.getValues('reference') || 'PROD'}-${reference}`,
-        active: true
+        active: true,
+        image: null as string | null
       };
     });
 
@@ -301,6 +335,29 @@ export default function ProductEdit() {
         ? { ...variant, [field]: value }
         : variant
     ));
+  };
+  
+  const addPredefinedAttribute = (attrKey: string, selectedValues: string[]) => {
+    const predefined = predefinedAttributes[attrKey as keyof typeof predefinedAttributes];
+    if (!predefined || selectedValues.length === 0) return;
+    
+    const newAttr = {
+      id: Date.now().toString(),
+      type: attrKey,
+      name: predefined.name,
+      values: selectedValues.map(value => ({ value, label: value }))
+    };
+    
+    // Remove existing attribute of same type
+    const updatedAttributes = [...attributes.filter(attr => attr.type !== attrKey), newAttr];
+    setAttributes(updatedAttributes);
+    generateVariants(updatedAttributes);
+  };
+  
+  const uploadVariantImage = async (variantId: string, file: File) => {
+    // TODO: Implement image upload for variant
+    console.log('Upload image for variant:', variantId, file);
+    // This will be implemented with object storage
   };
 
   const onSubmit = (data: ProductFormData) => {
@@ -614,6 +671,40 @@ export default function ProductEdit() {
                       </div>
                     )}
 
+                    {/* RÝČHLE PREDNASTAVENÉ KOMBINÁCIE */}
+                    <div className="flex gap-2 mb-3 flex-wrap">
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => {
+                          addColorAttribute(['Červená', 'Biela', 'Modrá', 'Čierna']);
+                          setTimeout(() => {
+                            addSizeAttribute(['S', 'M', 'L', 'XL']);
+                          }, 100);
+                        }}
+                      >
+                        ⚡ Základné farby + veľkosti
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => {
+                          addColorAttribute(['Červená', 'Modrá', 'Čierna', 'Sivá', 'Hnědá', 'Zelená']);
+                        }}
+                      >
+                        🎨 Rozšírené farby
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => {
+                          addSizeAttribute(['34', '35', '36', '37', '38', '39', '40', '41', '42']);
+                        }}
+                      >
+                        👠 Veľkosti obuvi
+                      </Button>
+                    </div>
+                    
                     <div className="flex gap-2">
                       <Dialog open={showColorDialog} onOpenChange={setShowColorDialog}>
                         <DialogTrigger asChild>
@@ -690,6 +781,58 @@ export default function ProductEdit() {
                               }}
                             >
                               Pridať veľkosti
+                            </Button>
+                          </DialogFooter>
+                        </DialogContent>
+                      </Dialog>
+
+                      <Dialog open={showPredefinedDialog} onOpenChange={setShowPredefinedDialog}>
+                        <DialogTrigger asChild>
+                          <Button variant="outline" size="sm" className="flex-1">
+                            📋 Prednastavené
+                          </Button>
+                        </DialogTrigger>
+                        <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
+                          <DialogHeader>
+                            <DialogTitle>📋 Vybrať z prednastavenič atribútov</DialogTitle>
+                          </DialogHeader>
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            {Object.entries(predefinedAttributes).map(([key, attr]) => (
+                              <div key={key} className="border rounded-lg p-4">
+                                <h4 className="font-medium mb-3">{attr.name}</h4>
+                                <div className="grid grid-cols-3 gap-2 max-h-40 overflow-y-auto">
+                                  {attr.values.map((value) => (
+                                    <Button
+                                      key={value}
+                                      variant="outline"
+                                      size="sm"
+                                      className="text-xs h-8"
+                                      onClick={() => {
+                                        addPredefinedAttribute(key, [value]);
+                                        setShowPredefinedDialog(false);
+                                      }}
+                                    >
+                                      {value}
+                                    </Button>
+                                  ))}
+                                </div>
+                                <Button
+                                  variant="default"
+                                  size="sm"
+                                  className="w-full mt-3"
+                                  onClick={() => {
+                                    addPredefinedAttribute(key, attr.values);
+                                    setShowPredefinedDialog(false);
+                                  }}
+                                >
+                                  ✓ Vybrať všetky {attr.name.toLowerCase()}
+                                </Button>
+                              </div>
+                            ))}
+                          </div>
+                          <DialogFooter>
+                            <Button variant="outline" onClick={() => setShowPredefinedDialog(false)}>
+                              Zavrieť
                             </Button>
                           </DialogFooter>
                         </DialogContent>
@@ -773,33 +916,89 @@ export default function ProductEdit() {
                                 {variant.active ? 'Aktívny' : 'Neaktívny'}
                               </Badge>
                             </div>
-                            <div className="grid grid-cols-3 gap-2 text-sm">
-                              <div>
-                                <Label className="text-xs text-gray-500">Cena</Label>
-                                <Input
-                                  type="number"
-                                  step="0.01"
-                                  value={variant.price}
-                                  onChange={(e) => updateVariant(variant.id, 'price', parseFloat(e.target.value) || 0)}
-                                  className="h-8 text-sm"
-                                />
+                            <div className="space-y-3">
+                              <div className="grid grid-cols-3 gap-2 text-sm">
+                                <div>
+                                  <Label className="text-xs text-gray-500">Cena</Label>
+                                  <Input
+                                    type="number"
+                                    step="0.01"
+                                    value={variant.price}
+                                    onChange={(e) => updateVariant(variant.id, 'price', parseFloat(e.target.value) || 0)}
+                                    className="h-8 text-sm"
+                                  />
+                                </div>
+                                <div>
+                                  <Label className="text-xs text-gray-500">Sklad</Label>
+                                  <Input
+                                    type="number"
+                                    value={variant.stock}
+                                    onChange={(e) => updateVariant(variant.id, 'stock', parseInt(e.target.value) || 0)}
+                                    className="h-8 text-sm"
+                                  />
+                                </div>
+                                <div>
+                                  <Label className="text-xs text-gray-500">Referencia</Label>
+                                  <Input
+                                    value={variant.reference}
+                                    onChange={(e) => updateVariant(variant.id, 'reference', e.target.value)}
+                                    className="h-8 text-sm"
+                                  />
+                                </div>
                               </div>
-                              <div>
-                                <Label className="text-xs text-gray-500">Sklad</Label>
-                                <Input
-                                  type="number"
-                                  value={variant.stock}
-                                  onChange={(e) => updateVariant(variant.id, 'stock', parseInt(e.target.value) || 0)}
-                                  className="h-8 text-sm"
-                                />
-                              </div>
-                              <div>
-                                <Label className="text-xs text-gray-500">Referencia</Label>
-                                <Input
-                                  value={variant.reference}
-                                  onChange={(e) => updateVariant(variant.id, 'reference', e.target.value)}
-                                  className="h-8 text-sm"
-                                />
+                              
+                              {/* FOTKA PRE VARIANT */}
+                              <div className="flex items-center gap-3 p-2 bg-gray-50 rounded border">
+                                <div className="flex-shrink-0">
+                                  {variant.image ? (
+                                    <img 
+                                      src={variant.image} 
+                                      alt={`Variant ${variant.combination.map((attr: any) => attr.label).join(' + ')}`}
+                                      className="w-12 h-12 object-cover rounded border"
+                                    />
+                                  ) : (
+                                    <div className="w-12 h-12 border-2 border-dashed border-gray-300 rounded flex items-center justify-center">
+                                      <Camera className="w-5 h-5 text-gray-400" />
+                                    </div>
+                                  )}
+                                </div>
+                                <div className="flex-1">
+                                  <div className="text-xs text-gray-500 mb-1">Fotka pre tento variant</div>
+                                  <div className="flex gap-2">
+                                    <Button
+                                      variant="outline"
+                                      size="sm"
+                                      className="h-7 text-xs"
+                                      onClick={() => {
+                                        const input = document.createElement('input');
+                                        input.type = 'file';
+                                        input.accept = 'image/*';
+                                        input.onchange = (e) => {
+                                          const file = (e.target as HTMLInputElement).files?.[0];
+                                          if (file) {
+                                            // Create preview URL
+                                            const url = URL.createObjectURL(file);
+                                            updateVariant(variant.id, 'image', url);
+                                            // TODO: Upload to server
+                                          }
+                                        };
+                                        input.click();
+                                      }}
+                                    >
+                                      📷 Nahrať fotku
+                                    </Button>
+                                    {variant.image && (
+                                      <Button
+                                        variant="outline"
+                                        size="sm"
+                                        className="h-7 text-xs text-red-500 hover:text-red-700"
+                                        onClick={() => updateVariant(variant.id, 'image', null)}
+                                      >
+                                        ❌ Odstrániť
+                                      </Button>
+                                    )}
+                                  </div>
+                                </div>
                               </div>
                             </div>
                           </div>
