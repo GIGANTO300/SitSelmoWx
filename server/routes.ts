@@ -345,8 +345,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           description: "Luxusná hnedá kabelka z pravej kože. Priestranná, praktická a elegantná. Ideálny doplnok k vášmu outfitu.",
           shortDescription: "Kožená kabelka - štýl a funkčnosť",
           reference: "LIVE009",
-          price: "98.99",
-          livePrice: "89.99",
+          price: 98.99,
+          livePrice: 89.99,
           liveCode: "BAG98",
           livePromo: "👜 KABELKOVÁ MÁNIA - SUPER CENA!",
           stockQuantity: 9,
@@ -359,8 +359,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           description: "Luxusný set zlatých šperkov - náhrdelník a náušnice. Vyrobené z kvalitného materiálu s pozlátením. Dodajú vášmu outfitu eleganciu.",
           shortDescription: "Zlaté šperky - lesk a krása",
           reference: "LIVE010",
-          price: "87.99",
-          livePrice: "79.99",
+          price: 87.99,
+          livePrice: 79.99,
           liveCode: "GOLD87",
           livePromo: "✨ ZLATÁ HORÚČKA - LIMITOVANÁ EDÍCIA!",
           stockQuantity: 11,
@@ -547,7 +547,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       for (const customer of customers) {
         try {
           // Send main product message
-          await storage.sendMessageToCustomer(customer.id, productMessage);
+          await storage.sendMessageToCustomer(customer.id, productMessage, tenantId);
           
           // Send product images if available
           if (product.images && product.images.length > 0) {
@@ -557,7 +557,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             if (mainImageUrl) {
               // Convert relative path to full URL for messenger
               const imageUrl = `https://${req.get('host')}${mainImageUrl}`;
-              await storage.sendMessageToCustomer(customer.id, `📸 ${product.name}\n${imageUrl}`);
+              await storage.sendMessageToCustomer(customer.id, `📸 ${product.name}\n${imageUrl}`, tenantId);
             }
           }
           

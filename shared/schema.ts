@@ -919,3 +919,61 @@ export type InsertFeedReactions = z.infer<typeof insertFeedReactionsSchema>;
 
 export type FeedPosts = typeof feedPosts.$inferSelect;
 export type InsertFeedPosts = z.infer<typeof insertFeedPostsSchema>;
+
+// 🎨 PRODUCT VARIANTS SYSTEM - BRUTÁLNA ÚROVEŇ!
+export const productAttributes = pgTable("product_attributes", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: varchar("name", { length: 255 }).notNull(), // "Farba", "Veľkosť", "Materiál"
+  type: varchar("type", { length: 50 }).notNull().default("text"), // "color", "size", "text", "number"
+  sortOrder: integer("sort_order").default(0),
+  tenantId: varchar("tenant_id").notNull().references(() => tenants.id),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const productAttributeValues = pgTable("product_attribute_values", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  attributeId: varchar("attribute_id").notNull().references(() => productAttributes.id),
+  value: varchar("value", { length: 255 }).notNull(), // "Červená", "XL", "Bavlna"
+  colorCode: varchar("color_code", { length: 7 }), // "#FF0000" pre farby
+  sortOrder: integer("sort_order").default(0),
+  tenantId: varchar("tenant_id").notNull().references(() => tenants.id),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const productVariants = pgTable("product_variants", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  productId: varchar("product_id").notNull().references(() => products.id),
+  name: varchar("name", { length: 255 }), // "Červená - XL"
+  reference: varchar("reference", { length: 255 }), // "PROD-001-RED-XL"
+  price: decimal("price", { precision: 10, scale: 2 }),
+  livePrice: decimal("live_price", { precision: 10, scale: 2 }),
+  stockQuantity: integer("stock_quantity").default(0),
+  weight: decimal("weight", { precision: 10, scale: 6 }),
+  active: boolean("active").default(true),
+  isDefault: boolean("is_default").default(false), // Hlavný variant
+  tenantId: varchar("tenant_id").notNull().references(() => tenants.id),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const productVariantAttributes = pgTable("product_variant_attributes", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  variantId: varchar("variant_id").notNull().references(() => productVariants.id),
+  attributeId: varchar("attribute_id").notNull().references(() => productAttributes.id),
+  valueId: varchar("value_id").notNull().references(() => productAttributeValues.id),
+  tenantId: varchar("tenant_id").notNull().references(() => tenants.id),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Variant Type Definitions
+export type ProductAttribute = typeof productAttributes.$inferSelect;
+export type InsertProductAttribute = typeof productAttributes.$inferInsert;
+
+export type ProductAttributeValue = typeof productAttributeValues.$inferSelect;
+export type InsertProductAttributeValue = typeof productAttributeValues.$inferInsert;
+
+export type ProductVariant = typeof productVariants.$inferSelect;
+export type InsertProductVariant = typeof productVariants.$inferInsert;
+
+export type ProductVariantAttribute = typeof productVariantAttributes.$inferSelect;
+export type InsertProductVariantAttribute = typeof productVariantAttributes.$inferInsert;

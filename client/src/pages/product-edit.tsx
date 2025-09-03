@@ -295,34 +295,7 @@ export default function ProductEdit() {
 
           {/* Basic Info Tab */}
           <TabsContent value="basic" className="space-y-6">
-            {/* 🤖 AI Ecommerce Assistant - BRUTÁLNA ÚROVEŇ! */}
-            <AIEcommerceAssistant
-              productData={{
-                name: form.watch("name") || "",
-                description: form.watch("description") || "",
-                price: form.watch("price") ? parseFloat(form.watch("price")) : undefined
-              }}
-              onSuggestionApply={(suggestion) => {
-                // Apply AI suggestions to form
-                if (suggestion.optimizedTitle) {
-                  form.setValue("name", suggestion.optimizedTitle);
-                }
-                if (suggestion.optimizedDescription) {
-                  form.setValue("description", suggestion.optimizedDescription);
-                }
-                if (suggestion.optimizedContent) {
-                  form.setValue("description", suggestion.optimizedContent);
-                }
-                if (suggestion.suggestedPrice) {
-                  form.setValue("price", suggestion.suggestedPrice.toString());
-                }
-                if (suggestion.category) {
-                  // Could update category if we had category field
-                  console.log("AI suggested category:", suggestion.category);
-                }
-              }}
-              className="mb-6"
-            />
+            {/* 📦 ZÁKLADNÉ INFORMÁCIE */}
             <Card>
               <CardHeader>
                 <CardTitle>📦 Základné informácie</CardTitle>
@@ -354,66 +327,211 @@ export default function ProductEdit() {
                   <Textarea
                     id="shortDescription"
                     {...form.register("shortDescription")}
-                    placeholder="Stručný a výstižný popis produktu..."
-                    rows={3}
+                    placeholder="Stručný a výstižný popis produktu pre náhľady..."
+                    rows={2}
                   />
-                </div>
-
-                <div>
-                  <Label htmlFor="description">📄 Základný popis</Label>
-                  <Textarea
-                    id="description"
-                    {...form.register("description")}
-                    placeholder="Krátky popis pre základné informácie..."
-                    rows={3}
-                  />
+                  <p className="text-sm text-gray-600 mt-1">
+                    💡 Zobrazuje sa v zozname produktov a vo vyhľadávaní
+                  </p>
                 </div>
               </CardContent>
             </Card>
 
-            {/* 🎨 AI DESCRIPTION ENHANCER - BRUTÁLNA ÚROVEŇ! */}
+            {/* 📝 DLHÝ POPIS S AI NÁSTROJMI */}
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <Sparkles className="w-5 h-5" />
-                  🤖 AI Vylepšovač popisu - BRUTÁLNA ÚROVEŇ!
+                  📝 Dlhý popis produktu - BRUTÁLNA ÚROVEŇ!
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-6">
-                <ProductDescriptionEnhancer
-                  originalText={richContent || form.getValues('description') || ''}
-                  productName={form.getValues('name') || ''}
-                  productPrice={form.getValues('price') || ''}
-                  onEnhanced={(enhancedText) => {
-                    setRichContent(enhancedText);
-                    form.setValue('description', enhancedText);
-                    toast({
-                      title: "🤖 AI popis aplikovaný!",
-                      description: "Vylepšený popis bol vložený do editora",
-                    });
-                  }}
-                />
+                {/* 🤖 AI INTELIGENTNÝ ASISTENT */}
+                <div className="border rounded-lg p-4 bg-gradient-to-r from-blue-50 to-purple-50">
+                  <h4 className="font-semibold mb-3 flex items-center gap-2">
+                    <Sparkles className="w-4 h-4" />
+                    🤖 AI Asistent pre produkty
+                  </h4>
+                  <AIEcommerceAssistant
+                    productData={{
+                      name: form.watch("name") || "",
+                      description: form.watch("description") || "",
+                      price: form.watch("price") ? parseFloat(form.watch("price")) : undefined
+                    }}
+                    onSuggestionApply={(suggestion) => {
+                      if (suggestion.optimizedTitle) {
+                        form.setValue("name", suggestion.optimizedTitle);
+                      }
+                      if (suggestion.optimizedDescription) {
+                        form.setValue("description", suggestion.optimizedDescription);
+                        setRichContent(suggestion.optimizedDescription);
+                      }
+                      if (suggestion.optimizedContent) {
+                        form.setValue("description", suggestion.optimizedContent);
+                        setRichContent(suggestion.optimizedContent);
+                      }
+                      if (suggestion.suggestedPrice) {
+                        form.setValue("price", suggestion.suggestedPrice.toString());
+                      }
+                    }}
+                    className="bg-transparent border-0 shadow-none p-0"
+                  />
+                </div>
+
+                {/* TEXTOVÉ POLIA A NÁSTROJE */}
+                <div className="space-y-4">
+                  <div>
+                    <Label htmlFor="description" className="flex items-center gap-2">
+                      📄 Základný text
+                      {form.watch("description") && (
+                        <span className="text-sm text-green-600">
+                          ✅ {form.watch("description")?.length || 0} znakov
+                        </span>
+                      )}
+                    </Label>
+                    <Textarea
+                      id="description"
+                      {...form.register("description")}
+                      placeholder="Začnite písať popis produktu, potom použite nástroje nižšie..."
+                      rows={4}
+                      className="mb-2"
+                    />
+                    
+                    {/* NÁSTROJE NA TEXT */}
+                    <div className="flex flex-wrap gap-2">
+                      {form.watch("description") && (
+                        <ProductDescriptionEnhancer
+                          originalText={form.getValues('description') || ''}
+                          productName={form.getValues('name') || ''}
+                          productPrice={form.getValues('price') || ''}
+                          onEnhanced={(enhancedText) => {
+                            setRichContent(enhancedText);
+                            form.setValue('description', enhancedText);
+                            toast({
+                              title: "🤖 AI popis vylepšený!",
+                              description: "Text bol inteligentne vylepšený",
+                            });
+                          }}
+                          className="text-sm"
+                        />
+                      )}
+                    </div>
+                  </div>
+
+                  {/* POKROČILÝ EDITOR */}
+                  <div>
+                    <Label className="flex items-center gap-2 mb-2">
+                      ✨ Pokročilé formátovanie
+                      {richContent && (
+                        <span className="text-sm text-blue-600">
+                          📝 Rich obsah aktívny
+                        </span>
+                      )}
+                    </Label>
+                    <RichTextEditor
+                      value={richContent}
+                      onChange={setRichContent}
+                      placeholder="Vytvorte formátovaný obsah s odkazmi, zoznamami a štýlmi..."
+                      className="min-h-[300px]"
+                    />
+                    <p className="text-sm text-gray-600 mt-2">
+                      💡 Rich obsah sa automaticky aplikuje do základného popisu
+                    </p>
+                  </div>
+                </div>
               </CardContent>
             </Card>
 
-            {/* ✨ RICH TEXT EDITOR - BRUTÁLNA ÚROVEŇ! */}
+            {/* 🎨 VARIANTY PRODUKTU - BRUTÁLNA ÚROVEŇ! */}
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <Sparkles className="w-5 h-5" />
-                  ✨ Rich Text Editor - POKROČILÉ FORMÁTOVANIE
+                  <Package className="w-5 h-5" />
+                  🎨 Varianty produktu - Farby, Veľkosti, Vlastné atribúty
                 </CardTitle>
               </CardHeader>
-              <CardContent>
-                <RichTextEditor
-                  value={richContent}
-                  onChange={setRichContent}
-                  placeholder="Vytvorte pokročilý obsah s formátovaním, odkazmi, zoznamami a ďalšími funkciami..."
-                  className="min-h-[400px]"
-                />
-                <p className="text-sm text-gray-600 mt-2">
-                  💡 Tento obsah sa automaticky aplikuje pri uložení produktu
-                </p>
+              <CardContent className="space-y-6">
+                <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                  <h4 className="font-semibold mb-2 flex items-center gap-2">
+                    ✨ Výhody systému variantov
+                  </h4>
+                  <ul className="text-sm text-gray-700 space-y-1">
+                    <li>• 🎨 Vlastné atribúty: farby, veľkosti, materiály</li>
+                    <li>• 💰 Rozdielne ceny pre každý variant</li>
+                    <li>• 📦 Individuálne skladové množstvo</li>
+                    <li>• 🔗 Automatické generovanie kombinácií</li>
+                  </ul>
+                </div>
+
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  {/* SPRÁVA ATRIBÚTOV */}
+                  <div className="space-y-4">
+                    <h4 className="font-semibold flex items-center gap-2">
+                      🏷️ Dostupné atribúty
+                    </h4>
+                    
+                    <div className="border border-dashed border-gray-300 rounded-lg p-4 text-center text-gray-500">
+                      <Package className="w-8 h-8 mx-auto mb-2 text-gray-400" />
+                      <p className="text-sm">Zatiaľ žiadne atribúty</p>
+                      <p className="text-xs text-gray-400">Pridajte farby, veľkosti alebo vlastné atribúty</p>
+                    </div>
+
+                    <div className="flex gap-2">
+                      <Button variant="outline" size="sm" className="flex-1">
+                        🎨 Pridať farbu
+                      </Button>
+                      <Button variant="outline" size="sm" className="flex-1">
+                        📏 Pridať veľkosť
+                      </Button>
+                      <Button variant="outline" size="sm" className="flex-1">
+                        ⚙️ Vlastný atribút
+                      </Button>
+                    </div>
+                  </div>
+
+                  {/* GENEROVANÉ VARIANTY */}
+                  <div className="space-y-4">
+                    <h4 className="font-semibold flex items-center gap-2">
+                      🔄 Generované varianty
+                    </h4>
+                    
+                    <div className="border border-dashed border-gray-300 rounded-lg p-4 text-center text-gray-500">
+                      <Sparkles className="w-8 h-8 mx-auto mb-2 text-gray-400" />
+                      <p className="text-sm">Žiadne varianty</p>
+                      <p className="text-xs text-gray-400">Vytvorené automaticky na základe atribútov</p>
+                    </div>
+
+                    <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3">
+                      <p className="text-sm text-yellow-800">
+                        💡 <strong>Tip:</strong> Varianty sa generujú automaticky po pridaní atribútov. 
+                        Pre každý variant môžete nastaviť vlastnú cenu a skladové množstvo.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* UKÁŽKOVÝ VARIANT */}
+                <div className="border border-gray-200 rounded-lg p-4 bg-gray-50">
+                  <h5 className="font-medium mb-3 text-gray-600">🎯 Príklad variantu:</h5>
+                  <div className="grid grid-cols-1 md:grid-cols-4 gap-4 text-sm">
+                    <div>
+                      <strong>Kombinácia:</strong>
+                      <div className="text-blue-600">Červená - XL</div>
+                    </div>
+                    <div>
+                      <strong>Cena:</strong>
+                      <div className="text-green-600">€29.99</div>
+                    </div>
+                    <div>
+                      <strong>Skladom:</strong>
+                      <div className="text-orange-600">15 ks</div>
+                    </div>
+                    <div>
+                      <strong>Referencia:</strong>
+                      <div className="text-gray-600">PROD-001-RED-XL</div>
+                    </div>
+                  </div>
+                </div>
               </CardContent>
             </Card>
           </TabsContent>
