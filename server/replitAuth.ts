@@ -145,6 +145,39 @@ export async function setupAuth(app: Express) {
       });
     });
   });
+
+  // Development login for testing
+  if (process.env.NODE_ENV === 'development') {
+    app.get("/api/dev-login/:email", async (req, res) => {
+      const email = req.params.email;
+      const user = await storage.getUserByEmail(email);
+      
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      // Create session manually
+      const sessionUser = {
+        claims: {
+          sub: user.id,
+          email: user.email,
+          first_name: user.firstName,
+          last_name: user.lastName,
+          profile_image_url: user.profileImageUrl
+        },
+        access_token: 'dev-token',
+        refresh_token: 'dev-refresh',
+        expires_at: Math.floor(Date.now() / 1000) + 86400 // 1 day
+      };
+
+      req.login(sessionUser, (err) => {
+        if (err) {
+          return res.status(500).json({ message: "Login failed", error: err });
+        }
+        res.redirect('/');
+      });
+    });
+  }
 }
 
 export const isAuthenticated: RequestHandler = async (req, res, next) => {
