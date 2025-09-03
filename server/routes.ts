@@ -177,13 +177,73 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.put("/api/products/:id", isAuthenticated, tenantContext, async (req, res) => {
     try {
       const tenantId = getTenantId(req);
-      const updateData = req.body;
+      let updateData = req.body;
       
       console.log('🔧 Product update data:', JSON.stringify(updateData, null, 2));
       console.log('🆔 Product ID:', req.params.id);
       console.log('🏢 Tenant ID:', tenantId);
       
-      const product = await storage.updateProduct(req.params.id, updateData, tenantId);
+      // 🔥 OPRAVA: Validuj a očisti data pred uložením
+      const cleanedData: any = {};
+      
+      // Povinné polia s default hodnotami
+      if (updateData.name !== undefined) cleanedData.name = updateData.name;
+      if (updateData.price !== undefined) {
+        const price = parseFloat(updateData.price);
+        if (!isNaN(price) && price >= 0) {
+          cleanedData.price = price.toString();
+        }
+      }
+      if (updateData.active !== undefined) cleanedData.active = Boolean(updateData.active);
+      if (updateData.available !== undefined) cleanedData.available = Boolean(updateData.available);
+      if (updateData.showPrice !== undefined) cleanedData.showPrice = Boolean(updateData.showPrice);
+      if (updateData.onlineOnly !== undefined) cleanedData.onlineOnly = Boolean(updateData.onlineOnly);
+      if (updateData.stockQuantity !== undefined) {
+        const qty = parseInt(updateData.stockQuantity);
+        if (!isNaN(qty) && qty >= 0) {
+          cleanedData.stockQuantity = qty;
+        }
+      }
+      if (updateData.minimalQuantity !== undefined) {
+        const minQty = parseInt(updateData.minimalQuantity);
+        if (!isNaN(minQty) && minQty >= 1) {
+          cleanedData.minimalQuantity = minQty;
+        }
+      }
+      
+      // Voliteľné polia
+      if (updateData.description !== undefined) cleanedData.description = updateData.description;
+      if (updateData.shortDescription !== undefined) cleanedData.shortDescription = updateData.shortDescription;
+      if (updateData.reference !== undefined) cleanedData.reference = updateData.reference;
+      if (updateData.wholesalePrice !== undefined) {
+        const price = parseFloat(updateData.wholesalePrice);
+        cleanedData.wholesalePrice = !isNaN(price) ? price.toString() : null;
+      }
+      if (updateData.unitPrice !== undefined) {
+        const price = parseFloat(updateData.unitPrice);
+        cleanedData.unitPrice = !isNaN(price) ? price.toString() : null;
+      }
+      if (updateData.weight !== undefined) {
+        const weight = parseFloat(updateData.weight);
+        cleanedData.weight = !isNaN(weight) ? weight.toString() : null;
+      }
+      if (updateData.width !== undefined) {
+        const width = parseFloat(updateData.width);
+        cleanedData.width = !isNaN(width) ? width.toString() : null;
+      }
+      if (updateData.height !== undefined) {
+        const height = parseFloat(updateData.height);
+        cleanedData.height = !isNaN(height) ? height.toString() : null;
+      }
+      if (updateData.depth !== undefined) {
+        const depth = parseFloat(updateData.depth);
+        cleanedData.depth = !isNaN(depth) ? depth.toString() : null;
+      }
+      if (updateData.images !== undefined) cleanedData.images = Array.isArray(updateData.images) ? updateData.images : [];
+      
+      console.log('✨ Cleaned update data:', JSON.stringify(cleanedData, null, 2));
+      
+      const product = await storage.updateProduct(req.params.id, cleanedData, tenantId);
       if (!product) {
         return res.status(404).json({ message: "Product not found" });
       }

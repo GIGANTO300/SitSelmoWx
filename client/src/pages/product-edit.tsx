@@ -182,20 +182,39 @@ export default function ProductEdit() {
   // Product mutation (create or update)
   const productMutation = useMutation({
     mutationFn: async (data: Partial<ProductFormData>) => {
-      const productData = {
+      // OPRAVA KURVA PROBLÉMU S UNDEFINED HODNOTAMI!
+      const productData: any = {
         ...data,
-        price: data.price ? parseFloat(data.price) : undefined,
-        wholesalePrice: data.wholesalePrice ? parseFloat(data.wholesalePrice) : undefined,
-        unitPrice: data.unitPrice ? parseFloat(data.unitPrice) : undefined,
-        livePrice: data.livePrice ? parseFloat(data.livePrice) : undefined,
-        weight: data.weight ? parseFloat(data.weight) : undefined,
-        width: data.width ? parseFloat(data.width) : undefined,
-        height: data.height ? parseFloat(data.height) : undefined,
-        depth: data.depth ? parseFloat(data.depth) : undefined,
-        stockQuantity: data.stockQuantity ? parseInt(data.stockQuantity) : undefined,
-        minimalQuantity: data.minimalQuantity ? parseInt(data.minimalQuantity) : undefined,
-        images: uploadedImages.length > 0 ? uploadedImages : undefined,
+        // Povinné polia - nesmú byť undefined
+        name: data.name || '',
+        price: data.price ? parseFloat(data.price) : 0,
+        active: data.active !== undefined ? data.active : true,
+        available: data.available !== undefined ? data.available : true,
+        showPrice: data.showPrice !== undefined ? data.showPrice : true,
+        onlineOnly: data.onlineOnly !== undefined ? data.onlineOnly : false,
+        stockQuantity: data.stockQuantity ? parseInt(data.stockQuantity) : 0,
+        minimalQuantity: data.minimalQuantity ? parseInt(data.minimalQuantity) : 1,
+        
+        // Voliteľné polia - môžu byť null
+        description: data.description || null,
+        shortDescription: data.shortDescription || null,
+        reference: data.reference || null,
+        wholesalePrice: data.wholesalePrice ? parseFloat(data.wholesalePrice) : null,
+        unitPrice: data.unitPrice ? parseFloat(data.unitPrice) : null,
+        livePrice: data.livePrice ? parseFloat(data.livePrice) : null,
+        weight: data.weight ? parseFloat(data.weight) : null,
+        width: data.width ? parseFloat(data.width) : null,
+        height: data.height ? parseFloat(data.height) : null,
+        depth: data.depth ? parseFloat(data.depth) : null,
+        images: uploadedImages.length > 0 ? uploadedImages : [],
       };
+      
+      // Odstráň undefined hodnoty
+      Object.keys(productData).forEach(key => {
+        if (productData[key] === undefined) {
+          delete productData[key];
+        }
+      });
       
       console.log('🔧 Sending data:', JSON.stringify(productData, null, 2));
       
