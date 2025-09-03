@@ -148,21 +148,7 @@ export const isAuthenticated: RequestHandler = async (req, res, next) => {
   console.log('👤 req.user before:', req.user);
   console.log('🔑 req.isAuthenticated():', req.isAuthenticated?.());
   
-  // Development bypass - no authentication needed in dev mode
-  if (process.env.NODE_ENV === 'development') {
-    console.log('🔧 Using development mode auth bypass');
-    // Create mock user for development
-    req.user = {
-      claims: {
-        sub: 'test-super-admin',
-        email: 'test@nexus.com',
-        first_name: 'Test',
-        last_name: 'User'
-      }
-    };
-    console.log('👤 Mock user created:', req.user);
-    return next();
-  }
+  // Removed development bypass - real auth required
   
   const user = req.user as any;
   console.log('👤 User object:', user);
