@@ -22,18 +22,6 @@ import { aiEcommerceService } from "./ai-service";
 import { registerAIRoutes } from "./ai-routes";
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  console.log('🚀🚀🚀 REGISTER ROUTES FUNCTION STARTED! 🚀🚀🚀');
-  
-  // ⚠️ DEBUGGING NAJSKÔR: Log EVERY request PRED setupAuth
-  app.use((req, res, next) => {
-    console.log(`🌐 ${new Date().toISOString()} - ${req.method} ${req.path}`);
-    if (req.method === 'PUT' && req.path.includes('/api/products/')) {
-      console.log('🚨 PUT PRODUCT REQUEST DETECTED!');
-      console.log('🆔 URL:', req.url);  
-      console.log('📋 Request body keys:', Object.keys(req.body || {}));
-    }
-    next();
-  });
 
   // Auth middleware setup
   await setupAuth(app);
