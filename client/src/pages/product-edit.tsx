@@ -220,8 +220,19 @@ export default function ProductEdit() {
       
       const method = isNewProduct ? "POST" : "PUT";
       const endpoint = isNewProduct ? "/api/products" : `/api/products/${productId}`;
-      const response = await apiRequest(method, endpoint, productData);
-      return response.json();
+      
+      console.log('📡 Making API request:', { method, endpoint });
+      
+      try {
+        const response = await apiRequest(method, endpoint, productData);
+        console.log('✅ API Request successful:', response.status, response.statusText);
+        const result = await response.json();
+        console.log('📦 Response data:', result);
+        return result;
+      } catch (error) {
+        console.error('💥 API Request failed:', error);
+        throw error;
+      }
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["/api/products"] });
