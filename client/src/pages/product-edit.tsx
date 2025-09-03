@@ -57,7 +57,8 @@ type ProductFormData = z.infer<typeof formSchema>;
 
 export default function ProductEdit() {
   const [, setLocation] = useLocation();
-  const [match, params] = useRoute("/products/:id/edit");
+  const [editMatch, editParams] = useRoute("/products/:id/edit");
+  const [newMatch] = useRoute("/products/new");
   const [uploadedImages, setUploadedImages] = useState<string[]>([]);
   const [seoData, setSeoData] = useState<any>({}); 
   const [richContent, setRichContent] = useState('');
@@ -65,7 +66,8 @@ export default function ProductEdit() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const productId = params?.id;
+  const productId = editParams?.id;
+  const isNewProduct = newMatch;
 
   const form = useForm<ProductFormData>({
     resolver: zodResolver(formSchema),
@@ -81,15 +83,15 @@ export default function ProductEdit() {
     },
   });
 
-  // Load product data
+  // Load product data (only for editing existing products)
   const { data: product, isLoading } = useQuery<Product>({
     queryKey: [`/api/products/${productId}`],
-    enabled: !!productId,
+    enabled: !!productId && !isNewProduct,
   });
 
-  // Initialize data when product loads
+  // Initialize data when product loads (only for existing products)
   useEffect(() => {
-    if (product) {
+    if (product && !isNewProduct) {
       // Populate form
       Object.keys(product).forEach((key) => {
         const value = product[key as keyof Product];
@@ -115,31 +117,10 @@ export default function ProductEdit() {
         altTexts: []
       });
     }
-  }, [product, form]);
+  }, [product, form, isNewProduct]);
 
-  // Populate form when product loads
-  useEffect(() => {
-    if (product) {
-      setUploadedImages(product.images || (product.imageUrl ? [product.imageUrl] : []));
-      
-      // Populate form with product data
-      Object.keys(product).forEach((key) => {
-        const value = product[key as keyof Product];
-        if (key === "price" || key === "livePrice" || key === "wholesalePrice" || key === "unitPrice") {
-          form.setValue(key as keyof ProductFormData, value ? value.toString() : "");
-        } else if (key === "stockQuantity" || key === "minimalQuantity") {
-          form.setValue(key as keyof ProductFormData, value ? value.toString() : "0");
-        } else if (key === "weight" || key === "width" || key === "height" || key === "depth") {
-          form.setValue(key as keyof ProductFormData, value ? value.toString() : "");
-        } else if (typeof value === "string" || typeof value === "boolean") {
-          form.setValue(key as keyof ProductFormData, value);
-        }
-      });
-    }
-  }, [product, form]);
-
-  // Update product mutation
-  const updateProductMutation = useMutation({
+  // Product mutation (create or update)
+  const productMutation = useMutation({
     mutationFn: async (data: Partial<ProductFormData>) => {
       const productData = {
         ...data,
@@ -156,18 +137,24 @@ export default function ProductEdit() {
         images: uploadedImages.length > 0 ? uploadedImages : undefined,
       };
       
-      console.log('🔧 Sending update data:', JSON.stringify(productData, null, 2));
+      console.log('🔧 Sending data:', JSON.stringify(productData, null, 2));
       
-      const response = await apiRequest("PUT", `/api/products/${productId}`, productData);
+      const method = isNewProduct ? "POST" : "PUT";
+      const endpoint = isNewProduct ? "/api/products" : `/api/products/${productId}`;
+      const response = await apiRequest(method, endpoint, productData);
       return response.json();
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["/api/products"] });
-      queryClient.invalidateQueries({ queryKey: [`/api/products/${productId}`] });
+      if (!isNewProduct) {
+        queryClient.invalidateQueries({ queryKey: [`/api/products/${productId}`] });
+      }
       toast({
-        title: "✅ Aktualizované!",
-        description: "Produkt úspešne aktualizovaný",
+        title: isNewProduct ? "✅ Vytvorené!" : "✅ Aktualizované!",
+        description: isNewProduct ? "Brutálny produkt úspešne vytvorený" : "Produkt úspešne aktualizovaný",
       });
+      
+      // Redirect to products list
       setLocation("/products");
     },
     onError: (error) => {
@@ -205,10 +192,10 @@ export default function ProductEdit() {
   };
 
   const onSubmit = (data: ProductFormData) => {
-    updateProductMutation.mutate(data);
+    productMutation.mutate(data);
   };
 
-  if (!match) return null;
+  if (!editMatch && !newMatch) return null;
 
   if (isLoading) {
     return (
@@ -703,8 +690,8 @@ export default function ProductEdit() {
                 const mockPriceData = {
                   basePrice: parseFloat(form.getValues('price')) || 100,
                   currentPrice: parseFloat(form.getValues('price')) || 100,
-                  livePrice: parseFloat(form.getValues('livePrice')) || undefined,
-                  wholesalePrice: parseFloat(form.getValues('wholesalePrice')) || undefined,
+                  livePrice: form.getValues('livePrice') ? parseFloat(form.getValues('livePrice') || '0') : undefined,
+                  wholesalePrice: form.getValues('wholesalePrice') ? parseFloat(form.getValues('wholesalePrice') || '0') : undefined,
                   competitorPrices: [
                     { name: "Konkurent 1", price: 120, url: "https://konkurent1.sk" },
                     { name: "Konkurent 2", price: 95, url: "https://konkurent2.sk" },
@@ -1179,10 +1166,10 @@ export default function ProductEdit() {
           </Button>
           <Button
             type="submit"
-            disabled={updateProductMutation.isPending}
+            disabled={productMutation.isPending}
             className="bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 px-8"
           >
-            {updateProductMutation.isPending ? (
+            {productMutation.isPending ? (
               <>⏳ Ukladám...</>
             ) : (
               <>

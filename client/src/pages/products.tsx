@@ -336,19 +336,16 @@ export default function Products() {
                     <Star className="mr-2 h-5 w-5 text-yellow-500" />
                     {products.length} produktov
                   </Badge>
-                  <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-                    <DialogTrigger asChild>
-                      <Button 
-                        onClick={handleNew}
-                        size="lg" 
-                        className="bg-white text-purple-600 hover:bg-purple-50 font-bold"
-                      >
-                        <Plus className="mr-2 h-5 w-5" />
-                        BRUTÁLNY PRODUKT
-                      </Button>
-                    </DialogTrigger>
-                    <ProductFormDialog />
-                  </Dialog>
+                  <Link href="/products/new">
+                    <Button 
+                      size="lg" 
+                      className="bg-white text-purple-600 hover:bg-purple-50 font-bold"
+                      data-testid="add-brutal-product-button"
+                    >
+                      <Plus className="mr-2 h-5 w-5" />
+                      BRUTÁLNY PRODUKT
+                    </Button>
+                  </Link>
                 </div>
               </div>
             </div>
@@ -380,10 +377,10 @@ export default function Products() {
                   <Card key={product.id} className="group hover:shadow-xl transition-all duration-300 hover:-translate-y-1">
                     <CardHeader className="pb-3">
                       {/* Product Image Gallery */}
-                      {(product.images && product.images.length > 0) || product.imageUrl ? (
+                      {(product.images && product.images.length > 0) ? (
                         <div className="relative aspect-square rounded-lg overflow-hidden bg-gradient-to-br from-purple-100 to-blue-100">
                           <img
-                            src={product.images && product.images.length > 0 ? product.images[product.mainImageIndex || 0] : product.imageUrl}
+                            src={product.images && product.images.length > 0 ? product.images[product.mainImageIndex || 0] : "/placeholder-product.jpg"}
                             alt={product.name}
                             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                             onError={(e) => {
