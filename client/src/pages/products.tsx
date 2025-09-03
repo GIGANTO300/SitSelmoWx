@@ -429,16 +429,38 @@ export default function Products() {
                           
                           {/* Status Badges */}
                           <div className="flex flex-col items-end space-y-1">
-                            {product.active ? (
-                              <Badge className="bg-green-100 text-green-800">
-                                <Zap className="w-3 h-3 mr-1" />
-                                AKTÍVNY
-                              </Badge>
-                            ) : (
-                              <Badge variant="secondary">
-                                NEAKTÍVNY
-                              </Badge>
-                            )}
+                            <button
+                              onClick={async () => {
+                                try {
+                                  await apiRequest("PUT", `/api/products/${product.id}`, {
+                                    ...product,
+                                    active: !product.active
+                                  });
+                                  queryClient.invalidateQueries(["/api/products"]);
+                                  toast({
+                                    title: product.active ? "🔴 Produkt deaktivovaný" : "🟢 Produkt aktivovaný",
+                                    description: `${product.name} je teraz ${!product.active ? "aktívny" : "neaktívny"}`,
+                                  });
+                                } catch (error) {
+                                  toast({
+                                    title: "❌ Chyba",
+                                    description: "Nepodarilo sa zmeniť status produktu",
+                                    variant: "destructive",
+                                  });
+                                }
+                              }}
+                            >
+                              {product.active ? (
+                                <Badge className="bg-green-100 text-green-800 cursor-pointer hover:bg-green-200">
+                                  <Zap className="w-3 h-3 mr-1" />
+                                  AKTÍVNY
+                                </Badge>
+                              ) : (
+                                <Badge variant="secondary" className="cursor-pointer hover:bg-gray-200">
+                                  NEAKTÍVNY
+                                </Badge>
+                              )}
+                            </button>
                             
                             {product.stockQuantity <= 0 && (
                               <Badge variant="destructive" className="text-xs">

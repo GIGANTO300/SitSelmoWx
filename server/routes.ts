@@ -25,6 +25,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware setup
   await setupAuth(app);
   
+  // ⚠️ DEBUGGING: Log EVERY request
+  app.use((req, res, next) => {
+    console.log(`🌐 ${new Date().toISOString()} - ${req.method} ${req.path}`);
+    if (req.method === 'PUT' && req.path.includes('/api/products/')) {
+      console.log('🚨 PUT PRODUCT REQUEST DETECTED!');
+      console.log('🆔 URL:', req.url);  
+      console.log('📋 Request body keys:', Object.keys(req.body || {}));
+    }
+    next();
+  });
+  
   // Register AI routes
   registerAIRoutes(app);
   
