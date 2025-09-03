@@ -175,6 +175,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   app.put("/api/products/:id", isAuthenticated, tenantContext, async (req, res) => {
+    console.log('🚀 PUT /api/products/:id endpoint reached!');
+    console.log('🆔 Product ID from params:', req.params.id);
+    console.log('📋 Request body:', req.body);
+    console.log('👤 User from request:', req.user);
+    
     try {
       const tenantId = getTenantId(req);
       let updateData = req.body;
