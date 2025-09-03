@@ -104,8 +104,8 @@ export function EmojiReactionPicker({
     enabled: !!targetId,
   });
 
-  const reactions: EmojiReaction[] = reactionsData?.reactions || [];
-  const reactionCounts: ReactionCounts = reactionsData?.counts || {};
+  const reactions: EmojiReaction[] = (reactionsData as any)?.reactions || [];
+  const reactionCounts: ReactionCounts = (reactionsData as any)?.counts || {};
 
   // Toggle reakcie mutation
   const toggleReactionMutation = useMutation({
