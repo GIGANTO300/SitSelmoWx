@@ -885,12 +885,35 @@ export default function Products() {
                     maxFileSize={10485760}
                     onGetUploadParameters={handleGetUploadParameters}
                     onComplete={handleImageUploadComplete}
-                    uploadedImages={uploadedImages}
-                    onRemoveImage={handleRemoveImage}
                     buttonClassName="w-full"
                   >
                     📸 Nahrať brutálne fotky (max 10)
                   </ObjectUploader>
+                  
+                  {/* Display uploaded images */}
+                  {uploadedImages.length > 0 && (
+                    <div className="mt-4 space-y-2">
+                      <h4 className="font-semibold">Nahrané obrázky:</h4>
+                      <div className="grid grid-cols-4 gap-2">
+                        {uploadedImages.map((img, index) => (
+                          <div key={index} className="relative group">
+                            <img 
+                              src={img} 
+                              alt={`Produkt ${index + 1}`} 
+                              className="w-full h-20 object-cover rounded"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveImage(img)}
+                              className="absolute top-1 right-1 bg-red-500 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity"
+                            >
+                              <Trash2 className="h-3 w-3" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                   
                   <div className="mt-4 text-sm text-gray-600">
                     💡 <strong>Tip:</strong> Prvá fotka bude hlavný obrázok. Ťahaj a pusť súbory priamo sem!
