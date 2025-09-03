@@ -317,8 +317,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           description: "Trendové dámske džínsy s perfektným strihom. Vyrobené z prémiového denimu s elastanom pre maximálne pohodlie.",
           shortDescription: "Džínsy - klasika ktorá nevyšla z módy",
           reference: "LIVE007",
-          price: "76.99",
-          livePrice: "69.99",
+          price: 76.99,
+          livePrice: 69.99,
           liveCode: "JEANS76",
           livePromo: "👖 DENIMOVÁ HORÚČKA - TOP CENA!",
           stockQuantity: 18,
@@ -331,8 +331,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           description: "Univerzálne čierne nohavice vhodné do práce aj na spoločenské príležitosti. Skvelý strih, ktorý zvýrazní vašu postavu.",
           shortDescription: "Čierne nohavice - elegancia pre každý deň",
           reference: "LIVE008",
-          price: "52.99",
-          livePrice: "47.99",
+          price: 52.99,
+          livePrice: 47.99,
           liveCode: "BLACK52",
           livePromo: "🖤 ČIERNA MÁGIA - EXKLUZÍVNA CENA!",
           stockQuantity: 14,
@@ -547,7 +547,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       for (const customer of customers) {
         try {
           // Send main product message
-          await storage.sendMessageToCustomer(customer.id, productMessage, tenantId);
+          await storage.sendMessageToCustomer(customer.id, productMessage, 'messenger', tenantId);
           
           // Send product images if available
           if (product.images && product.images.length > 0) {
@@ -557,7 +557,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             if (mainImageUrl) {
               // Convert relative path to full URL for messenger
               const imageUrl = `https://${req.get('host')}${mainImageUrl}`;
-              await storage.sendMessageToCustomer(customer.id, `📸 ${product.name}\n${imageUrl}`, tenantId);
+              await storage.sendMessageToCustomer(customer.id, `📸 ${product.name}\n${imageUrl}`, 'messenger', tenantId);
             }
           }
           
