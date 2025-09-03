@@ -338,10 +338,13 @@ export class FacebookGraphClient implements FacebookGraphAPI {
 
   // Messages  
   async sendMessage(recipientId: string, message: string, pageId: string, tenantId: string = 'test-super-admin'): Promise<{ message_id: string }> {
+    const requestId = Math.random().toString(36).substring(2, 15);
+    console.log(`📤 SEND REQUEST [${requestId}] Starting Facebook API call for recipient: ${recipientId}, message: "${message}"`);
+    
     const accessToken = await this.getPageAccessToken(pageId, tenantId);
     
     // Get app secret to compute appsecret_proof dynamically
-    console.log('🔍 Loading Facebook API settings...');
+    console.log(`🔍 [${requestId}] Loading Facebook API settings...`);
     const apiSettings = await storage.getFacebookApiSettings();
     console.log('🔍 API Settings loaded:', { 
       hasSettings: !!apiSettings, 
@@ -368,6 +371,7 @@ export class FacebookGraphClient implements FacebookGraphAPI {
       console.log('⚠️ No app_secret found in apiSettings:', apiSettings);
     }
 
+    console.log(`🌐 [${requestId}] Making Facebook API call...`);
     const response = await fetch(requestUrl, {
       method: 'POST',
       headers: {
@@ -388,7 +392,9 @@ export class FacebookGraphClient implements FacebookGraphAPI {
       throw new Error(`Facebook API error: ${error.error?.message || 'Unknown error'}`);
     }
 
-    return await response.json();
+    const result = await response.json();
+    console.log(`✅ [${requestId}] Facebook API call successful, message_id: ${result.message_id}`);
+    return result;
   }
 
   // Send message with attachment
