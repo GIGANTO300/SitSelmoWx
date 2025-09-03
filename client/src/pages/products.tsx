@@ -277,7 +277,7 @@ export default function Products() {
   // Handle edit click
   const handleEdit = (product: Product) => {
     setEditingProduct(product);
-    setUploadedImages(product.images || (product.imageUrl ? [product.imageUrl] : []));
+    setUploadedImages(product.images || []);
     
     // Populate form with product data
     Object.keys(product).forEach((key) => {
@@ -437,7 +437,7 @@ export default function Products() {
                                     ...product,
                                     active: !product.active
                                   });
-                                  queryClient.invalidateQueries(["/api/products"]);
+                                  queryClient.invalidateQueries({ queryKey: ["/api/products"] });
                                   toast({
                                     title: product.active ? "🔴 Produkt deaktivovaný" : "🟢 Produkt aktivovaný",
                                     description: `${product.name} je teraz ${!product.active ? "aktívny" : "neaktívny"}`,
@@ -645,7 +645,7 @@ export default function Products() {
                     <AlertDialogAction
                       onClick={() => shareProductMutation.mutate({
                         productId: shareDialogProduct.id,
-                        customerIds: messengerTarget === "all" ? "all" : [messengerTarget],
+                        target: messengerTarget === "all" ? "all" : [messengerTarget],
                       })}
                       className="bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700"
                       disabled={shareProductMutation.isPending || (messengerTarget !== "all" && !customers.find(c => c.id === messengerTarget))}
