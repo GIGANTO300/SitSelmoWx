@@ -191,7 +191,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (updateData.price !== undefined) {
         const price = parseFloat(updateData.price);
         if (!isNaN(price) && price >= 0) {
-          cleanedData.price = price.toString();
+          cleanedData.price = price; // Číselná hodnota, nie string
         }
       }
       if (updateData.active !== undefined) cleanedData.active = Boolean(updateData.active);
@@ -217,27 +217,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (updateData.reference !== undefined) cleanedData.reference = updateData.reference;
       if (updateData.wholesalePrice !== undefined) {
         const price = parseFloat(updateData.wholesalePrice);
-        cleanedData.wholesalePrice = !isNaN(price) ? price.toString() : null;
+        cleanedData.wholesalePrice = !isNaN(price) ? price : null;
       }
       if (updateData.unitPrice !== undefined) {
         const price = parseFloat(updateData.unitPrice);
-        cleanedData.unitPrice = !isNaN(price) ? price.toString() : null;
+        cleanedData.unitPrice = !isNaN(price) ? price : null;
       }
       if (updateData.weight !== undefined) {
         const weight = parseFloat(updateData.weight);
-        cleanedData.weight = !isNaN(weight) ? weight.toString() : null;
+        cleanedData.weight = !isNaN(weight) ? weight : null;
       }
       if (updateData.width !== undefined) {
         const width = parseFloat(updateData.width);
-        cleanedData.width = !isNaN(width) ? width.toString() : null;
+        cleanedData.width = !isNaN(width) ? width : null;
       }
       if (updateData.height !== undefined) {
         const height = parseFloat(updateData.height);
-        cleanedData.height = !isNaN(height) ? height.toString() : null;
+        cleanedData.height = !isNaN(height) ? height : null;
       }
       if (updateData.depth !== undefined) {
         const depth = parseFloat(updateData.depth);
-        cleanedData.depth = !isNaN(depth) ? depth.toString() : null;
+        cleanedData.depth = !isNaN(depth) ? depth : null;
       }
       if (updateData.images !== undefined) cleanedData.images = Array.isArray(updateData.images) ? updateData.images : [];
       

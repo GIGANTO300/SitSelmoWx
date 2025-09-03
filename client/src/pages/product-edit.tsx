@@ -15,7 +15,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Camera, Save, Package, Euro, Ruler, Globe, Sparkles, Eye, Search, Image, Video, Plus, Trash2, Edit } from "lucide-react";
+import { ArrowLeft, Camera, Save, Package, Euro, Ruler, Globe, Sparkles, Eye, Search, Image, Video, Plus, Trash2, Edit, Copy } from "lucide-react";
 import { ObjectUploader } from "@/components/ObjectUploader";
 import { RichTextEditor } from "@/components/RichTextEditor";
 import { MediaUploader } from "@/components/MediaUploader";
@@ -367,6 +367,41 @@ export default function ProductEdit() {
         ? { ...variant, [field]: value }
         : variant
     ));
+  };
+  
+  // 🗑️ FUNKCIE PRE SPRÁVU KOMBINÁCIÍ - ĽUDIA ROBIA CHYBY!
+  const deleteVariant = (variantId: string) => {
+    setVariants(prev => prev.filter(variant => variant.id !== variantId));
+  };
+  
+  const deleteAllVariants = () => {
+    setVariants([]);
+    setAttributes([]);
+  };
+  
+  const addSingleVariant = () => {
+    const newVariant = {
+      id: `variant-${Date.now()}`,
+      combination: [],
+      price: parseFloat(form.getValues('price') || '0'),
+      stock: 0,
+      reference: `${form.getValues('reference') || 'PROD'}-MANUAL`,
+      active: true,
+      image: null as string | null
+    };
+    setVariants(prev => [...prev, newVariant]);
+  };
+  
+  const duplicateVariant = (variantId: string) => {
+    const originalVariant = variants.find(v => v.id === variantId);
+    if (!originalVariant) return;
+    
+    const duplicatedVariant = {
+      ...originalVariant,
+      id: `variant-${Date.now()}`,
+      reference: `${originalVariant.reference}-COPY`
+    };
+    setVariants(prev => [...prev, duplicatedVariant]);
   };
   
   const addPredefinedAttribute = (attrKey: string, selectedValues: string[]) => {
@@ -1071,11 +1106,40 @@ export default function ProductEdit() {
                       🔄 Generované varianty
                     </h4>
                     
+                    <div className="flex items-center justify-between mb-4">
+                      <span className="text-sm font-medium text-gray-700">
+                        {variants.length > 0 ? `${variants.length} variantov` : 'Žiadne varianty'}
+                      </span>
+                      <div className="flex gap-2">
+                        <Button 
+                          type="button" 
+                          variant="outline" 
+                          size="sm" 
+                          onClick={addSingleVariant}
+                          data-testid="button-add-variant"
+                        >
+                          <Plus className="w-4 h-4 mr-1" />Pridať variant
+                        </Button>
+                        {variants.length > 0 && (
+                          <Button 
+                            type="button" 
+                            variant="outline" 
+                            size="sm" 
+                            onClick={deleteAllVariants}
+                            className="text-red-600 hover:text-red-700 border-red-300 hover:border-red-400"
+                            data-testid="button-delete-all-variants"
+                          >
+                            <Trash2 className="w-4 h-4 mr-1" />Vymazať všetko
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                    
                     {variants.length === 0 ? (
                       <div className="border border-dashed border-gray-300 rounded-lg p-4 text-center text-gray-500">
                         <Sparkles className="w-8 h-8 mx-auto mb-2 text-gray-400" />
                         <p className="text-sm">Žiadne varianty</p>
-                        <p className="text-xs text-gray-400">Vytvorené automaticky na základe atribútov</p>
+                        <p className="text-xs text-gray-400">Použite tlačidlá vyššie na vytvorenie alebo pridanie variantov</p>
                       </div>
                     ) : (
                       <div className="space-y-3 max-h-64 overflow-y-auto">
@@ -1083,11 +1147,40 @@ export default function ProductEdit() {
                           <div key={variant.id} className="border rounded-lg p-3 space-y-2">
                             <div className="flex items-center justify-between">
                               <div className="font-medium text-sm">
-                                {variant.combination.map((attr: any) => attr.label).join(' + ')}
+                                {variant.combination.length > 0 
+                                  ? variant.combination.map((attr: any) => attr.label).join(' + ')
+                                  : 'Manuálny variant'
+                                }
                               </div>
-                              <Badge variant={variant.active ? "default" : "secondary"}>
-                                {variant.active ? 'Aktívny' : 'Neaktívny'}
-                              </Badge>
+                              <div className="flex items-center gap-2">
+                                <Badge variant={variant.active ? "default" : "secondary"}>
+                                  {variant.active ? 'Aktívny' : 'Neaktívny'}
+                                </Badge>
+                                <div className="flex gap-1">
+                                  <Button 
+                                    type="button" 
+                                    variant="ghost" 
+                                    size="sm" 
+                                    onClick={() => duplicateVariant(variant.id)}
+                                    className="h-6 w-6 p-0"
+                                    data-testid={`button-duplicate-variant-${variant.id}`}
+                                    title="Duplikovať variant"
+                                  >
+                                    <Copy className="w-3 h-3" />
+                                  </Button>
+                                  <Button 
+                                    type="button" 
+                                    variant="ghost" 
+                                    size="sm" 
+                                    onClick={() => deleteVariant(variant.id)}
+                                    className="h-6 w-6 p-0 text-red-600 hover:text-red-700"
+                                    data-testid={`button-delete-variant-${variant.id}`}
+                                    title="Vymazať variant"
+                                  >
+                                    <Trash2 className="w-3 h-3" />
+                                  </Button>
+                                </div>
+                              </div>
                             </div>
                             <div className="space-y-3">
                               <div className="grid grid-cols-3 gap-2 text-sm">
