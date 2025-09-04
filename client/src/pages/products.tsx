@@ -59,6 +59,7 @@ type ProductFormData = z.infer<typeof formSchema>;
 export default function Products() {
   const [searchTerm, setSearchTerm] = useState("");
   const [gridView, setGridView] = useState<'compact' | 'normal' | 'large' | 'list'>('normal');
+  const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [shareDialogProduct, setShareDialogProduct] = useState<Product | null>(null);
@@ -66,6 +67,25 @@ export default function Products() {
   const [messengerTarget, setMessengerTarget] = useState<string>("all");
   const { toast } = useToast();
   const queryClient = useQueryClient();
+
+  // 🗂️ Product Categories Mapping
+  const productCategories: Record<string, string> = {
+    '1': 'Šaty', '2': 'Šaty', '11': 'Šaty',
+    '3': 'Blúzky', '7': 'Blúzky',
+    '4': 'Nohavice', '9': 'Nohavice',
+    '5': 'Kabáty', '8': 'Kabáty',
+    '6': 'Doplnky', '10': 'Doplnky'
+  };
+
+  // 📋 Available Categories
+  const categories = [
+    { id: 'all', name: '🛍️ Všetky produkty' },
+    { id: 'Šaty', name: '👗 Šaty' },
+    { id: 'Blúzky', name: '👚 Blúzky' },
+    { id: 'Nohavice', name: '👖 Nohavice' },
+    { id: 'Kabáty', name: '🧥 Kabáty' },
+    { id: 'Doplnky', name: '👜 Doplnky' }
+  ];
 
   // 🔥 Fetch products with BRUTÁLNE optimalizácia
   const { data: products = [], isLoading } = useQuery<Product[]>({
@@ -308,11 +328,14 @@ export default function Products() {
   };
 
   // Filter products
-  const filteredProducts = products.filter(product =>
-    product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    product.reference?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    product.liveCode?.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredProducts = products.filter(product => {
+    const productCategory = productCategories[product.id || ''] || 'Ostatné';
+    const categoryMatch = selectedCategory === 'all' || productCategory === selectedCategory;
+    const searchMatch = product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      product.reference?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      product.liveCode?.toLowerCase().includes(searchTerm.toLowerCase());
+    return categoryMatch && searchMatch;
+  });
 
   return (
     <div className="flex h-screen bg-gradient-to-br from-purple-50 to-blue-50 dark:from-gray-900 dark:to-gray-800">
@@ -365,6 +388,20 @@ export default function Products() {
                       className="pl-10 text-lg"
                     />
                   </div>
+                  
+                  {/* 🗂️ Category Filter */}
+                  <Select value={selectedCategory} onValueChange={setSelectedCategory}>
+                    <SelectTrigger className="w-[200px]">
+                      <SelectValue placeholder="Vyber kategóriu" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {categories.map(cat => (
+                        <SelectItem key={cat.id} value={cat.id}>
+                          {cat.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                   
                   {/* Grid View Selector */}
                   <div className="flex gap-1 p-1 rounded-lg bg-gradient-to-r from-purple-100 to-blue-100">

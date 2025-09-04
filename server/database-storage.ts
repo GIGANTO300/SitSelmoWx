@@ -345,6 +345,8 @@ export class DatabaseStorage implements IStorage {
         stock: 25,
         images: ['/product-images/Černé_koktejlové_šaty_0ceabd6a.png'],
         mainImageIndex: 0,
+        categoryId: '1',
+        categoryName: 'Šaty',
         tenantId,
         createdAt: new Date()
       },
