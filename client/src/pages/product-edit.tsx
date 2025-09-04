@@ -1617,14 +1617,15 @@ export default function ProductEdit() {
                                   </Label>
                                   <Input
                                     type="number"
-                                    value={variant.stock}
-                                    onChange={(e) =>
+                                    value={variant.stock || ""}
+                                    onChange={(e) => {
+                                      const value = e.target.value;
                                       updateVariant(
                                         variant.id,
                                         "stock",
-                                        parseInt(e.target.value) || 0,
-                                      )
-                                    }
+                                        value === "" ? 0 : parseInt(value) || 0,
+                                      );
+                                    }}
                                     className="h-8 text-sm"
                                   />
                                 </div>
