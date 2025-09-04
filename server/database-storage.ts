@@ -1062,7 +1062,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getActiveFacebookPages(tenantId: string): Promise<FacebookPageSettings[]> {
-    return await db.select().from(facebookPageSettings).where(and(eq(facebookPageSettings.isActive, true), eq(facebookPageSettings.tenantId, tenantId)));
+    return await db.select().from(facebookPageSettings).where(and(eq(facebookPageSettings.webhookEnabled, true), eq(facebookPageSettings.tenantId, tenantId)));
   }
 
   async createFacebookPage(insertPage: InsertFacebookPageSettings): Promise<FacebookPageSettings> {

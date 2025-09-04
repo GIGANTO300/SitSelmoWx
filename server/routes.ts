@@ -2022,6 +2022,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Simple test webhook endpoint (bez databázy)
+  app.post('/api/facebook/webhook-test', async (req, res) => {
+    console.log('🧪 WEBHOOK TEST - Prijal som dáta z tvojho servera!');
+    console.log('📥 Obsah:', JSON.stringify(req.body, null, 2));
+    console.log('📋 Hlavičky:', JSON.stringify(req.headers, null, 2));
+    res.status(200).json({ 
+      status: 'SUCCESS', 
+      message: 'Webhook test úspešný! Dáta som dostal.', 
+      received: new Date().toISOString(),
+      dataSize: JSON.stringify(req.body).length,
+      clientIP: req.ip || req.connection.remoteAddress
+    });
+  });
+
   app.post('/api/facebook/webhook', async (req, res) => {
     try {
       console.log('🎯 FACEBOOK WEBHOOK POST EVENT RECEIVED!');
