@@ -32,8 +32,8 @@ function Router() {
         <>
           <Route path="/" component={Home} />
           <Route path="/products" component={Products} />
-          <Route path="/products/:id/edit" component={ProductEdit} />
           <Route path="/products/new" component={ProductEdit} />
+          <Route path="/products/:id/edit" component={ProductEdit} />
           <Route path="/categories" component={Categories} />
           <Route path="/attributes" component={Attributes} />
           <Route path="/orders" component={Orders} />
