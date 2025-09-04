@@ -29,7 +29,8 @@ import {
   Building,
   Crown,
   Facebook,
-  ArrowLeft
+  ArrowLeft,
+  Sparkles
 } from "lucide-react";
 import Dashboard from "@/pages/dashboard";
 import Products from "@/pages/products";
@@ -40,6 +41,7 @@ import Messages from "@/pages/messages";
 import SettingsPage from "@/pages/settings";
 import TenantManagement from "@/components/tenant-management";
 import FacebookApiSettings from "@/pages/facebook-api-settings";
+import DiscoveryPage from "@/pages/discovery";
 
 const navigation = [
   { name: "Dashboard", path: "/", icon: BarChart3, component: Dashboard },
@@ -48,6 +50,7 @@ const navigation = [
   { name: "Customers", path: "/customers", icon: Users, component: Customers },
   { name: "Live Streams", path: "/live-streams", icon: Video, component: LiveStreams },
   { name: "Messages", path: "/messages", icon: MessageSquare, component: Messages },
+  { name: "Objavuj", path: "/discovery", icon: Sparkles, component: DiscoveryPage },
   { name: "Settings", path: "/settings", icon: Settings, component: SettingsPage },
 ];
 

@@ -8,15 +8,13 @@ import {
   type LiveStream, type InsertLiveStream,
   type SocialComment, type InsertSocialComment, type CommentWithDetails,
   type Message, type InsertMessage,
-  type FacebookPost, type InsertFacebookPost,
-  type FacebookPageSettings, type InsertFacebookPageSettings,
-  type FacebookApiSettings, type InsertFacebookApiSettings,
   // 🎭 EMOJI REACTIONS TYPES
   type Reaction, type InsertReaction, type MessageWithReactions, type ProductWithReactions,
   type QuickResponseTemplate, type InsertQuickResponseTemplate,
-  users, tenants, subscriptions, products, customers, orders, liveStreams, socialComments, messages, facebookPosts, facebookPageSettings, facebookApiSettings,
+  users, tenants, subscriptions, products, customers, orders, liveStreams, socialComments, messages,
+  facebookPosts, facebookPageSettings, facebookApiSettings,
   // PrestaShop-inspired e-commerce tables
-  productCategories, attributeGroups, attributes, productCombinations, productImages, productFeatures, featureValues,
+  productCategories,
   // 🎭 EMOJI REACTIONS TABLES  
   reactions, quickResponseTemplates
 } from "@shared/schema";

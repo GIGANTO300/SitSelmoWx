@@ -222,399 +222,820 @@ export const attributes = pgTable("attributes", {
   position: integer("position").notNull().default(0),
 });
 
+// Gamification Tables - Achievement System
+export const achievements = pgTable("achievements", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  
+  // Achievement details
+  code: text("code").notNull().unique(), // FIRST_PURCHASE, EXPLORER_10, TRENDSETTER
+  name: text("name").notNull(), // "Prvý nákup", "Prieskumník", "Trendsetter"
+  description: text("description").notNull(),
+  icon: text("icon").notNull(), // emoji or icon name: "🏆", "🌟", "💎"
+  
+  // Achievement type and rarity
+  category: text("category").notNull(), // discovery, purchase, social, streak, special
+  rarity: text("rarity").notNull().default("common"), // common, rare, epic, legendary
+  
+  // Points and rewards
+  points: integer("points").notNull().default(10),
+  xpReward: integer("xp_reward").notNull().default(100),
+  
+  // Requirements
+  requirements: jsonb("requirements").notNull(), // {type: "product_views", count: 10}
+  
+  // Status
+  active: boolean("active").notNull().default(true),
+  hidden: boolean("hidden").notNull().default(false), // Hidden until unlocked
+  
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// User achievements - tracking unlocked achievements
+export const userAchievements = pgTable("user_achievements", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
+  achievementId: varchar("achievement_id").references(() => achievements.id).notNull(),
+  
+  // Progress tracking
+  progress: integer("progress").notNull().default(0),
+  progressMax: integer("progress_max").notNull().default(1),
+  completed: boolean("completed").notNull().default(false),
+  
+  // Dates
+  unlockedAt: timestamp("unlocked_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// User gamification profile
+export const userGamificationProfiles = pgTable("user_gamification_profiles", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").references(() => users.id).notNull().unique(),
+  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
+  
+  // Level and XP
+  level: integer("level").notNull().default(1),
+  currentXp: integer("current_xp").notNull().default(0),
+  totalXp: integer("total_xp").notNull().default(0),
+  
+  // Points and currency
+  totalPoints: integer("total_points").notNull().default(0),
+  availablePoints: integer("available_points").notNull().default(0),
+  
+  // Statistics
+  totalAchievements: integer("total_achievements").notNull().default(0),
+  productsDiscovered: integer("products_discovered").notNull().default(0),
+  categoriesExplored: integer("categories_explored").notNull().default(0),
+  daysStreak: integer("days_streak").notNull().default(0),
+  lastActivityDate: timestamp("last_activity_date"),
+  
+  // Badges and titles
+  currentTitle: text("current_title").default("Nováčik"),
+  currentBadge: text("current_badge"),
+  
+  // Preferences
+  showPublicProfile: boolean("show_public_profile").notNull().default(true),
+  receiveNotifications: boolean("receive_notifications").notNull().default(true),
+  
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Discovery activities - track user interactions
+export const discoveryActivities = pgTable("discovery_activities", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
+  
+  // Activity type
+  activityType: text("activity_type").notNull(), // view, like, share, purchase, review, wishlist
+  
+  // Related entities
+  productId: varchar("product_id").references(() => products.id),
+  categoryId: varchar("category_id").references(() => productCategories.id),
+  
+  // Points and XP earned
+  pointsEarned: integer("points_earned").notNull().default(0),
+  xpEarned: integer("xp_earned").notNull().default(0),
+  
+  // Activity metadata
+  metadata: jsonb("metadata"), // {duration: 30, source: "discovery_feed", tags: ["new", "trending"]}
+  
+  // Timestamp
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Daily challenges
+export const dailyChallenges = pgTable("daily_challenges", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  tenantId: varchar("tenant_id").references(() => tenants.id),
+  
+  // Challenge details
+  title: text("title").notNull(),
+  description: text("description").notNull(),
+  icon: text("icon").notNull(),
+  
+  // Requirements
+  challengeType: text("challenge_type").notNull(), // view_products, explore_category, share_product
+  targetCount: integer("target_count").notNull().default(1),
+  targetCategory: varchar("target_category"), // Optional category restriction
+  
+  // Rewards
+  pointReward: integer("point_reward").notNull().default(50),
+  xpReward: integer("xp_reward").notNull().default(100),
+  
+  // Dates
+  activeDate: timestamp("active_date").notNull(),
+  expiresAt: timestamp("expires_at").notNull(),
+  
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// User daily challenge progress
+export const userDailyChallenges = pgTable("user_daily_challenges", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  challengeId: varchar("challenge_id").references(() => dailyChallenges.id).notNull(),
+  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
+  
+  // Progress
+  currentProgress: integer("current_progress").notNull().default(0),
+  completed: boolean("completed").notNull().default(false),
+  claimedReward: boolean("claimed_reward").notNull().default(false),
+  
+  // Dates
+  completedAt: timestamp("completed_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Leaderboard
+export const leaderboard = pgTable("leaderboard", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  
+  // Period tracking
+  periodType: text("period_type").notNull(), // daily, weekly, monthly, all_time
+  periodStart: timestamp("period_start").notNull(),
+  periodEnd: timestamp("period_end").notNull(),
+  
+  // Scores
+  totalPoints: integer("total_points").notNull().default(0),
+  totalXp: integer("total_xp").notNull().default(0),
+  achievementCount: integer("achievement_count").notNull().default(0),
+  
+  // Ranking
+  rank: integer("rank"),
+  previousRank: integer("previous_rank"),
+  
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Product Images - galéria obrázkov
 export const productImages = pgTable("product_images", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
   productId: varchar("product_id").references(() => products.id).notNull(),
+  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
   
   imageUrl: text("image_url").notNull(),
-  altText: text("alt_text"),
+  caption: text("caption"),
   position: integer("position").notNull().default(0),
-  cover: boolean("cover").notNull().default(false), // Cover image
+  isMain: boolean("is_main").notNull().default(false),
+  
+  // Dimensions
+  width: integer("width"),
+  height: integer("height"),
   
   dateAdd: timestamp("date_add").defaultNow(),
 });
 
-// Product Videos - videá k produktom
-export const productVideos = pgTable("product_videos", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
-  productId: varchar("product_id").references(() => products.id).notNull(),
-  
-  videoUrl: text("video_url").notNull(),
-  videoType: text("video_type").notNull().default("youtube"), // youtube, vimeo, mp4
-  title: text("title"),
-  description: text("description"),
-  position: integer("position").notNull().default(0),
-  
-  dateAdd: timestamp("date_add").defaultNow(),
-});
-
-// Product Combinations (varianty produktov)
+// Product Combinations (Červená/XL, Modrá/M) - PrestaShop style
 export const productCombinations = pgTable("product_combinations", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
   productId: varchar("product_id").references(() => products.id).notNull(),
   
-  // Combination specific info
-  reference: text("reference"), // Unique SKU for this combination
-  supplierReference: text("supplier_reference"),
+  reference: text("reference"), // Combination specific SKU
   ean13: text("ean13"),
   upc: text("upc"),
   
-  // Pricing (can override product price)
-  priceImpact: decimal("price_impact", { precision: 10, scale: 2 }).notNull().default("0.00"),
-  wholesalePriceImpact: decimal("wholesale_price_impact", { precision: 10, scale: 2 }).notNull().default("0.00"),
-  unitPriceImpact: decimal("unit_price_impact", { precision: 10, scale: 2 }).notNull().default("0.00"),
+  // Pricing
+  wholesalePrice: decimal("wholesale_price", { precision: 10, scale: 2 }),
+  price: decimal("price", { precision: 10, scale: 2 }), // Additional price
+  ecotax: decimal("ecotax", { precision: 10, scale: 2 }).default("0.00"),
+  unitPrice: decimal("unit_price", { precision: 10, scale: 2 }),
   
   // Stock
-  stockQuantity: integer("stock_quantity").notNull().default(0),
+  quantity: integer("quantity").notNull().default(0),
   minimalQuantity: integer("minimal_quantity").notNull().default(1),
+  lowStockLevel: integer("low_stock_level"),
+  lowStockAlert: boolean("low_stock_alert").notNull().default(false),
   
-  // Weight impact
-  weightImpact: decimal("weight_impact", { precision: 10, scale: 6 }).notNull().default("0.000000"),
+  // Weight
+  weight: decimal("weight", { precision: 10, scale: 6 }).default("0.000000"),
   
-  // Status
+  // Default combination
   defaultOn: boolean("default_on").notNull().default(false),
-  available: boolean("available").notNull().default(true),
+  
+  // Availability
+  availableDate: timestamp("available_date"),
   
   // Live commerce
   liveCode: text("live_code"), // Special code for this combination
-  livePrice: decimal("live_price", { precision: 10, scale: 2 }), // Override live price
-  
-  dateAdd: timestamp("date_add").defaultNow(),
-  dateUpd: timestamp("date_upd").defaultNow(),
+  livePrice: decimal("live_price", { precision: 10, scale: 2 }),
 });
 
-// Combination to Attribute associations (Farba: Červená + Veľkosť: XL)
-export const combinationAttributeValues = pgTable("combination_attribute_values", {
+// Product Combination Attributes (link table)
+export const productCombinationAttributes = pgTable("product_combination_attributes", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
   combinationId: varchar("combination_id").references(() => productCombinations.id).notNull(),
   attributeId: varchar("attribute_id").references(() => attributes.id).notNull(),
 });
 
-// Cart functionality - košík pre zákazníkov
-export const carts = pgTable("carts", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
-  customerId: varchar("customer_id").references(() => customers.id),
-  sessionId: text("session_id"), // For anonymous users
-  
-  // Cart status
-  status: text("status").notNull().default("active"), // active, abandoned, converted
-  
-  // Metadata
-  createdAt: timestamp("created_at").defaultNow(),
-  updatedAt: timestamp("updated_at").defaultNow(),
-});
-
-// Cart Items - položky v košíku
-export const cartItems = pgTable("cart_items", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
-  cartId: varchar("cart_id").references(() => carts.id).notNull(),
-  productId: varchar("product_id").references(() => products.id).notNull(),
-  combinationId: varchar("combination_id").references(() => productCombinations.id), // Null for base product
-  
-  // Quantities and pricing
-  quantity: integer("quantity").notNull().default(1),
-  unitPrice: decimal("unit_price", { precision: 10, scale: 2 }).notNull(),
-  totalPrice: decimal("total_price", { precision: 10, scale: 2 }).notNull(),
-  
-  // Product snapshot (case product gets deleted)
-  productName: text("product_name").notNull(),
-  productReference: text("product_reference"),
-  
-  dateAdd: timestamp("date_add").defaultNow(),
-});
-
-// Product Features (značka, materiál, štýl)
-export const productFeatures = pgTable("product_features", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
-  
-  name: text("name").notNull(),
-  position: integer("position").notNull().default(0),
-});
-
-// Feature Values (Nike, Bavlna, Casual)
-export const featureValues = pgTable("feature_values", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
-  featureId: varchar("feature_id").references(() => productFeatures.id).notNull(),
-  
-  value: text("value").notNull(),
-  position: integer("position").notNull().default(0),
-});
-
-// Product to Feature Value associations
-export const productFeatureValues = pgTable("product_feature_values", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
-  productId: varchar("product_id").references(() => products.id).notNull(),
-  featureValueId: varchar("feature_value_id").references(() => featureValues.id).notNull(),
-});
-
+// Customers table 
 export const customers = pgTable("customers", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
+  
   // Basic info
   name: text("name").notNull(),
   email: text("email"),
   phone: text("phone"),
   
-  // Address information
+  // Communication preferences
+  preferredChannel: text("preferred_channel").default("facebook"), // facebook, instagram, email, phone
+  facebookId: text("facebook_id").unique(),
+  instagramId: text("instagram_id"),
+  tiktokId: text("tiktok_id"),
+  
+  // Address
   address: text("address"),
   city: text("city"),
   postalCode: text("postal_code"),
   country: text("country").default("SK"),
   
-  // Social platform info
-  socialHandle: text("social_handle"),
-  platform: text("platform"), // facebook, instagram, tiktok, whatsapp
-  psid: text("psid"), // Facebook Page Scoped ID for messaging
-  profilePicUrl: text("profile_pic_url"),
+  // Tags and segmentation
+  tags: text("tags").array().default([]), // VIP, frequent_buyer, influencer
+  segment: text("segment"), // new, regular, vip, inactive
   
-  // Customer tracking
-  source: text("source"), // Where they came from: 'facebook_post', 'facebook_ad', 'instagram_story', 'direct', etc.
-  firstContactDate: timestamp("first_contact_date").defaultNow(),
-  lastContactDate: timestamp("last_contact_date"),
-  totalOrders: integer("total_orders").default(0),
+  // Metadata
+  notes: text("notes"),
+  birthDate: timestamp("birth_date"),
+  lastPurchaseDate: timestamp("last_purchase_date"),
   totalSpent: decimal("total_spent", { precision: 10, scale: 2 }).default("0.00"),
-  
-  // Customer status
-  isActive: boolean("is_active").default(true),
-  tags: text("tags").array(), // Customer tags for segmentation
-  notes: text("notes"), // Internal notes about customer
-  
-  // Messaging preferences
-  allowsMessaging: boolean("allows_messaging").default(true),
-  preferredContactMethod: text("preferred_contact_method"), // 'messenger', 'instagram', 'whatsapp', 'email'
+  orderCount: integer("order_count").default(0),
   
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
-export const orders = pgTable("orders", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
-  orderNumber: text("order_number").notNull().unique(),
-  customerId: varchar("customer_id").references(() => customers.id),
-  productId: varchar("product_id").references(() => products.id),
-  quantity: integer("quantity").notNull().default(1),
-  totalAmount: decimal("total_amount", { precision: 10, scale: 2 }).notNull(),
-  status: text("status").notNull().default("pending"), // pending, processing, shipped, delivered, cancelled
-  platform: text("platform"), // facebook, instagram, tiktok, direct
-  paymentStatus: text("payment_status").notNull().default("pending"), // pending, paid, failed
-  paymentMethod: text("payment_method"), // stripe, bank_transfer, cod
-  shippingAddress: text("shipping_address"),
-  trackingNumber: text("tracking_number"),
-  notes: text("notes"),
-  createdAt: timestamp("created_at").defaultNow(),
-});
-
+// Live streams table 
 export const liveStreams = pgTable("live_streams", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
-  platform: text("platform").notNull(), // facebook, instagram, tiktok
+  
+  // Stream info
   title: text("title").notNull(),
-  isActive: boolean("is_active").notNull().default(false),
-  viewerCount: integer("viewer_count").notNull().default(0),
-  orderCount: integer("order_count").notNull().default(0),
+  description: text("description"),
+  platform: text("platform").notNull(), // facebook, instagram, tiktok, multi
+  streamUrl: text("stream_url"),
+  streamKey: text("stream_key"),
+  
+  // Status
+  status: text("status").notNull().default("scheduled"), // scheduled, live, ended, cancelled
+  viewerCount: integer("viewer_count").default(0),
+  peakViewers: integer("peak_viewers").default(0),
+  
+  // Engagement metrics
+  totalComments: integer("total_comments").default(0),
+  totalReactions: integer("total_reactions").default(0),
+  totalShares: integer("total_shares").default(0),
+  
+  // Sales metrics
+  totalOrders: integer("total_orders").default(0),
+  totalRevenue: decimal("total_revenue", { precision: 10, scale: 2 }).default("0.00"),
+  conversionRate: decimal("conversion_rate", { precision: 5, scale: 2 }).default("0.00"),
+  
+  // Timing
+  scheduledAt: timestamp("scheduled_at"),
+  startedAt: timestamp("started_at"),
+  endedAt: timestamp("ended_at"),
+  duration: integer("duration"), // in seconds
+  
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Stream Products - products featured in streams
+export const streamProducts = pgTable("stream_products", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
+  streamId: varchar("stream_id").references(() => liveStreams.id).notNull(),
+  productId: varchar("product_id").references(() => products.id).notNull(),
+  
+  // Display order
+  position: integer("position").notNull().default(0),
+  
+  // Special pricing
+  streamPrice: decimal("stream_price", { precision: 10, scale: 2 }),
+  streamDiscount: decimal("stream_discount", { precision: 5, scale: 2 }),
+  
+  // Performance metrics
+  viewCount: integer("view_count").default(0),
+  clickCount: integer("click_count").default(0),
+  orderCount: integer("order_count").default(0),
+  revenue: decimal("revenue", { precision: 10, scale: 2 }).default("0.00"),
+  
+  // Timing
+  featuredAt: timestamp("featured_at"),
+  featuredDuration: integer("featured_duration"), // in seconds
+  
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Social Comments - from live streams
 export const socialComments = pgTable("social_comments", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
+  streamId: varchar("stream_id").references(() => liveStreams.id),
   customerId: varchar("customer_id").references(() => customers.id),
-  liveStreamId: varchar("live_stream_id").references(() => liveStreams.id),
-  postId: varchar("post_id"), // Facebook Post ID
-  commentId: text("comment_id").unique(), // Facebook Comment ID
-  parentCommentId: text("parent_comment_id"), // For reply threads
-  platform: text("platform").notNull(),
-  content: text("content").notNull(),
-  isConverted: boolean("is_converted").notNull().default(false),
-  orderId: varchar("order_id").references(() => orders.id),
+  
+  // Comment data
+  platform: text("platform").notNull(), // facebook, instagram, tiktok
+  platformCommentId: text("platform_comment_id").unique(),
+  message: text("message").notNull(),
+  authorName: text("author_name").notNull(),
+  authorId: text("author_id"),
+  authorImageUrl: text("author_image_url"),
+  
+  // Engagement
+  isQuestion: boolean("is_question").default(false),
+  isOrder: boolean("is_order").default(false),
+  sentiment: text("sentiment"), // positive, negative, neutral
+  
+  // Response
+  responseMessage: text("response_message"),
+  respondedAt: timestamp("responded_at"),
+  respondedBy: varchar("responded_by"),
+  
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Orders table
+export const orders = pgTable("orders", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
+  customerId: varchar("customer_id").references(() => customers.id),
+  streamId: varchar("stream_id").references(() => liveStreams.id),
+  
+  // Order details
+  orderNumber: text("order_number").unique(),
+  status: text("status").notNull().default("pending"), // pending, processing, shipped, delivered, cancelled
+  
+  // Amounts
+  subtotal: decimal("subtotal", { precision: 10, scale: 2 }).notNull(),
+  shipping: decimal("shipping", { precision: 10, scale: 2 }).default("0.00"),
+  tax: decimal("tax", { precision: 10, scale: 2 }).default("0.00"),
+  discount: decimal("discount", { precision: 10, scale: 2 }).default("0.00"),
+  total: decimal("total", { precision: 10, scale: 2 }).notNull(),
+  
+  // Payment
+  paymentMethod: text("payment_method"), // cod, card, bank_transfer
+  paymentStatus: text("payment_status").default("pending"), // pending, paid, failed, refunded
+  
+  // Delivery
+  deliveryMethod: text("delivery_method"), // courier, pickup, post
+  deliveryAddress: text("delivery_address"),
+  deliveryCity: text("delivery_city"),
+  deliveryPostalCode: text("delivery_postal_code"),
+  deliveryCountry: text("delivery_country").default("SK"),
+  
+  // Tracking
+  trackingNumber: text("tracking_number"),
+  trackingUrl: text("tracking_url"),
+  
+  // Notes
+  customerNote: text("customer_note"),
+  internalNote: text("internal_note"),
+  
+  // Dates
+  shippedAt: timestamp("shipped_at"),
+  deliveredAt: timestamp("delivered_at"),
+  cancelledAt: timestamp("cancelled_at"),
+  
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Order Items
+export const orderItems = pgTable("order_items", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
+  orderId: varchar("order_id").references(() => orders.id).notNull(),
+  productId: varchar("product_id").references(() => products.id),
+  combinationId: varchar("combination_id").references(() => productCombinations.id),
+  
+  // Product details (stored for history)
+  productName: text("product_name").notNull(),
+  productReference: text("product_reference"),
+  attributes: text("attributes"), // "Farba: Červená, Veľkosť: XL"
+  
+  // Pricing
+  unitPrice: decimal("unit_price", { precision: 10, scale: 2 }).notNull(),
+  quantity: integer("quantity").notNull(),
+  discount: decimal("discount", { precision: 10, scale: 2 }).default("0.00"),
+  total: decimal("total", { precision: 10, scale: 2 }).notNull(),
+  
+  // Status
+  status: text("status").default("pending"), // pending, prepared, shipped, delivered, returned
+  
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Messages table - customer communications  
 export const messages = pgTable("messages", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
-  customerId: varchar("customer_id").references(() => customers.id),
-  messageId: text("message_id").unique(), // Facebook Message ID
-  conversationId: text("conversation_id"), // Facebook Conversation ID
-  platform: text("platform").notNull(),
-  content: text("content").notNull(),
-  isFromCustomer: boolean("is_from_customer").notNull().default(true),
-  isRead: boolean("is_read").notNull().default(false),
-  createdAt: timestamp("created_at").defaultNow(),
-});
-
-// Insert schemas
-// Facebook Posts table for timeline management
-export const facebookPosts = pgTable("facebook_posts", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
-  postId: text("post_id").unique().notNull(), // Facebook Post ID
-  message: text("message"),
-  imageUrl: text("image_url"),
-  videoUrl: text("video_url"),
-  link: text("link"),
-  linkTitle: text("link_title"),
-  linkDescription: text("link_description"),
-  status: text("status").notNull().default("published"), // draft, scheduled, published
-  scheduledFor: timestamp("scheduled_for"),
-  likes: integer("likes").default(0),
-  comments: integer("comments").default(0),
-  shares: integer("shares").default(0),
-  reach: integer("reach").default(0),
-  createdAt: timestamp("created_at").defaultNow(),
-});
-
-// Facebook Page Settings table (tenant-specific pages)
-export const facebookPageSettings = pgTable("facebook_page_settings", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
-  pageId: text("page_id").unique().notNull(),
-  pageName: text("page_name").notNull(),
-  accessToken: text("access_token").notNull(),
-  webhookSecret: text("webhook_secret"),
-  isActive: boolean("is_active").notNull().default(true),
+  customerId: varchar("customer_id").references(() => customers.id).notNull(),
+  streamId: varchar("stream_id").references(() => liveStreams.id),
+  orderId: varchar("order_id").references(() => orders.id),
   
-  // Instagram integration for this page
-  enableInstagram: boolean("enable_instagram").notNull().default(false),
-  instagramAccountId: text("instagram_account_id"),
+  // Message details
+  direction: text("direction").notNull(), // inbound, outbound
+  channel: text("channel").notNull(), // facebook, instagram, email, sms
+  content: text("content").notNull(),
+  
+  // Status
+  status: text("status").default("sent"), // draft, sent, delivered, read, failed
+  isAutoReply: boolean("is_auto_reply").default(false),
+  
+  // Metadata from platforms
+  platformMessageId: text("platform_message_id").unique(),
+  platformThreadId: text("platform_thread_id"),
+  attachments: jsonb("attachments"), // URLs of images, videos, etc
+  
+  // Sentiment and tags
+  sentiment: text("sentiment"), // positive, negative, neutral, question, complaint
+  tags: text("tags").array().default([]), // order_inquiry, complaint, praise
+  
+  // Response tracking
+  respondedAt: timestamp("responded_at"),
+  respondedBy: varchar("responded_by"),
+  responseTime: integer("response_time"), // in seconds
+  
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// --- NEW: PHP COMPATIBLE TABLES ---
+// These tables provide backward compatibility with PHP system
+
+// Messages_in - compatible with existing PHP webhook system
+export const messagesIn = pgTable("messages_in", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  sender: text("sender").notNull(),
+  recipient: text("recipient").notNull(),
+  timestamp: text("timestamp").notNull(),
+  text: text("text"),
+  messageId: text("message_id"),
+  attachments: jsonb("attachments"),
+  isEcho: boolean("is_echo").default(false),
+  quickReply: jsonb("quick_reply"),
+  replyTo: jsonb("reply_to"),
+  referral: jsonb("referral"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// People - stores information about Facebook/IG users
+export const people = pgTable("people", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  fbId: text("fb_id").unique().notNull(), // Facebook/Instagram ID
+  name: text("name"),
+  firstName: text("first_name"),
+  lastName: text("last_name"),
+  profilePic: text("profile_pic"),
+  locale: text("locale"),
+  timezone: integer("timezone"),
+  gender: text("gender"),
+  isPaymentEnabled: boolean("is_payment_enabled").default(false),
+  lastActiveAt: timestamp("last_active_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Feed_comments - comments from FB/IG posts
+export const feedComments = pgTable("feed_comments", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  postId: text("post_id").notNull(), 
+  commentId: text("comment_id").unique().notNull(),
+  parentId: text("parent_id"), // for replies to comments
+  fromId: text("from_id").notNull(), // user who commented
+  fromName: text("from_name"),
+  message: text("message").notNull(),
+  createdTime: timestamp("created_time").notNull(),
+  likeCount: integer("like_count").default(0),
+  isHidden: boolean("is_hidden").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Feed_reactions - reactions to posts/comments
+export const feedReactions = pgTable("feed_reactions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  postId: text("post_id"),
+  commentId: text("comment_id"),
+  fromId: text("from_id").notNull(),
+  fromName: text("from_name"),
+  type: text("type").notNull(), // like, love, wow, haha, sad, angry, care
+  createdTime: timestamp("created_time").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Feed_posts - FB/IG posts
+export const feedPosts = pgTable("feed_posts", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  postId: text("post_id").unique().notNull(),
+  pageId: text("page_id").notNull(),
+  message: text("message"),
+  createdTime: timestamp("created_time").notNull(),
+  updatedTime: timestamp("updated_time"),
+  permalink: text("permalink"),
+  postType: text("post_type"), // photo, video, link, status
+  isLive: boolean("is_live").default(false),
+  attachments: jsonb("attachments"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Facebook webhook events - logs all webhook events
+export const facebookWebhookEvents = pgTable("facebook_webhook_events", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  eventType: text("event_type").notNull(), // messages, messaging_postbacks, feed, etc
+  senderId: text("sender_id"),
+  recipientId: text("recipient_id"),
+  timestamp: timestamp("timestamp"),
+  payload: jsonb("payload").notNull(), // raw webhook data
+  processed: boolean("processed").default(false),
+  processedAt: timestamp("processed_at"),
+  error: text("error"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Facebook interactions tracking 
+export const facebookInteractions = pgTable("facebook_interactions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  tenantId: varchar("tenant_id").references(() => tenants.id),
+  customerId: varchar("customer_id").references(() => customers.id),
+  
+  platform: text("platform").notNull(), // facebook, instagram
+  interactionType: text("interaction_type").notNull(), // comment, message, reaction
+  
+  // Content
+  content: text("content"),
+  sentiment: text("sentiment"), // positive, negative, neutral
+  
+  // IDs for deduplication
+  platformUserId: text("platform_user_id"),
+  platformContentId: text("platform_content_id"),
+  platformParentId: text("platform_parent_id"),
+  
+  // Metadata  
+  metadata: jsonb("metadata"),
+  
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Carts - shopping carts during live streams
+export const carts = pgTable("carts", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
+  customerId: varchar("customer_id").references(() => customers.id),
+  sessionId: text("session_id"),
+  
+  // Status
+  status: text("status").notNull().default("active"), // active, abandoned, converted
+  
+  // Totals
+  itemCount: integer("item_count").notNull().default(0),
+  total: decimal("total", { precision: 10, scale: 2 }).notNull().default("0.00"),
+  
+  // Conversion
+  convertedToOrderId: varchar("converted_to_order_id").references(() => orders.id),
+  abandonedAt: timestamp("abandoned_at"),
   
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
-// Facebook API Global Settings table (super admin central configuration)
-export const facebookApiSettings = pgTable("facebook_api_settings", {
+// Cart items
+export const cartItems = pgTable("cart_items", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  // Global Facebook App configuration
-  appId: text("app_id").notNull(),
-  appSecret: text("app_secret").notNull(),
-  accessToken: text("access_token"), // Added Access Token field
-  appsecretProof: text("appsecret_proof"),
-  webhookVerifyToken: text("webhook_verify_token").notNull(),
+  cartId: varchar("cart_id").references(() => carts.id).notNull(),
+  productId: varchar("product_id").references(() => products.id).notNull(),
+  combinationId: varchar("combination_id").references(() => productCombinations.id),
   
-  // Platform settings
-  isActive: boolean("is_active").notNull().default(true),
-  webhookUrl: text("webhook_url"), // Already exists, make it editable in UI
-  enableSecureMode: boolean("enable_secure_mode").notNull().default(true),
+  quantity: integer("quantity").notNull().default(1),
+  unitPrice: decimal("unit_price", { precision: 10, scale: 2 }).notNull(),
+  total: decimal("total", { precision: 10, scale: 2 }).notNull(),
   
-  // Instagram messaging support
-  enableInstagramMessaging: boolean("enable_instagram_messaging").notNull().default(false),
-  instagramBusinessAccountId: text("instagram_business_account_id"),
+  // Live stream context
+  addedFromStreamId: varchar("added_from_stream_id").references(() => liveStreams.id),
   
-  // API limits and monitoring
-  dailyApiLimit: integer("daily_api_limit").default(10000),
-  maxDailyRequests: integer("max_daily_requests").default(100000),
-  currentApiUsage: integer("current_api_usage").default(0),
-  lastUsageReset: timestamp("last_usage_reset").defaultNow(),
+  dateAdd: timestamp("date_add").defaultNow(),
+});
+
+// 🎯 EMOJI REAKCIE - Tabuľka pre emoji reakcie
+export const reactions = pgTable("reactions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
+  
+  // Typ reakcie a cieľová entita
+  targetType: text("target_type").notNull(), // "product", "message", "order", "stream"
+  targetId: varchar("target_id").notNull(), // ID cieľovej entity
+  
+  // Kto reagoval
+  userId: varchar("user_id").references(() => users.id),
+  customerId: varchar("customer_id").references(() => customers.id),
+  sessionId: text("session_id"), // Pre anonymné reakcie
+  
+  // Emoji reakcia
+  emoji: text("emoji").notNull(), // "❤️", "👍", "😍", "🔥", "⭐"
   
   // Metadata
   createdAt: timestamp("created_at").defaultNow(),
-  updatedAt: timestamp("updated_at").defaultNow(),
 });
 
-// Bulk messaging campaigns
-export const messagingCampaigns = pgTable("messaging_campaigns", {
+// Quick Response Templates - šablóny odpovedí
+export const quickResponseTemplates = pgTable("quick_response_templates", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
+  
+  // Template info
   name: text("name").notNull(),
-  message: text("message").notNull(),
-  platforms: text("platforms").array(), // ['facebook', 'instagram', 'whatsapp']
-  targetTags: text("target_tags").array(), // Customer tags to target
-  status: text("status").notNull().default("draft"), // draft, sending, completed, failed
-  totalRecipients: integer("total_recipients").default(0),
-  sentCount: integer("sent_count").default(0),
-  deliveredCount: integer("delivered_count").default(0),
-  failedCount: integer("failed_count").default(0),
-  scheduledFor: timestamp("scheduled_for"),
-  createdAt: timestamp("created_at").defaultNow(),
-  completedAt: timestamp("completed_at"),
-});
-
-// Campaign recipients tracking
-export const campaignRecipients = pgTable("campaign_recipients", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
-  campaignId: varchar("campaign_id").references(() => messagingCampaigns.id),
-  customerId: varchar("customer_id").references(() => customers.id),
-  platform: text("platform").notNull(), // facebook, instagram, whatsapp
-  status: text("status").notNull().default("pending"), // pending, sent, delivered, failed, read
-  sentAt: timestamp("sent_at"),
-  deliveredAt: timestamp("delivered_at"),
-  readAt: timestamp("read_at"),
-  errorMessage: text("error_message"),
-  createdAt: timestamp("created_at").defaultNow(),
-});
-
-// Dashboard Widget Layouts (user customizations)
-export const dashboardWidgetLayouts = pgTable("dashboard_widget_layouts", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
-  userId: varchar("user_id").references(() => users.id).notNull(),
-  layoutName: text("layout_name").default("default"),
-  widgetConfig: jsonb("widget_config").notNull(), // JSON array of widget configurations
-  isActive: boolean("is_active").default(true),
+  category: text("category").notNull(), // greeting, order_status, faq, promo
+  content: text("content").notNull(),
+  
+  // Usage stats
+  useCount: integer("use_count").default(0),
+  lastUsedAt: timestamp("last_used_at"),
+  
+  // Status
+  active: boolean("active").default(true),
+  
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
+
+// Facebook Pages - tracking pages we manage
+export const facebookPages = pgTable("facebook_pages", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
+  
+  pageId: text("page_id").unique().notNull(),
+  pageName: text("page_name").notNull(),
+  pageAccessToken: text("page_access_token"),
+  pageCategory: text("page_category"),
+  
+  // Permissions
+  permissions: text("permissions").array().default([]),
+  
+  // Status
+  active: boolean("active").default(true),
+  lastSyncedAt: timestamp("last_synced_at"),
+  
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Facebook Messenger Events - detailed tracking
+export const facebookMessengerEvents = pgTable("facebook_messenger_events", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  tenantId: varchar("tenant_id").references(() => tenants.id),
+  pageId: text("page_id").notNull(),
+  
+  eventType: text("event_type").notNull(), // message, postback, referral, read, delivery
+  senderId: text("sender_id").notNull(),
+  recipientId: text("recipient_id").notNull(),
+  
+  // Message content
+  messageId: text("message_id"),
+  messageText: text("message_text"),
+  attachments: jsonb("attachments"),
+  quickReply: jsonb("quick_reply"),
+  
+  // Postback data
+  postbackPayload: text("postback_payload"),
+  referralData: jsonb("referral_data"),
+  
+  // Status
+  isProcessed: boolean("is_processed").default(false),
+  processedAt: timestamp("processed_at"),
+  
+  timestamp: timestamp("timestamp").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Facebook Posts - storing post data
+export const facebookPosts = pgTable("facebook_posts", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
+  
+  postId: text("post_id").unique().notNull(),
+  pageId: text("page_id").notNull(),
+  message: text("message"),
+  permalink: text("permalink"),
+  postType: text("post_type"), // photo, video, link, status
+  
+  createdTime: timestamp("created_time").notNull(),
+  updatedTime: timestamp("updated_time"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Facebook Page Settings - per tenant page settings
+export const facebookPageSettings = pgTable("facebook_page_settings", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
+  
+  pageId: text("page_id").notNull(),
+  pageName: text("page_name"),
+  pageAccessToken: text("page_access_token"),
+  
+  webhookEnabled: boolean("webhook_enabled").default(true),
+  autoReplyEnabled: boolean("auto_reply_enabled").default(false),
+  
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Facebook API Settings - global settings (super admin only)
+export const facebookApiSettings = pgTable("facebook_api_settings", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  
+  appId: text("app_id"),
+  appSecret: text("app_secret"),
+  accessToken: text("access_token"),
+  appsecretProof: text("appsecret_proof"),
+  
+  webhookVerifyToken: text("webhook_verify_token"),
+  
+  dailyRequestLimit: integer("daily_request_limit").default(200000),
+  currentDayRequests: integer("current_day_requests").default(0),
+  lastResetDate: timestamp("last_reset_date"),
+  
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Facebook Live Events  - live stream specific events
+export const facebookLiveEvents = pgTable("facebook_live_events", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  tenantId: varchar("tenant_id").references(() => tenants.id),
+  streamId: varchar("stream_id").references(() => liveStreams.id),
+  
+  eventType: text("event_type").notNull(), // live_started, live_ended, viewer_joined, comment, reaction
+  pageId: text("page_id").notNull(),
+  videoId: text("video_id"),
+  
+  // Event data
+  viewerCount: integer("viewer_count"),
+  commentText: text("comment_text"),
+  reactionType: text("reaction_type"),
+  userId: text("user_id"),
+  userName: text("user_name"),
+  
+  // Metadata
+  metadata: jsonb("metadata"),
+  
+  timestamp: timestamp("timestamp").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// SCHEMAS AND TYPES
+
+export type UpsertUser = typeof users.$inferInsert;
+export type User = typeof users.$inferSelect;
 
 // Insert schemas
-export const insertUserSchema = createInsertSchema(users).omit({ id: true });
 export const insertTenantSchema = createInsertSchema(tenants).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertSubscriptionSchema = createInsertSchema(subscriptions).omit({ id: true, createdAt: true, updatedAt: true });
-export const insertProductSchema = createInsertSchema(products)
-  .omit({ id: true, dateAdd: true, dateUpd: true })
-  .extend({
-    price: z.coerce.number().min(0).optional(),
-    wholesalePrice: z.coerce.number().min(0).optional(),
-    unitPrice: z.coerce.number().min(0).optional(),
-    livePrice: z.coerce.number().min(0).optional(),
-    weight: z.coerce.number().min(0).optional(),
-    width: z.coerce.number().min(0).optional(),
-    height: z.coerce.number().min(0).optional(),
-    depth: z.coerce.number().min(0).optional(),
-    stockQuantity: z.coerce.number().int().min(0).optional(),
-    minimalQuantity: z.coerce.number().int().min(1).optional(),
-  });
+export const insertProductSchema = createInsertSchema(products).omit({ id: true, dateAdd: true, dateUpd: true });
 export const insertProductCategorySchema = createInsertSchema(productCategories).omit({ id: true, dateAdd: true, dateUpd: true });
-export const insertProductCategoryAssociationSchema = createInsertSchema(productCategoryAssociations).omit({ id: true });
-export const insertAttributeGroupSchema = createInsertSchema(attributeGroups).omit({ id: true });
-export const insertAttributeSchema = createInsertSchema(attributes).omit({ id: true });
-export const insertProductCombinationSchema = createInsertSchema(productCombinations).omit({ id: true, dateAdd: true, dateUpd: true });
-export const insertCombinationAttributeValueSchema = createInsertSchema(combinationAttributeValues).omit({ id: true });
-export const insertProductImageSchema = createInsertSchema(productImages).omit({ id: true, dateAdd: true });
-export const insertProductVideoSchema = createInsertSchema(productVideos).omit({ id: true, dateAdd: true });
-export const insertProductFeatureSchema = createInsertSchema(productFeatures).omit({ id: true });
-export const insertFeatureValueSchema = createInsertSchema(featureValues).omit({ id: true });
-export const insertProductFeatureValueSchema = createInsertSchema(productFeatureValues).omit({ id: true });
-export const insertCustomerSchema = createInsertSchema(customers).omit({ id: true, createdAt: true });
-export const insertOrderSchema = createInsertSchema(orders).omit({ id: true, createdAt: true });
-export const insertLiveStreamSchema = createInsertSchema(liveStreams).omit({ id: true, createdAt: true });
-export const insertSocialCommentSchema = createInsertSchema(socialComments).omit({ id: true, createdAt: true });
+export const insertCustomerSchema = createInsertSchema(customers).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertLiveStreamSchema = createInsertSchema(liveStreams).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertOrderSchema = createInsertSchema(orders).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertOrderItemSchema = createInsertSchema(orderItems).omit({ id: true, createdAt: true });
 export const insertMessageSchema = createInsertSchema(messages).omit({ id: true, createdAt: true });
+export const insertSocialCommentSchema = createInsertSchema(socialComments).omit({ id: true, createdAt: true });
+export const insertStreamProductSchema = createInsertSchema(streamProducts).omit({ id: true, createdAt: true });
+export const insertFacebookWebhookEventSchema = createInsertSchema(facebookWebhookEvents).omit({ id: true, createdAt: true });
+export const insertFacebookInteractionSchema = createInsertSchema(facebookInteractions).omit({ id: true, createdAt: true });
+export const insertFacebookPageSchema = createInsertSchema(facebookPages).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertFacebookPostSchema = createInsertSchema(facebookPosts).omit({ id: true, createdAt: true });
 export const insertFacebookPageSettingsSchema = createInsertSchema(facebookPageSettings).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertFacebookApiSettingsSchema = createInsertSchema(facebookApiSettings).omit({ id: true, createdAt: true, updatedAt: true });
-export const insertMessagingCampaignSchema = createInsertSchema(messagingCampaigns).omit({ id: true, createdAt: true, completedAt: true });
-export const insertCampaignRecipientSchema = createInsertSchema(campaignRecipients).omit({ id: true, createdAt: true });
-export const insertDashboardWidgetLayoutSchema = createInsertSchema(dashboardWidgetLayouts).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertReactionSchema = createInsertSchema(reactions).omit({ id: true, createdAt: true });
+export const insertQuickResponseTemplateSchema = createInsertSchema(quickResponseTemplates).omit({ id: true, createdAt: true, updatedAt: true });
 
-
-// Types first
-export type User = typeof users.$inferSelect;
-export type InsertUser = z.infer<typeof insertUserSchema>;
-export type UpsertUser = typeof users.$inferInsert;
-
+// Basic types
 export type Tenant = typeof tenants.$inferSelect;
 export type InsertTenant = z.infer<typeof insertTenantSchema>;
 
@@ -627,50 +1048,29 @@ export type InsertProduct = z.infer<typeof insertProductSchema>;
 export type ProductCategory = typeof productCategories.$inferSelect;
 export type InsertProductCategory = z.infer<typeof insertProductCategorySchema>;
 
-export type ProductCategoryAssociation = typeof productCategoryAssociations.$inferSelect;
-export type InsertProductCategoryAssociation = z.infer<typeof insertProductCategoryAssociationSchema>;
-
-export type AttributeGroup = typeof attributeGroups.$inferSelect;
-export type InsertAttributeGroup = z.infer<typeof insertAttributeGroupSchema>;
-
-export type Attribute = typeof attributes.$inferSelect;
-export type InsertAttribute = z.infer<typeof insertAttributeSchema>;
-
-export type ProductCombination = typeof productCombinations.$inferSelect;
-export type InsertProductCombination = z.infer<typeof insertProductCombinationSchema>;
-
-export type CombinationAttributeValue = typeof combinationAttributeValues.$inferSelect;
-export type InsertCombinationAttributeValue = z.infer<typeof insertCombinationAttributeValueSchema>;
-
-export type ProductImage = typeof productImages.$inferSelect;
-export type InsertProductImage = z.infer<typeof insertProductImageSchema>;
-
-export type ProductVideo = typeof productVideos.$inferSelect;
-export type InsertProductVideo = z.infer<typeof insertProductVideoSchema>;
-
-export type ProductFeature = typeof productFeatures.$inferSelect;
-export type InsertProductFeature = z.infer<typeof insertProductFeatureSchema>;
-
-export type FeatureValue = typeof featureValues.$inferSelect;
-export type InsertFeatureValue = z.infer<typeof insertFeatureValueSchema>;
-
-export type ProductFeatureValue = typeof productFeatureValues.$inferSelect;
-export type InsertProductFeatureValue = z.infer<typeof insertProductFeatureValueSchema>;
-
 export type Customer = typeof customers.$inferSelect;
 export type InsertCustomer = z.infer<typeof insertCustomerSchema>;
-
-export type Order = typeof orders.$inferSelect;
-export type InsertOrder = z.infer<typeof insertOrderSchema>;
 
 export type LiveStream = typeof liveStreams.$inferSelect;
 export type InsertLiveStream = z.infer<typeof insertLiveStreamSchema>;
 
-export type SocialComment = typeof socialComments.$inferSelect;
-export type InsertSocialComment = z.infer<typeof insertSocialCommentSchema>;
+export type Order = typeof orders.$inferSelect;
+export type InsertOrder = z.infer<typeof insertOrderSchema>;
+
+export type OrderItem = typeof orderItems.$inferSelect;
+export type InsertOrderItem = z.infer<typeof insertOrderItemSchema>;
 
 export type Message = typeof messages.$inferSelect;
 export type InsertMessage = z.infer<typeof insertMessageSchema>;
+
+export type SocialComment = typeof socialComments.$inferSelect;
+export type InsertSocialComment = z.infer<typeof insertSocialCommentSchema>;
+
+export type StreamProduct = typeof streamProducts.$inferSelect;
+export type InsertStreamProduct = z.infer<typeof insertStreamProductSchema>;
+
+export type FacebookPage = typeof facebookPages.$inferSelect;
+export type InsertFacebookPage = z.infer<typeof insertFacebookPageSchema>;
 
 export type FacebookPost = typeof facebookPosts.$inferSelect;
 export type InsertFacebookPost = z.infer<typeof insertFacebookPostSchema>;
@@ -681,286 +1081,9 @@ export type InsertFacebookPageSettings = z.infer<typeof insertFacebookPageSettin
 export type FacebookApiSettings = typeof facebookApiSettings.$inferSelect;
 export type InsertFacebookApiSettings = z.infer<typeof insertFacebookApiSettingsSchema>;
 
-// Facebook Webhook Event Log - replace CSV files from PHP
-export const facebookWebhookEvents = pgTable("facebook_webhook_events", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
-  
-  // Event identification
-  eventType: text("event_type").notNull(), // feed, live_videos, messaging
-  eventTime: timestamp("event_time").notNull(),
-  pageId: text("page_id").notNull(),
-  
-  // Raw webhook data for debugging
-  rawData: jsonb("raw_data").notNull(),
-  
-  // Processing status
-  processed: boolean("processed").default(false),
-  processedAt: timestamp("processed_at"),
-  errorMessage: text("error_message"),
-  
-  createdAt: timestamp("created_at").defaultNow(),
-});
-
-// Facebook Comments/Reactions (replaces reactions_and_comments.csv)
-export const facebookInteractions = pgTable("facebook_interactions", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
-  
-  // Facebook IDs
-  postId: text("post_id").notNull(),
-  commentId: text("comment_id"), // null for reactions
-  interactionId: text("interaction_id").unique().notNull(), // Facebook interaction ID
-  
-  // Interaction details
-  type: text("type").notNull(), // comment, like, love, angry, etc.
-  message: text("message"), // null for reactions
-  
-  // User info from Facebook
-  fromPsid: text("from_psid").notNull(),
-  fromName: text("from_name").notNull(),
-  fromProfilePic: text("from_profile_pic"),
-  
-  // Processing status
-  source: text("source").notNull(), // comment, messenger
-  isConverted: boolean("is_converted").default(false),
-  orderId: varchar("order_id").references(() => orders.id),
-  
-  eventTime: timestamp("event_time").notNull(),
-  createdAt: timestamp("created_at").defaultNow(),
-});
-
-// Facebook Messenger Events (replaces messengerpage.csv, messengeruser.csv)
-export const facebookMessengerEvents = pgTable("facebook_messenger_events", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
-  
-  // Facebook IDs
-  messageId: text("message_id").unique(),
-  senderId: text("sender_id").notNull(), // PSID
-  recipientId: text("recipient_id").notNull(), // Page ID
-  
-  // Message content
-  messageText: text("message_text"),
-  messageType: text("message_type").default("text"), // text, image, file, etc.
-  attachments: jsonb("attachments"), // For images, files, etc.
-  
-  // Direction
-  isIncoming: boolean("is_incoming").notNull().default(true),
-  
-  // User info
-  senderName: text("sender_name"),
-  senderProfilePic: text("sender_profile_pic"),
-  
-  eventTime: timestamp("event_time").notNull(),
-  createdAt: timestamp("created_at").defaultNow(),
-});
-
-// Facebook Live Events (replaces live.csv)
-export const facebookLiveEvents = pgTable("facebook_live_events", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
-  
-  videoId: text("video_id").notNull(),
-  status: text("status").notNull(), // live, scheduled, ended
-  title: text("title"),
-  description: text("description"),
-  
-  // Metrics
-  viewerCount: integer("viewer_count").default(0),
-  totalViews: integer("total_views").default(0),
-  
-  eventTime: timestamp("event_time").notNull(),
-  createdAt: timestamp("created_at").defaultNow(),
-});
-
-// 🎭 EMOJI REACTIONS SYSTEM - Univerzálne reakcie pre správy, produkty, live streamy
-export const reactions = pgTable("reactions", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
-  
-  // Na čo sa reaguje
-  targetType: text("target_type").notNull(), // 'message', 'product', 'live_stream', 'order', 'customer'
-  targetId: varchar("target_id").notNull(), // ID cieľového objektu
-  
-  // Kto reaguje
-  userId: varchar("user_id").references(() => users.id), // null pre reakcie zákazníkov
-  customerId: varchar("customer_id").references(() => customers.id), // null pre reakcie operátorov
-  
-  // Aká reakcia
-  emoji: text("emoji").notNull(), // '👍', '❤️', '😍', '🔥', '👎', '🤔', '💯', '😂', '😱', '💀'
-  emojiName: text("emoji_name").notNull(), // 'thumbs_up', 'heart', 'heart_eyes', 'fire', 'thumbs_down', 'thinking'
-  
-  // Kontext
-  platform: text("platform").default("dashboard"), // 'dashboard', 'messenger', 'instagram', 'whatsapp'
-  context: text("context"), // 'live_commerce', 'customer_support', 'product_feedback'
-  metadata: jsonb("metadata"), // Dodatočné dáta
-  
-  // Sledovanie
-  isActive: boolean("is_active").notNull().default(true), // Pre soft delete
-  
-  createdAt: timestamp("created_at").defaultNow(),
-  updatedAt: timestamp("updated_at").defaultNow(),
-}, (table) => {
-  return {
-    // Unique constraint - jeden človek môže mať len jednu reakciu na jeden target
-    uniqueReaction: index("unique_reaction_idx").on(
-      table.targetType, 
-      table.targetId, 
-      table.userId, 
-      table.customerId,
-      table.tenantId
-    ),
-    // Index pre rýchle vyhľadávanie
-    targetLookup: index("reactions_target_idx").on(table.targetType, table.targetId, table.tenantId),
-    // Index pre časové dotazy
-    timeIndex: index("reactions_time_idx").on(table.createdAt),
-  };
-});
-
-// 🎯 QUICK RESPONSE TEMPLATES - Prednastavené emoji odpovede pre rýchlu komunikáciu
-export const quickResponseTemplates = pgTable("quick_response_templates", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
-  
-  // Template info
-  name: text("name").notNull(), // "Pozitívna odpoveď", "Ospravedlnenie", "Ďakujem"
-  emoji: text("emoji").notNull(), // '👍❤️😊'
-  text: text("text"), // Voliteľný text s emoji
-  
-  // Kategorizácia
-  category: text("category").notNull(), // 'positive', 'negative', 'neutral', 'question', 'urgent'
-  context: text("context").notNull(), // 'customer_support', 'live_commerce', 'general'
-  platform: text("platform").array().default([]), // ['messenger', 'instagram', 'dashboard']
-  
-  // Nastavenia
-  isActive: boolean("is_active").notNull().default(true),
-  sortOrder: integer("sort_order").notNull().default(0),
-  
-  // Použitie
-  usageCount: integer("usage_count").notNull().default(0),
-  lastUsed: timestamp("last_used"),
-  
-  createdAt: timestamp("created_at").defaultNow(),
-  updatedAt: timestamp("updated_at").defaultNow(),
-});
-
-// PHP Webhook Compatible Tables - Presne ako v PHP systéme
-export const messagesIn = pgTable("messages_in", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  eventTime: timestamp("event_time").notNull(),
-  pageId: text("page_id").notNull(),
-  senderId: text("sender_id").notNull(),
-  senderName: text("sender_name"),
-  senderPic: text("sender_pic"),
-  senderUrl: text("sender_url"),
-  recipientId: text("recipient_id").notNull(),
-  kind: text("kind").notNull(), // MESSAGE, ECHO, POSTBACK
-  mid: text("mid").unique(), // 🔧 OPRAVA: Pridaný unique constraint pre ON CONFLICT
-  text: text("text"),
-  meta: jsonb("meta"),
-  createdAt: timestamp("created_at").defaultNow(),
-});
-
-export const people = pgTable("people", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  eventTime: timestamp("event_time").notNull(),
-  pageId: text("page_id").notNull(),
-  userId: text("user_id").notNull().unique(),
-  fullName: text("full_name"),
-  profilePic: text("profile_pic"),
-  profileUrl: text("profile_url"),
-  source: text("source").notNull(), // messaging, feed
-  createdAt: timestamp("created_at").defaultNow(),
-  updatedAt: timestamp("updated_at").defaultNow(),
-});
-
-export const feedComments = pgTable("feed_comments", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  eventTime: timestamp("event_time").notNull(),
-  pageId: text("page_id").notNull(),
-  postId: text("post_id").notNull(),
-  commentId: text("comment_id").notNull().unique(),
-  verb: text("verb").notNull(), // add, edit, remove
-  fromId: text("from_id"),
-  fromName: text("from_name"),
-  message: text("message"),
-  parentId: text("parent_id"),
-  createdAt: timestamp("created_at").defaultNow(),
-});
-
-export const feedReactions = pgTable("feed_reactions", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  eventTime: timestamp("event_time").notNull(),
-  pageId: text("page_id").notNull(),
-  postId: text("post_id").notNull(),
-  commentId: text("comment_id"),
-  verb: text("verb").notNull(), // add, remove
-  fromId: text("from_id"),
-  fromName: text("from_name"),
-  reactionType: text("reaction_type").notNull(), // LIKE, LOVE, ANGRY, etc.
-  parentId: text("parent_id"),
-  createdAt: timestamp("created_at").defaultNow(),
-});
-
-export const feedPosts = pgTable("feed_posts", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  eventTime: timestamp("event_time").notNull(),
-  pageId: text("page_id").notNull(),
-  postId: text("post_id").notNull().unique(),
-  verb: text("verb").notNull(), // add, edit, remove
-  item: text("item"), // status, photo, video, etc.
-  message: text("message"),
-  fromId: text("from_id"),
-  fromName: text("from_name"),
-  attachmentsJson: jsonb("attachments_json"),
-  createdAt: timestamp("created_at").defaultNow(),
-});
-
-// Extended types for API responses
-export type OrderWithDetails = Order & {
-  customer?: Customer;
-  product?: Product;
-};
-
-export type CommentWithDetails = SocialComment & {
-  customer?: Customer;
-  liveStream?: LiveStream;
-  post?: FacebookPost;
-  replies?: SocialComment[];
-};
-
-export type MessagingCampaign = typeof messagingCampaigns.$inferSelect;
-export type InsertMessagingCampaign = z.infer<typeof insertMessagingCampaignSchema>;
-
-export type CampaignRecipient = typeof campaignRecipients.$inferSelect;
-export type InsertCampaignRecipient = z.infer<typeof insertCampaignRecipientSchema>;
-
-export type DashboardWidgetLayout = typeof dashboardWidgetLayouts.$inferSelect;
-export type InsertDashboardWidgetLayout = z.infer<typeof insertDashboardWidgetLayoutSchema>;
-
-// Webhook Insert schemas (need to be after table definitions)
-export const insertFacebookWebhookEventSchema = createInsertSchema(facebookWebhookEvents).omit({ id: true, createdAt: true });
-export const insertFacebookInteractionSchema = createInsertSchema(facebookInteractions).omit({ id: true, createdAt: true });
-export const insertFacebookMessengerEventSchema = createInsertSchema(facebookMessengerEvents).omit({ id: true, createdAt: true });
-export const insertFacebookLiveEventSchema = createInsertSchema(facebookLiveEvents).omit({ id: true, createdAt: true });
-
-// 🎭 EMOJI REACTIONS - TypeScript typy
-export const insertReactionSchema = createInsertSchema(reactions).omit({ 
-  id: true, 
-  createdAt: true, 
-  updatedAt: true 
-});
-export const insertQuickResponseTemplateSchema = createInsertSchema(quickResponseTemplates).omit({ 
-  id: true, 
-  createdAt: true, 
-  updatedAt: true,
-  usageCount: true,
-  lastUsed: true
-});
-
 export type Reaction = typeof reactions.$inferSelect;
 export type InsertReaction = z.infer<typeof insertReactionSchema>;
+
 export type QuickResponseTemplate = typeof quickResponseTemplates.$inferSelect;
 export type InsertQuickResponseTemplate = z.infer<typeof insertQuickResponseTemplateSchema>;
 
@@ -994,10 +1117,10 @@ export const insertFeedReactionsSchema = createInsertSchema(feedReactions).omit(
 export const insertFeedPostsSchema = createInsertSchema(feedPosts).omit({ id: true, createdAt: true });
 
 export type FacebookWebhookEvent = typeof facebookWebhookEvents.$inferSelect;
-export type InsertFacebookWebhookEvent = z.infer<typeof insertFacebookWebhookEventSchema>;
+export type InsertFacebookWebhookEvent = typeof facebookWebhookEvents.$inferInsert;
 
 export type FacebookInteraction = typeof facebookInteractions.$inferSelect;
-export type InsertFacebookInteraction = z.infer<typeof insertFacebookInteractionSchema>;
+export type InsertFacebookInteraction = typeof facebookInteractions.$inferInsert;
 
 export type FacebookMessengerEvent = typeof facebookMessengerEvents.$inferSelect;
 export type InsertFacebookMessengerEvent = z.infer<typeof insertFacebookMessengerEventSchema>;
@@ -1034,7 +1157,7 @@ export const productAttributes = pgTable("product_attributes", {
 export const productAttributeValues = pgTable("product_attribute_values", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   attributeId: varchar("attribute_id").notNull().references(() => productAttributes.id),
-  value: varchar("value", { length: 255 }).notNull(), // "Červená", "XL", "Bavlna"
+  value: text("value").notNull(), // "Červená", "XL", "Bavlna"
   colorCode: varchar("color_code", { length: 7 }), // "#FF0000" pre farby
   sortOrder: integer("sort_order").default(0),
   tenantId: varchar("tenant_id").notNull().references(() => tenants.id),
@@ -1044,14 +1167,25 @@ export const productAttributeValues = pgTable("product_attribute_values", {
 export const productVariants = pgTable("product_variants", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   productId: varchar("product_id").notNull().references(() => products.id),
-  name: varchar("name", { length: 255 }), // "Červená - XL"
-  reference: varchar("reference", { length: 255 }), // "PROD-001-RED-XL"
-  price: decimal("price", { precision: 10, scale: 2 }),
-  livePrice: decimal("live_price", { precision: 10, scale: 2 }),
-  stockQuantity: integer("stock_quantity").default(0),
-  weight: decimal("weight", { precision: 10, scale: 6 }),
-  active: boolean("active").default(true),
-  isDefault: boolean("is_default").default(false), // Hlavný variant
+  sku: varchar("sku", { length: 100 }).notNull().unique(),
+  
+  // Price & Stock
+  price: decimal("price", { precision: 10, scale: 2 }).notNull(),
+  compareAtPrice: decimal("compare_at_price", { precision: 10, scale: 2 }),
+  stock: integer("stock").notNull().default(0),
+  lowStockThreshold: integer("low_stock_threshold").default(5),
+  
+  // Physical properties
+  weight: decimal("weight", { precision: 10, scale: 3 }),
+  barcode: varchar("barcode", { length: 50 }),
+  
+  // Images
+  imageUrl: text("image_url"),
+  
+  // Status
+  isActive: boolean("is_active").notNull().default(true),
+  isDefault: boolean("is_default").notNull().default(false),
+  
   tenantId: varchar("tenant_id").notNull().references(() => tenants.id),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
@@ -1061,20 +1195,48 @@ export const productVariantAttributes = pgTable("product_variant_attributes", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   variantId: varchar("variant_id").notNull().references(() => productVariants.id),
   attributeId: varchar("attribute_id").notNull().references(() => productAttributes.id),
-  valueId: varchar("value_id").notNull().references(() => productAttributeValues.id),
+  attributeValueId: varchar("attribute_value_id").notNull().references(() => productAttributeValues.id),
   tenantId: varchar("tenant_id").notNull().references(() => tenants.id),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
-// Variant Type Definitions
+// Insert schemas for variants
+export const insertProductAttributeSchema = createInsertSchema(productAttributes).omit({ id: true, createdAt: true });
+export const insertProductAttributeValueSchema = createInsertSchema(productAttributeValues).omit({ id: true, createdAt: true });
+export const insertProductVariantSchema = createInsertSchema(productVariants).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertProductVariantAttributeSchema = createInsertSchema(productVariantAttributes).omit({ id: true, createdAt: true });
+
+// Types for variants
 export type ProductAttribute = typeof productAttributes.$inferSelect;
-export type InsertProductAttribute = typeof productAttributes.$inferInsert;
+export type InsertProductAttribute = z.infer<typeof insertProductAttributeSchema>;
 
 export type ProductAttributeValue = typeof productAttributeValues.$inferSelect;
-export type InsertProductAttributeValue = typeof productAttributeValues.$inferInsert;
+export type InsertProductAttributeValue = z.infer<typeof insertProductAttributeValueSchema>;
 
 export type ProductVariant = typeof productVariants.$inferSelect;
-export type InsertProductVariant = typeof productVariants.$inferInsert;
+export type InsertProductVariant = z.infer<typeof insertProductVariantSchema>;
 
 export type ProductVariantAttribute = typeof productVariantAttributes.$inferSelect;
-export type InsertProductVariantAttribute = typeof productVariantAttributes.$inferInsert;
+export type InsertProductVariantAttribute = z.infer<typeof insertProductVariantAttributeSchema>;
+
+// Gamification types
+export type Achievement = typeof achievements.$inferSelect;
+export type InsertAchievement = typeof achievements.$inferInsert;
+
+export type UserAchievement = typeof userAchievements.$inferSelect;
+export type InsertUserAchievement = typeof userAchievements.$inferInsert;
+
+export type UserGamificationProfile = typeof userGamificationProfiles.$inferSelect;
+export type InsertUserGamificationProfile = typeof userGamificationProfiles.$inferInsert;
+
+export type DiscoveryActivity = typeof discoveryActivities.$inferSelect;
+export type InsertDiscoveryActivity = typeof discoveryActivities.$inferInsert;
+
+export type DailyChallenge = typeof dailyChallenges.$inferSelect;
+export type InsertDailyChallenge = typeof dailyChallenges.$inferInsert;
+
+export type UserDailyChallenge = typeof userDailyChallenges.$inferSelect;
+export type InsertUserDailyChallenge = typeof userDailyChallenges.$inferInsert;
+
+export type LeaderboardEntry = typeof leaderboard.$inferSelect;
+export type InsertLeaderboardEntry = typeof leaderboard.$inferInsert;
