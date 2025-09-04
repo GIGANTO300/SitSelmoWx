@@ -945,10 +945,11 @@ export default function ProductEdit() {
                   </ul>
                 </div>
 
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                  {/* SPRÁVA ATRIBÚTOV */}
-                  <div className="space-y-4">
-                    <h4 className="font-semibold flex items-center gap-2">
+                {/* SEKCIA VARIANTOV - VERTIKÁLNE USPORIADANIE PLNÁ ŠÍRKA */}
+                <div className="space-y-8">
+                  {/* SPRÁVA ATRIBÚTOV - HORNÁ ČASŤ */}
+                  <div className="space-y-4 border rounded-lg p-6 bg-gray-50/50">
+                    <h4 className="font-semibold flex items-center gap-2 text-lg">
                       🏷️ Dostupné atribúty
                     </h4>
 
@@ -1494,9 +1495,9 @@ export default function ProductEdit() {
                     </div>
                   </div>
 
-                  {/* GENEROVANÉ VARIANTY */}
-                  <div className="space-y-4">
-                    <h4 className="font-semibold flex items-center gap-2">
+                  {/* GENEROVANÉ VARIANTY - DOLNÁ ČASŤ S VÄČŠÍM PRIESTOROM */}
+                  <div className="space-y-4 border rounded-lg p-6 bg-white">
+                    <h4 className="font-semibold flex items-center gap-2 text-lg">
                       🔄 Generované varianty
                     </h4>
 
@@ -1534,23 +1535,22 @@ export default function ProductEdit() {
                     </div>
 
                     {variants.length === 0 ? (
-                      <div className="border border-dashed border-gray-300 rounded-lg p-4 text-center text-gray-500">
-                        <Sparkles className="w-8 h-8 mx-auto mb-2 text-gray-400" />
-                        <p className="text-sm">Žiadne varianty</p>
-                        <p className="text-xs text-gray-400">
-                          Použite tlačidlá vyššie na vytvorenie alebo pridanie
-                          variantov
+                      <div className="border border-dashed border-gray-300 rounded-lg p-8 text-center text-gray-500">
+                        <Sparkles className="w-12 h-12 mx-auto mb-3 text-gray-400" />
+                        <p className="text-lg font-medium">Zatiaľ žiadne varianty</p>
+                        <p className="text-sm text-gray-400 mt-1">
+                          Použite tlačidlá vyššie na vytvorenie alebo pridanie variantov
                         </p>
                       </div>
                     ) : (
-                      <div className="space-y-3 max-h-64 overflow-y-auto">
+                      <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4 max-h-[800px] overflow-y-auto p-4 bg-gray-50/30 rounded">
                         {variants.map((variant) => (
                           <div
                             key={variant.id}
-                            className="border rounded-lg p-3 space-y-2"
+                            className="border rounded-lg p-4 space-y-3 bg-white hover:shadow-md transition-shadow h-fit"
                           >
                             <div className="flex items-center justify-between">
-                              <div className="font-medium text-sm">
+                              <div className="font-medium text-base">
                                 {variant.combination.length > 0
                                   ? variant.combination
                                       .map((attr: any) => attr.label)
@@ -1592,10 +1592,10 @@ export default function ProductEdit() {
                               </div>
                             </div>
                             <div className="space-y-3">
-                              <div className="grid grid-cols-3 gap-2 text-sm">
+                              <div className="grid grid-cols-2 gap-3">
                                 <div>
                                   <Label className="text-xs text-gray-500">
-                                    Cena
+                                    Cena (€)
                                   </Label>
                                   <Input
                                     type="number"
@@ -1613,7 +1613,7 @@ export default function ProductEdit() {
                                 </div>
                                 <div>
                                   <Label className="text-xs text-gray-500">
-                                    Sklad
+                                    Skladové zásoby
                                   </Label>
                                   <Input
                                     type="number"
@@ -1628,48 +1628,49 @@ export default function ProductEdit() {
                                     className="h-8 text-sm"
                                   />
                                 </div>
-                                <div>
-                                  <Label className="text-xs text-gray-500">
-                                    Referencia
-                                  </Label>
-                                  <Input
-                                    value={variant.reference}
-                                    onChange={(e) =>
-                                      updateVariant(
-                                        variant.id,
-                                        "reference",
-                                        e.target.value,
-                                      )
-                                    }
-                                    className="h-8 text-sm"
-                                  />
-                                </div>
+                              </div>
+                              <div>
+                                <Label className="text-xs text-gray-500">
+                                  Referencia variantu
+                                </Label>
+                                <Input
+                                  value={variant.reference}
+                                  onChange={(e) =>
+                                    updateVariant(
+                                      variant.id,
+                                      "reference",
+                                      e.target.value,
+                                    )
+                                  }
+                                  className="h-8 text-sm"
+                                  placeholder="SKU alebo kód variantu"
+                                />
                               </div>
 
                               {/* FOTKA PRE VARIANT */}
-                              <div className="flex items-center gap-3 p-2 bg-gray-50 rounded border">
-                                <div className="flex-shrink-0">
-                                  {variant.image ? (
-                                    <img
-                                      src={variant.image}
-                                      alt={`Variant ${variant.combination.map((attr: any) => attr.label).join(" + ")}`}
-                                      className="w-12 h-12 object-cover rounded border"
-                                    />
-                                  ) : (
-                                    <div className="w-12 h-12 border-2 border-dashed border-gray-300 rounded flex items-center justify-center">
-                                      <Camera className="w-5 h-5 text-gray-400" />
-                                    </div>
-                                  )}
-                                </div>
-                                <div className="flex-1">
-                                  <div className="text-xs text-gray-500 mb-1">
-                                    Fotka pre tento variant
+                              <div className="border-t pt-3 mt-2">
+                                <Label className="text-xs text-gray-500 mb-2 block">
+                                  Fotka variantu
+                                </Label>
+                                <div className="flex items-center gap-3">
+                                  <div className="flex-shrink-0">
+                                    {variant.image ? (
+                                      <img
+                                        src={variant.image}
+                                        alt={`Variant ${variant.combination.map((attr: any) => attr.label).join(" + ")}`}
+                                        className="w-16 h-16 object-cover rounded border"
+                                      />
+                                    ) : (
+                                      <div className="w-16 h-16 border-2 border-dashed border-gray-300 rounded flex items-center justify-center bg-gray-50">
+                                        <Camera className="w-6 h-6 text-gray-400" />
+                                      </div>
+                                    )}
                                   </div>
-                                  <div className="flex gap-2">
+                                  <div className="flex-1 flex flex-col gap-2">
                                     <Button
                                       variant="outline"
                                       size="sm"
-                                      className="h-7 text-xs"
+                                      className="h-8 text-xs flex-1"
                                       onClick={() => {
                                         const input =
                                           document.createElement("input");
@@ -1694,13 +1695,14 @@ export default function ProductEdit() {
                                         input.click();
                                       }}
                                     >
-                                      📷 Nahrať fotku
+                                      <Camera className="w-3 h-3 mr-1" />
+                                      Nahrať
                                     </Button>
                                     {variant.image && (
                                       <Button
-                                        variant="outline"
+                                        variant="ghost"
                                         size="sm"
-                                        className="h-7 text-xs text-red-500 hover:text-red-700"
+                                        className="h-8 text-xs text-red-500 hover:text-red-700 hover:bg-red-50"
                                         onClick={() =>
                                           updateVariant(
                                             variant.id,
@@ -1709,7 +1711,7 @@ export default function ProductEdit() {
                                           )
                                         }
                                       >
-                                        ❌ Odstrániť
+                                        <Trash2 className="w-3 h-3" />
                                       </Button>
                                     )}
                                   </div>
