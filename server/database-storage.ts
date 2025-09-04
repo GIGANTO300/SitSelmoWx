@@ -355,7 +355,8 @@ export class DatabaseStorage implements IStorage {
         description: '🌹 Žiarivé červené šaty s kvetinovým vzorom. Perfektné na letné oslavy a romantické stretnutia.',
         price: 54.99,
         stock: 18,
-        imageUrl: '/product-images/Červené_letné_šaty_f3de6e22.png',
+        images: ['/product-images/Červené_letné_šaty_f3de6e22.png'],
+        mainImageIndex: 0,
         tenantId,
         createdAt: new Date()
       },
@@ -367,7 +368,8 @@ export class DatabaseStorage implements IStorage {
         description: '🌼 Elegantná blúzka s jemným kvetinovým vzorom v vintage štýle. Materiál je príjemný na dotyk a priedušný.',
         price: 32.99,
         stock: 42,
-        imageUrl: '/product-images/Kvetinová_blúzka_3fe39e7f.png',
+        images: ['/product-images/Kvetinová_blúzka_3fe39e7f.png'],
+        mainImageIndex: 0,
         tenantId,
         createdAt: new Date()
       },
@@ -379,7 +381,8 @@ export class DatabaseStorage implements IStorage {
         description: '💪 Trendové dámske džínsy s perfektnym strihom. Vyrobené z prémiového denimu s elastanom pre maximálne pohodlie.',
         price: 67.99,
         stock: 35,
-        imageUrl: '/product-images/Dámske_džínsy_5ac66457.png',
+        images: ['/product-images/Dámske_džínsy_5ac66457.png'],
+        mainImageIndex: 0,
         tenantId,
         createdAt: new Date()
       },
@@ -391,7 +394,8 @@ export class DatabaseStorage implements IStorage {
         description: '🍂 Elegantný béžový kabát na zimnú sezónu. Teplý, pohodlný a štýlový. Dostupný vo viacerých veľkostiach.',
         price: 129.99,
         stock: 12,
-        imageUrl: '/product-images/Béžový_kabát_70f3d233.png',
+        images: ['/product-images/Béžový_kabát_70f3d233.png'],
+        mainImageIndex: 0,
         tenantId,
         createdAt: new Date()
       },
@@ -403,7 +407,8 @@ export class DatabaseStorage implements IStorage {
         description: 'Štýlová kožená kabelka s minimalistickým dizajnom. Ideálna na každodenné používanie.',
         price: 78.99,
         stock: 28,
-        imageUrl: '/product-images/Hnedá_kabelka_301407f0.png',
+        images: ['/product-images/Hnedá_kabelka_301407f0.png'],
+        mainImageIndex: 0,
         tenantId,
         createdAt: new Date()
       },
@@ -415,7 +420,8 @@ export class DatabaseStorage implements IStorage {
         description: 'Elegantná hodvábna blúzka ideálna do práce. Klasický strih s guličkovými gombíkmi.',
         price: 89.99,
         stock: 15,
-        imageUrl: '/product-images/Biela_hodvábna_blúzka_ea7948dc.png',
+        images: ['/product-images/Biela_hodvábna_blúzka_ea7948dc.png'],
+        mainImageIndex: 0,
         tenantId,
         createdAt: new Date()
       },
@@ -426,7 +432,8 @@ export class DatabaseStorage implements IStorage {
         description: 'Moderná čierna kožená bunda v biker štýle. Perfektná pre streetwear outfity.',
         price: 156.99,
         stock: 8,
-        imageUrl: '/product-images/Čierna_kožená_bunda_92bb685a.png',
+        images: ['/product-images/Čierna_kožená_bunda_92bb685a.png'],
+        mainImageIndex: 0,
         tenantId,
         createdAt: new Date()
       },
@@ -437,7 +444,8 @@ export class DatabaseStorage implements IStorage {
         description: 'Profesionálne čierne nohavice s vysokým pásom. Ideálne do kancelárie.',
         price: 45.99,
         stock: 32,
-        imageUrl: '/product-images/Čierne_nohavice_a3a1cecb.png',
+        images: ['/product-images/Čierne_nohavice_a3a1cecb.png'],
+        mainImageIndex: 0,
         tenantId,
         createdAt: new Date()
       },
@@ -448,7 +456,8 @@ export class DatabaseStorage implements IStorage {
         description: 'Jemný zlatý set náhrdelníka a náušníc. Minimalistický dizajn pre každodenné nosenie.',
         price: 124.99,
         stock: 12,
-        imageUrl: '/product-images/Zlatý_šperk_set_5d29c4bc.png',
+        images: ['/product-images/Zlatý_šperk_set_5d29c4bc.png'],
+        mainImageIndex: 0,
         tenantId,
         createdAt: new Date()
       },
@@ -459,7 +468,8 @@ export class DatabaseStorage implements IStorage {
         description: 'Žiarivé červené šaty s kvetinovým vzorom. Perfektné na letné oslavy.',
         price: 64.99,
         stock: 22,
-        imageUrl: '/product-images/Červené_letné_šaty_f3de6e22.png',
+        images: ['/product-images/Červené_letné_šaty_f3de6e22.png'],
+        mainImageIndex: 0,
         tenantId,
         createdAt: new Date()
       }
