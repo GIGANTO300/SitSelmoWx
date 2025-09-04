@@ -20,6 +20,7 @@ import multer from 'multer';
 import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
 import { aiEcommerceService } from "./ai-service";
 import { registerAIRoutes } from "./ai-routes";
+import { registerImportExportRoutes } from "./import-export-routes";
 
 export async function registerRoutes(app: Express): Promise<Server> {
 
@@ -28,6 +29,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   
   // Register AI routes
   registerAIRoutes(app);
+  
+  // Register Import/Export routes
+  registerImportExportRoutes(app);
   
   // Multer setup for file uploads
   const upload = multer({

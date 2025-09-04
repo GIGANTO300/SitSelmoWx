@@ -21,6 +21,7 @@ import AdminTenantDetail from "@/pages/admin-tenant-detail";
 import Categories from "@/pages/categories";
 import Attributes from "@/pages/attributes";
 import DiscoveryPage from "@/pages/discovery";
+import DataManagement from "@/pages/data-management";
 
 function Router() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -42,6 +43,7 @@ function Router() {
           <Route path="/live-streams" component={LiveStreams} />
           <Route path="/messages" component={Messages} />
           <Route path="/discovery" component={DiscoveryPage} />
+          <Route path="/data-management" component={DataManagement} />
           <Route path="/test-upload" component={TestUpload} />
           <Route path="/settings" component={Settings} />
           <Route path="/admin/facebook" component={FacebookApiSettings} />
