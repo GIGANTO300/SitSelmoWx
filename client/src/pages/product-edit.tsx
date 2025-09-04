@@ -253,9 +253,6 @@ export default function ProductEdit() {
       // Initialize media
       setUploadedImages(product.images || []);
 
-      // Initialize rich content
-      setRichContent(product.description || "");
-
       // Initialize SEO data
       setSeoData({
         title: product.metaTitle || product.name,
@@ -1876,7 +1873,39 @@ export default function ProductEdit() {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <SEOOptimizer data={seoData} onChange={setSeoData} />
+                <div className="space-y-4">
+                  <div>
+                    <Label htmlFor="seo-title">SEO nadpis</Label>
+                    <Input
+                      id="seo-title"
+                      value={seoData.title || ""}
+                      onChange={(e) => setSeoData({ ...seoData, title: e.target.value })}
+                      placeholder="Zadajte SEO nadpis"
+                      data-testid="input-seo-title"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="seo-description">SEO popis</Label>
+                    <Textarea
+                      id="seo-description"
+                      value={seoData.description || ""}
+                      onChange={(e) => setSeoData({ ...seoData, description: e.target.value })}
+                      placeholder="Zadajte SEO popis"
+                      rows={3}
+                      data-testid="input-seo-description"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="seo-keywords">Kľúčové slová</Label>
+                    <Input
+                      id="seo-keywords"
+                      value={seoData.keywords || ""}
+                      onChange={(e) => setSeoData({ ...seoData, keywords: e.target.value })}
+                      placeholder="Zadajte kľúčové slová oddelené čiarkou"
+                      data-testid="input-seo-keywords"
+                    />
+                  </div>
+                </div>
               </CardContent>
             </Card>
 
