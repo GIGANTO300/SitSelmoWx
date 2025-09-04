@@ -1618,6 +1618,12 @@ export default function ProductEdit() {
                                   <Input
                                     type="number"
                                     value={variant.stock || ""}
+                                    onFocus={(e) => {
+                                      // Vyčisti pole ak je hodnota 0
+                                      if (variant.stock === 0) {
+                                        e.target.select();
+                                      }
+                                    }}
                                     onChange={(e) => {
                                       const value = e.target.value;
                                       updateVariant(
