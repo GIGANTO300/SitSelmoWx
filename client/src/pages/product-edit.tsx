@@ -908,26 +908,44 @@ export default function ProductEdit() {
                     onSuggestionApply={(suggestion) => {
                       if (suggestion.optimizedTitle) {
                         form.setValue("name", suggestion.optimizedTitle);
+                        toast({
+                          title: "✅ Názov aktualizovaný",
+                          description: "AI optimalizovaný názov bol aplikovaný",
+                        });
                       }
                       if (suggestion.optimizedDescription) {
                         form.setValue(
                           "description",
                           suggestion.optimizedDescription,
+                          { shouldValidate: true, shouldDirty: true, shouldTouch: true }
                         );
                         setRichContent(suggestion.optimizedDescription);
+                        toast({
+                          title: "✅ Popis automaticky prekopírovaný!",
+                          description: "AI vygenerovaný popis bol vložený do poľa popisu",
+                        });
                       }
                       if (suggestion.optimizedContent) {
                         form.setValue(
                           "description",
                           suggestion.optimizedContent,
+                          { shouldValidate: true, shouldDirty: true, shouldTouch: true }
                         );
                         setRichContent(suggestion.optimizedContent);
+                        toast({
+                          title: "✅ Obsah automaticky prekopírovaný!",
+                          description: "AI vygenerovaný obsah bol vložený do poľa popisu",
+                        });
                       }
                       if (suggestion.suggestedPrice) {
                         form.setValue(
                           "price",
                           suggestion.suggestedPrice.toString(),
                         );
+                        toast({
+                          title: "✅ Cena aktualizovaná",
+                          description: `AI odporúčaná cena ${suggestion.suggestedPrice}€ bola nastavená`,
+                        });
                       }
                     }}
                     className="bg-transparent border-0 shadow-none p-0"

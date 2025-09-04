@@ -183,10 +183,13 @@ export function AIEcommerceAssistant({ productData, onSuggestionApply, className
   const applyResultsToProduct = () => {
     if (!results || !onSuggestionApply) return;
 
+    // Zaisti že text sa aplikuje
     onSuggestionApply(results);
+    
+    // Dodatočný toast pre potvrdenie
     toast({
-      title: "✅ Aplikované!",
-      description: "AI návrhy boli aplikované na produkt",
+      title: "✅ Popis aplikovaný!",
+      description: "AI vygenerovaný text bol automaticky skopírovaný do popisu produktu",
     });
   };
 
