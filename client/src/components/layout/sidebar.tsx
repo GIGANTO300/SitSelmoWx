@@ -13,7 +13,8 @@ import {
   Shield,
   Facebook,
   FolderOpen,
-  Tag
+  Tag,
+  Cog
 } from "lucide-react";
 
 const navigation = [
@@ -25,6 +26,7 @@ const navigation = [
   { name: "Attributes", href: "/attributes", icon: Tag },
   { name: "Customers", href: "/customers", icon: Users },
   { name: "Messages", href: "/messages", icon: MessageCircle, badge: 7 },
+  { name: "Facebook Config", href: "/facebook-config", icon: Cog },
   { name: "Settings", href: "/settings", icon: Settings },
 ];
 

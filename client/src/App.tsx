@@ -16,6 +16,7 @@ import Messages from "@/pages/messages";
 import TestUpload from "@/pages/test-upload";
 import Settings from "@/pages/settings";
 import FacebookApiSettings from "@/pages/facebook-api-settings";
+import FacebookConfiguration from "@/pages/facebook-configuration";
 import AdminTenants from "@/pages/admin-tenants";
 import AdminTenantDetail from "@/pages/admin-tenant-detail";
 import Categories from "@/pages/categories";
@@ -44,6 +45,7 @@ function Router() {
           <Route path="/messages" component={Messages} />
           <Route path="/discovery" component={DiscoveryPage} />
           <Route path="/data-management" component={DataManagement} />
+          <Route path="/facebook-config" component={FacebookConfiguration} />
           <Route path="/test-upload" component={TestUpload} />
           <Route path="/settings" component={Settings} />
           <Route path="/admin/facebook" component={FacebookApiSettings} />

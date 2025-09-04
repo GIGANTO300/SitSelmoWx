@@ -976,6 +976,11 @@ export const facebookApiSettings = pgTable("facebook_api_settings", {
   appsecretProof: text("appsecret_proof"),
   
   webhookVerifyToken: text("webhook_verify_token"),
+  webhookUrl: text("webhook_url"),
+  
+  isActive: boolean("is_active").default(false),
+  enableSecureMode: boolean("enable_secure_mode").default(false),
+  instagramMessagingEnabled: boolean("instagram_messaging_enabled").default(false),
   
   dailyRequestLimit: integer("daily_request_limit").default(200000),
   currentDayRequests: integer("current_day_requests").default(0),
@@ -1115,6 +1120,10 @@ export const insertPeopleSchema = createInsertSchema(people).omit({ id: true, cr
 export const insertFeedCommentsSchema = createInsertSchema(feedComments).omit({ id: true, createdAt: true });
 export const insertFeedReactionsSchema = createInsertSchema(feedReactions).omit({ id: true, createdAt: true });
 export const insertFeedPostsSchema = createInsertSchema(feedPosts).omit({ id: true, createdAt: true });
+
+// Facebook event schemas
+export const insertFacebookMessengerEventSchema = createInsertSchema(facebookMessengerEvents).omit({ id: true, createdAt: true });
+export const insertFacebookLiveEventSchema = createInsertSchema(facebookLiveEvents).omit({ id: true, createdAt: true });
 
 export type FacebookWebhookEvent = typeof facebookWebhookEvents.$inferSelect;
 export type InsertFacebookWebhookEvent = typeof facebookWebhookEvents.$inferInsert;
