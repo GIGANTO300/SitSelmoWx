@@ -20,7 +20,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertProductSchema } from "@shared/schema";
 import type { Product, InsertProduct } from "@shared/schema";
-import { Plus, Search, Edit, Trash2, Package, Euro, Image, Video, Globe, Ruler, Weight, Tag, Send, Users, Camera, MessageSquare, Zap, Star, Eye } from "lucide-react";
+import { Plus, Search, Edit, Trash2, Package, Euro, Image, Video, Globe, Ruler, Weight, Tag, Send, Users, Camera, MessageSquare, Zap, Star, Eye, Grid3x3, Grid2x2, List, LayoutGrid } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { ObjectUploader } from "@/components/ObjectUploader";
 import { EmojiReactionPicker } from "@/components/EmojiReactionPicker";
@@ -58,6 +58,7 @@ type ProductFormData = z.infer<typeof formSchema>;
 
 export default function Products() {
   const [searchTerm, setSearchTerm] = useState("");
+  const [gridView, setGridView] = useState<'compact' | 'normal' | 'large' | 'list'>('normal');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [shareDialogProduct, setShareDialogProduct] = useState<Product | null>(null);
@@ -354,14 +355,61 @@ export default function Products() {
             {/* 🔍 Search and Filter */}
             <Card>
               <CardContent className="p-6">
-                <div className="relative">
-                  <Search className="absolute left-3 top-3 h-5 w-5 text-gray-400" />
-                  <Input
-                    placeholder="🔍 Hľadať produkty (názov, referencia, live kód)..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    className="pl-10 text-lg"
-                  />
+                <div className="flex gap-4 items-center">
+                  <div className="relative flex-1">
+                    <Search className="absolute left-3 top-3 h-5 w-5 text-gray-400" />
+                    <Input
+                      placeholder="🔍 Hľadať produkty (názov, referencia, live kód)..."
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                      className="pl-10 text-lg"
+                    />
+                  </div>
+                  
+                  {/* Grid View Selector */}
+                  <div className="flex gap-1 p-1 rounded-lg bg-gradient-to-r from-purple-100 to-blue-100">
+                    <Button
+                      variant={gridView === 'compact' ? 'default' : 'ghost'}
+                      size="sm"
+                      onClick={() => setGridView('compact')}
+                      className={gridView === 'compact' ? 'bg-purple-600' : ''}
+                      title="Kompaktné zobrazenie (6 stĺpcov)"
+                    >
+                      <Grid3x3 className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      variant={gridView === 'normal' ? 'default' : 'ghost'}
+                      size="sm"
+                      onClick={() => setGridView('normal')}
+                      className={gridView === 'normal' ? 'bg-purple-600' : ''}
+                      title="Normálne zobrazenie (4-5 stĺpcov)"
+                    >
+                      <Grid2x2 className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      variant={gridView === 'large' ? 'default' : 'ghost'}
+                      size="sm"
+                      onClick={() => setGridView('large')}
+                      className={gridView === 'large' ? 'bg-purple-600' : ''}
+                      title="Veľké zobrazenie (3 stĺpce)"
+                    >
+                      <LayoutGrid className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      variant={gridView === 'list' ? 'default' : 'ghost'}
+                      size="sm"
+                      onClick={() => setGridView('list')}
+                      className={gridView === 'list' ? 'bg-purple-600' : ''}
+                      title="Zoznamové zobrazenie"
+                    >
+                      <List className="h-4 w-4" />
+                    </Button>
+                  </div>
+                  
+                  {/* Product count */}
+                  <Badge variant="secondary" className="px-3 py-1.5">
+                    {filteredProducts.length} produktov
+                  </Badge>
                 </div>
               </CardContent>
             </Card>
@@ -373,9 +421,108 @@ export default function Products() {
                 <p className="mt-4 text-lg text-gray-600">Načítavam brutálne produkty...</p>
               </div>
             ) : (
-              <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              <div className={`
+                ${gridView === 'list' ? 'space-y-4' : 'grid'}
+                ${gridView === 'compact' ? 'gap-3 grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7' : ''}
+                ${gridView === 'normal' ? 'gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5' : ''}
+                ${gridView === 'large' ? 'gap-6 sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4' : ''}
+              `}>
                 {filteredProducts.map((product) => (
-                  <Card key={product.id} className="group hover:shadow-xl transition-all duration-300 hover:-translate-y-1">
+                  gridView === 'list' ? (
+                    // List View Layout
+                    <Card key={product.id} className="group hover:shadow-xl transition-all duration-300 p-4">
+                      <div className="flex gap-4">
+                        {/* Image */}
+                        <div className="w-32 h-32 flex-shrink-0">
+                          {(product.images && product.images.length > 0) ? (
+                            <div className="relative w-full h-full rounded-lg overflow-hidden bg-gradient-to-br from-purple-100 to-blue-100">
+                              <img
+                                src={product.images[product.mainImageIndex || 0]}
+                                alt={product.name}
+                                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                              />
+                            </div>
+                          ) : (
+                            <div className="w-full h-full rounded-lg bg-gradient-to-br from-gray-200 to-gray-300 flex items-center justify-center">
+                              <Camera className="h-8 w-8 text-gray-400" />
+                            </div>
+                          )}
+                        </div>
+                        
+                        {/* Content */}
+                        <div className="flex-1 flex justify-between">
+                          <div className="space-y-1">
+                            <h3 className="font-bold text-lg group-hover:text-purple-600 transition-colors">
+                              {product.name}
+                            </h3>
+                            {product.shortDescription && (
+                              <p className="text-gray-600 text-sm">
+                                {product.shortDescription}
+                              </p>
+                            )}
+                            <div className="flex gap-2 mt-2">
+                              {product.liveCode && (
+                                <Badge variant="destructive" className="text-xs">
+                                  🔥 {product.liveCode}
+                                </Badge>
+                              )}
+                              {product.reference && (
+                                <Badge variant="outline" className="text-xs">
+                                  {product.reference}
+                                </Badge>
+                              )}
+                            </div>
+                          </div>
+                          
+                          {/* Price and Actions */}
+                          <div className="flex items-center gap-6">
+                            <div className="text-right">
+                              <div className="text-2xl font-bold text-green-600">€{product.price}</div>
+                              {product.livePrice && product.livePrice !== product.price && (
+                                <div className="text-sm text-red-600 font-semibold">
+                                  🔥 Live: €{product.livePrice}
+                                </div>
+                              )}
+                            </div>
+                            <div className="flex gap-2">
+                              <Link href={`/products/${product.id}/edit`}>
+                                <Button size="sm" variant="outline">
+                                  <Edit className="h-4 w-4" />
+                                </Button>
+                              </Link>
+                              <Button
+                                size="sm"
+                                variant={product.active ? 'default' : 'secondary'}
+                                onClick={async () => {
+                                  try {
+                                    await apiRequest("PUT", `/api/products/${product.id}`, {
+                                      ...product,
+                                      active: !product.active
+                                    });
+                                    queryClient.invalidateQueries({ queryKey: ["/api/products"] });
+                                    toast({
+                                      title: product.active ? "🔴 Produkt deaktivovaný" : "🟢 Produkt aktivovaný",
+                                      description: `${product.name} je teraz ${!product.active ? "aktívny" : "neaktívny"}`,
+                                    });
+                                  } catch (error) {
+                                    toast({
+                                      title: "❌ Chyba",
+                                      description: "Nepodarilo sa zmeniť status produktu",
+                                      variant: "destructive",
+                                    });
+                                  }
+                                }}
+                              >
+                                <Zap className={`h-4 w-4 ${product.active ? 'text-green-500' : ''}`} />
+                              </Button>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </Card>
+                  ) : (
+                    // Grid View Layout (compact/normal/large)
+                    <Card key={product.id} className="group hover:shadow-xl transition-all duration-300 hover:-translate-y-1">
                     <CardHeader className="pb-3">
                       {/* Product Image Gallery */}
                       {(product.images && product.images.length > 0) ? (
@@ -556,7 +703,8 @@ export default function Products() {
                       </div>
                     </CardContent>
                   </Card>
-                ))}
+                  ))
+                )}
               </div>
             )}
 
