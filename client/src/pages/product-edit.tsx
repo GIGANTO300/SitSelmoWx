@@ -41,18 +41,15 @@ import {
   Copy,
 } from "lucide-react";
 import { ObjectUploader } from "@/components/ObjectUploader";
-import { RichTextEditor } from "@/components/RichTextEditor";
 import { MediaUploader } from "@/components/MediaUploader";
-import { SEOOptimizer } from "@/components/SEOOptimizer";
 import type { Product } from "@shared/schema";
-import { ProductDescriptionEnhancer } from "@/components/ProductDescriptionEnhancer";
 import { Interactive360ProductPreview } from "@/components/Interactive360ProductPreview";
 import { DynamicPriceComparisonWidget } from "@/components/DynamicPriceComparisonWidget";
 import { GamifiedProductReviewSystem } from "@/components/GamifiedProductReviewSystem";
 import { ContextualProductRecommendations } from "@/components/ContextualProductRecommendations";
 import { AdvancedInventoryManager } from "@/components/AdvancedInventoryManager";
 import { BulkProductOperations } from "@/components/BulkProductOperations";
-import { AIEcommerceAssistant } from "@/components/AIEcommerceAssistant";
+import { ProductDescriptionSection } from "@/components/ProductDescriptionSection";
 
 const formSchema = z.object({
   name: z.string().min(1, "Názov je povinný"),
@@ -88,7 +85,6 @@ export default function ProductEdit() {
   const [newMatch] = useRoute("/products/new");
   const [uploadedImages, setUploadedImages] = useState<string[]>([]);
   const [seoData, setSeoData] = useState<any>({});
-  const [richContent, setRichContent] = useState("");
   const [previewMode, setPreviewMode] = useState(false);
 
   // 🎨 VARIANTY STATE MANAGEMENT
@@ -838,186 +834,8 @@ export default function ProductEdit() {
 
           {/* Basic Info Tab */}
           <TabsContent value="basic" className="space-y-6">
-            {/* 📦 ZÁKLADNÉ INFORMÁCIE */}
-            <Card>
-              <CardHeader>
-                <CardTitle>📦 Základné informácie</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div>
-                  <Label htmlFor="name">🏷️ Názov produktu *</Label>
-                  <Input
-                    id="name"
-                    {...form.register("name")}
-                    placeholder="Napr. Elegantné večerné šaty"
-                  />
-                  {form.formState.errors.name && (
-                    <p className="text-red-600 text-sm mt-1">
-                      {form.formState.errors.name.message}
-                    </p>
-                  )}
-                </div>
-
-                <div>
-                  <Label htmlFor="reference">📋 Referencia/SKU</Label>
-                  <Input
-                    id="reference"
-                    {...form.register("reference")}
-                    placeholder="PROD-001"
-                  />
-                </div>
-
-                <div>
-                  <Label htmlFor="shortDescription">📝 Krátky popis</Label>
-                  <Textarea
-                    id="shortDescription"
-                    {...form.register("shortDescription")}
-                    placeholder="Stručný a výstižný popis produktu pre náhľady..."
-                    rows={2}
-                  />
-                  <p className="text-sm text-gray-600 mt-1">
-                    💡 Zobrazuje sa v zozname produktov a vo vyhľadávaní
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* 📝 DLHÝ POPIS S AI NÁSTROJMI */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Sparkles className="w-5 h-5" />
-                  📝 Dlhý popis produktu - BRUTÁLNA ÚROVEŇ!
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-6">
-                {/* 🤖 AI INTELIGENTNÝ ASISTENT */}
-                <div className="border rounded-lg p-4 bg-gradient-to-r from-blue-50 to-purple-50">
-                  <h4 className="font-semibold mb-3 flex items-center gap-2">
-                    <Sparkles className="w-4 h-4" />
-                    🤖 AI Asistent pre produkty
-                  </h4>
-                  <AIEcommerceAssistant
-                    productData={{
-                      name: form.watch("name") || "",
-                      description: form.watch("description") || "",
-                      price: form.watch("price")
-                        ? parseFloat(form.watch("price"))
-                        : undefined,
-                    }}
-                    onSuggestionApply={(suggestion) => {
-                      if (suggestion.optimizedTitle) {
-                        form.setValue("name", suggestion.optimizedTitle);
-                        toast({
-                          title: "✅ Názov aktualizovaný",
-                          description: "AI optimalizovaný názov bol aplikovaný",
-                        });
-                      }
-                      if (suggestion.optimizedDescription) {
-                        form.setValue(
-                          "description",
-                          suggestion.optimizedDescription,
-                          { shouldValidate: true, shouldDirty: true, shouldTouch: true }
-                        );
-                        setRichContent(suggestion.optimizedDescription);
-                        toast({
-                          title: "✅ Popis automaticky prekopírovaný!",
-                          description: "AI vygenerovaný popis bol vložený do poľa popisu",
-                        });
-                      }
-                      if (suggestion.optimizedContent) {
-                        form.setValue(
-                          "description",
-                          suggestion.optimizedContent,
-                          { shouldValidate: true, shouldDirty: true, shouldTouch: true }
-                        );
-                        setRichContent(suggestion.optimizedContent);
-                        toast({
-                          title: "✅ Obsah automaticky prekopírovaný!",
-                          description: "AI vygenerovaný obsah bol vložený do poľa popisu",
-                        });
-                      }
-                      if (suggestion.suggestedPrice) {
-                        form.setValue(
-                          "price",
-                          suggestion.suggestedPrice.toString(),
-                        );
-                        toast({
-                          title: "✅ Cena aktualizovaná",
-                          description: `AI odporúčaná cena ${suggestion.suggestedPrice}€ bola nastavená`,
-                        });
-                      }
-                    }}
-                    className="bg-transparent border-0 shadow-none p-0"
-                  />
-                </div>
-
-                {/* TEXTOVÉ POLIA A NÁSTROJE */}
-                <div className="space-y-4">
-                  <div>
-                    <Label
-                      htmlFor="description"
-                      className="flex items-center gap-2"
-                    >
-                      📄 Základný text
-                      {form.watch("description") && (
-                        <span className="text-sm text-green-600">
-                          ✅ {form.watch("description")?.length || 0} znakov
-                        </span>
-                      )}
-                    </Label>
-                    <Textarea
-                      id="description"
-                      {...form.register("description")}
-                      placeholder="Začnite písať popis produktu, potom použite nástroje nižšie..."
-                      rows={4}
-                      className="mb-2"
-                    />
-
-                    {/* NÁSTROJE NA TEXT */}
-                    <div className="flex flex-wrap gap-2">
-                      {form.watch("description") && (
-                        <ProductDescriptionEnhancer
-                          originalText={form.getValues("description") || ""}
-                          productName={form.getValues("name") || ""}
-                          productPrice={form.getValues("price") || ""}
-                          onEnhanced={(enhancedText) => {
-                            setRichContent(enhancedText);
-                            form.setValue("description", enhancedText);
-                            toast({
-                              title: "🤖 AI popis vylepšený!",
-                              description: "Text bol inteligentne vylepšený",
-                            });
-                          }}
-                          className="text-sm"
-                        />
-                      )}
-                    </div>
-                  </div>
-
-                  {/* POKROČILÝ EDITOR */}
-                  <div>
-                    <Label className="flex items-center gap-2 mb-2">
-                      ✨ Pokročilé formátovanie
-                      {richContent && (
-                        <span className="text-sm text-blue-600">
-                          📝 Rich obsah aktívny
-                        </span>
-                      )}
-                    </Label>
-                    <RichTextEditor
-                      value={richContent}
-                      onChange={setRichContent}
-                      placeholder="Vytvorte formátovaný obsah s odkazmi, zoznamami a štýlmi..."
-                      className="min-h-[300px]"
-                    />
-                    <p className="text-sm text-gray-600 mt-2">
-                      💡 Rich obsah sa automaticky aplikuje do základného popisu
-                    </p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
+            {/* 📝 NÁZOV A POPISY - ČISTÉ A PREHĽADNÉ */}
+            <ProductDescriptionSection form={form} />
 
             {/* 🎨 VARIANTY PRODUKTU - BRUTÁLNA ÚROVEŇ! */}
             <Card>
@@ -2208,20 +2026,6 @@ export default function ProductEdit() {
                       </div>
                     </div>
 
-                    {/* Rich Content Preview */}
-                    {richContent && (
-                      <div>
-                        <h4 className="font-semibold mb-2">📄 Rich obsah</h4>
-                        <div
-                          className="border border-gray-200 dark:border-gray-700 rounded-lg p-4 bg-gray-50 dark:bg-gray-800 max-h-40 overflow-y-auto"
-                          data-testid="preview-rich-content"
-                        >
-                          <div className="prose prose-sm dark:prose-invert">
-                            {richContent}
-                          </div>
-                        </div>
-                      </div>
-                    )}
                   </div>
                 </div>
               </CardContent>
