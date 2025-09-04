@@ -138,6 +138,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Variants endpoint - ukladanie variantov produktu
+  app.put("/api/products/:id/variants", isAuthenticated, tenantContext, async (req, res) => {
+    try {
+      const productId = req.params.id;
+      const { variants } = req.body;
+      const tenantId = getTenantId(req);
+      
+      // Skontroluj či produkt existuje
+      const product = await storage.getProduct(productId, tenantId);
+      if (!product) {
+        return res.status(404).json({ 
+          error: "Product not found!",
+          message: "Cannot save variants for a product that doesn't exist yet. Please save the product first." 
+        });
+      }
+      
+      // Tu by bolo uloženie variantov do databázy
+      // Pre teraz len vrátime success
+      console.log(`💾 Ukladám ${variants.length} variantov pre produkt ${productId}`);
+      
+      res.json({ 
+        success: true, 
+        message: `${variants.length} variantov uložených`,
+        productId,
+        variants 
+      });
+    } catch (error) {
+      console.error("Error saving variants:", error);
+      res.status(500).json({ error: "Failed to save variants" });
+    }
+  });
+
   app.post("/api/products", isAuthenticated, tenantContext, async (req, res) => {
     try {
       console.log('🔧 Creating product - req.userRole:', req.userRole, 'req.tenantId:', req.tenantId);

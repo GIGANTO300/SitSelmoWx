@@ -273,8 +273,8 @@ export default function ProductEdit() {
     }
   }, [product, form, isNewProduct]);
 
-  // Product mutation (create or update)
-  const productMutation = useMutation({
+  // Product mutation (create or update) - teraz s async pre varianty
+  const productMutation = useMutation<any, Error, Partial<ProductFormData>>({
     mutationFn: async (data: Partial<ProductFormData>) => {
       // OPRAVA KURVA PROBLÉMU S UNDEFINED HODNOTAMI!
       const productData: any = {
@@ -352,8 +352,10 @@ export default function ProductEdit() {
           : "Produkt úspešne aktualizovaný",
       });
 
-      // Redirect to products list
-      setLocation("/products");
+      // Redirect len ak nie sú varianty (inak to riešime v onSubmit)
+      if (variants.length === 0) {
+        setLocation("/products");
+      }
     },
     onError: (error: any) => {
       console.error("❌ Update error:", error);
@@ -620,8 +622,83 @@ export default function ProductEdit() {
     setSelectedSizes([]);
   };
 
-  const onSubmit = (data: ProductFormData) => {
-    productMutation.mutate(data);
+  const onSubmit = async (data: ProductFormData) => {
+    try {
+      // Ak je nový produkt a máme varianty, uložíme najprv produkt
+      if (isNewProduct && variants.length > 0) {
+        toast({
+          title: "🔄 Vytváram produkt s variantami...",
+          description: "Najprv vytváram produkt, potom pridám varianty",
+        });
+        
+        // Vytvor produkt a počkaj na ID
+        const savedProduct = await productMutation.mutateAsync(data);
+        
+        if (savedProduct?.id) {
+          // Teraz uložíme varianty pre nový produkt
+          await saveVariants(savedProduct.id);
+          
+          toast({
+            title: "✅ Produkt vytvorený!", 
+            description: `Produkt ${savedProduct.name} úspešne vytvorený s ${variants.length} variantami`,
+          });
+          
+          // Redirect to products
+          setLocation("/products");
+        }
+      } else {
+        // Normálne uloženie produktu
+        productMutation.mutate(data);
+      }
+    } catch (error: any) {
+      console.error("❌ Chyba pri ukladaní:", error);
+      
+      // Automatické riešenie chýb
+      if (error?.message?.includes("Product not found")) {
+        toast({
+          title: "⚠️ Produkt neexistuje",
+          description: "Vytváram nový produkt a skúšam znovu...",
+          variant: "destructive",
+        });
+        
+        // Pokús sa vytvoriť produkt automaticky
+        const newProduct = await productMutation.mutateAsync(data);
+        if (newProduct?.id) {
+          await saveVariants(newProduct.id);
+        }
+      } else {
+        toast({
+          title: "❌ Chyba pri ukladaní",
+          description: error?.message || "Nepodarilo sa uložiť produkt",
+          variant: "destructive",
+        });
+      }
+    }
+  };
+  
+  // Funkcia pre uloženie variantov
+  const saveVariants = async (productId: string | number) => {
+    try {
+      const response = await apiRequest(
+        "PUT",
+        `/api/products/${productId}/variants`,
+        { variants }
+      );
+      
+      if (response.ok) {
+        toast({
+          title: "✅ Varianty uložené",
+          description: `${variants.length} variantov úspešne uložených`,
+        });
+      }
+    } catch (error: any) {
+      console.error("❌ Chyba pri ukladaní variantov:", error);
+      toast({
+        title: "❌ Chyba pri ukladaní variantov",
+        description: error?.message || "Nepodarilo sa uložiť varianty",
+        variant: "destructive",
+      });
+    }
   };
 
   if (!editMatch && !newMatch) return null;
