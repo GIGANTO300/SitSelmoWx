@@ -103,5 +103,71 @@ export function registerAIRoutes(app: Express) {
     }
   });
 
+  // 🔤 Generovanie krátkeho popisu
+  app.post("/api/ai/generate-description", isAuthenticated, tenantContext, async (req, res) => {
+    try {
+      const { productName, currentDescription, style, maxLength } = req.body;
+      
+      if (!productName) {
+        return res.status(400).json({ message: "Product name is required" });
+      }
+
+      const result = await aiEcommerceService.generateCopywriting({
+        type: 'meta_description',
+        content: currentDescription || productName,
+        context: `Produkt: ${productName}`,
+        tone: style === 'emotional' ? 'enthusiastic' : 'professional',
+        targetKeywords: []
+      });
+
+      res.json({
+        description: result.optimizedContent.substring(0, maxLength || 160),
+        confidence: result.confidence
+      });
+    } catch (error) {
+      console.error("Description generation error:", error);
+      res.status(500).json({ message: "Failed to generate description" });
+    }
+  });
+
+  // 📝 Generovanie kompletného popisu
+  app.post("/api/ai/generate-full-description", isAuthenticated, tenantContext, async (req, res) => {
+    try {
+      const { productName, price, style, includeFeatures, language } = req.body;
+      
+      if (!productName) {
+        return res.status(400).json({ message: "Product name is required" });
+      }
+
+      // Vygeneruj krátky popis
+      const shortDescResult = await aiEcommerceService.generateCopywriting({
+        type: 'meta_description',
+        content: productName,
+        context: `Produkt: ${productName}, Cena: €${price || 'neuvedená'}`,
+        tone: style === 'engaging' ? 'enthusiastic' : 'professional',
+        targetKeywords: []
+      });
+
+      // Vygeneruj dlhý popis
+      const fullDescResult = await aiEcommerceService.enhanceProductDescription({
+        originalText: "",
+        productName,
+        productPrice: price?.toString(),
+        style: style || "professional",
+        stylePrompt: `Vytvor detailný predajný popis produktu ${includeFeatures ? 's výhodami a vlastnosťami' : ''}`,
+        language: language || "slovak"
+      });
+
+      res.json({
+        shortDescription: shortDescResult.optimizedContent.substring(0, 160),
+        fullDescription: fullDescResult.enhancedText,
+        confidence: Math.min(shortDescResult.confidence, fullDescResult.confidence)
+      });
+    } catch (error) {
+      console.error("Full description generation error:", error);
+      res.status(500).json({ message: "Failed to generate full description" });
+    }
+  });
+
   console.log("🤖 AI Ecommerce routes registered");
 }
