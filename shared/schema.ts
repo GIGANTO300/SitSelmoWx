@@ -683,6 +683,7 @@ export const messages = pgTable("messages", {
   content: text("content").notNull(),
   messageId: text("message_id"), // Platform message ID for compatibility
   isFromCustomer: boolean("is_from_customer").default(false), // Message direction flag
+  conversationId: text("conversation_id"), // Facebook conversation ID for compatibility
   
   // Status
   status: text("status").default("sent"), // draft, sent, delivered, read, failed
@@ -918,6 +919,7 @@ export const facebookPages = pgTable("facebook_pages", {
   
   // Status
   active: boolean("active").default(true),
+  webhookEnabled: boolean("webhook_enabled").default(false), // For database-storage.ts compatibility
   lastSyncedAt: timestamp("last_synced_at"),
   
   createdAt: timestamp("created_at").defaultNow(),
