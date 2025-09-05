@@ -476,6 +476,9 @@ export const customers = pgTable("customers", {
   socialHandle: text("social_handle"), // Social media handle
   platform: text("platform"), // Primary social platform
   source: text("source"), // Lead source
+  allowsMessaging: boolean("allows_messaging").default(true), // Can send messages
+  isActive: boolean("is_active").default(true), // Customer is active
+  lastContactDate: timestamp("last_contact_date"), // Last contact date
   
   // Address
   address: text("address"),
@@ -678,6 +681,8 @@ export const messages = pgTable("messages", {
   direction: text("direction").notNull(), // inbound, outbound
   channel: text("channel").notNull(), // facebook, instagram, email, sms
   content: text("content").notNull(),
+  messageId: text("message_id"), // Platform message ID for compatibility
+  isFromCustomer: boolean("is_from_customer").default(false), // Message direction flag
   
   // Status
   status: text("status").default("sent"), // draft, sent, delivered, read, failed
@@ -1070,6 +1075,14 @@ export type CommentWithDetails = SocialComment & {
   replies?: CommentWithDetails[];
 };
 
+// Missing Facebook types for database-storage.ts
+export type FacebookPost = typeof facebookPosts.$inferSelect;
+export type InsertFacebookPost = typeof facebookPosts.$inferInsert;
+export type FacebookPageSettings = typeof facebookPageSettings.$inferSelect;
+export type InsertFacebookPageSettings = typeof facebookPageSettings.$inferInsert;
+export type FacebookApiSettings = typeof facebookApiSettings.$inferSelect;
+export type InsertFacebookApiSettings = typeof facebookApiSettings.$inferInsert;
+
 export type Subscription = typeof subscriptions.$inferSelect;
 export type InsertSubscription = z.infer<typeof insertSubscriptionSchema>;
 
@@ -1103,14 +1116,7 @@ export type InsertStreamProduct = z.infer<typeof insertStreamProductSchema>;
 export type FacebookPage = typeof facebookPages.$inferSelect;
 export type InsertFacebookPage = z.infer<typeof insertFacebookPageSchema>;
 
-export type FacebookPost = typeof facebookPosts.$inferSelect;
-export type InsertFacebookPost = z.infer<typeof insertFacebookPostSchema>;
-
-export type FacebookPageSettings = typeof facebookPageSettings.$inferSelect;
-export type InsertFacebookPageSettings = z.infer<typeof insertFacebookPageSettingsSchema>;
-
-export type FacebookApiSettings = typeof facebookApiSettings.$inferSelect;
-export type InsertFacebookApiSettings = z.infer<typeof insertFacebookApiSettingsSchema>;
+// Duplicate Facebook types removed - defined above at line 1077-1082
 
 export type Reaction = typeof reactions.$inferSelect;
 export type InsertReaction = z.infer<typeof insertReactionSchema>;
