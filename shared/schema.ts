@@ -470,6 +470,13 @@ export const customers = pgTable("customers", {
   instagramId: text("instagram_id"),
   tiktokId: text("tiktok_id"),
   
+  // Legacy compatibility fields for database-storage.ts
+  psid: text("psid"), // Facebook Page-Scoped ID
+  profilePicUrl: text("profile_pic_url"), // Profile picture URL
+  socialHandle: text("social_handle"), // Social media handle
+  platform: text("platform"), // Primary social platform
+  source: text("source"), // Lead source
+  
   // Address
   address: text("address"),
   city: text("city"),
@@ -505,6 +512,7 @@ export const liveStreams = pgTable("live_streams", {
   
   // Status
   status: text("status").notNull().default("scheduled"), // scheduled, live, ended, cancelled
+  isActive: boolean("is_active").default(false), // For database-storage.ts compatibility
   viewerCount: integer("viewer_count").default(0),
   peakViewers: integer("peak_viewers").default(0),
   
@@ -560,7 +568,9 @@ export const socialComments = pgTable("social_comments", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
   streamId: varchar("stream_id").references(() => liveStreams.id),
+  liveStreamId: varchar("live_stream_id").references(() => liveStreams.id), // Legacy compatibility
   customerId: varchar("customer_id").references(() => customers.id),
+  postId: text("post_id"), // Facebook post ID
   
   // Comment data
   platform: text("platform").notNull(), // facebook, instagram, tiktok
@@ -573,6 +583,7 @@ export const socialComments = pgTable("social_comments", {
   // Engagement
   isQuestion: boolean("is_question").default(false),
   isOrder: boolean("is_order").default(false),
+  isConverted: boolean("is_converted").default(false), // For database-storage.ts compatibility
   sentiment: text("sentiment"), // positive, negative, neutral
   
   // Response
@@ -589,6 +600,7 @@ export const orders = pgTable("orders", {
   tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
   customerId: varchar("customer_id").references(() => customers.id),
   streamId: varchar("stream_id").references(() => liveStreams.id),
+  productId: varchar("product_id").references(() => products.id), // For quick single-product orders
   
   // Order details
   orderNumber: text("order_number").unique(),
@@ -669,6 +681,7 @@ export const messages = pgTable("messages", {
   
   // Status
   status: text("status").default("sent"), // draft, sent, delivered, read, failed
+  isRead: boolean("is_read").default(false), // For database-storage.ts compatibility
   isAutoReply: boolean("is_auto_reply").default(false),
   
   // Metadata from platforms
@@ -1043,6 +1056,19 @@ export const insertQuickResponseTemplateSchema = createInsertSchema(quickRespons
 // Basic types
 export type Tenant = typeof tenants.$inferSelect;
 export type InsertTenant = z.infer<typeof insertTenantSchema>;
+
+// Missing critical types for database-storage.ts compatibility
+export type InsertUser = typeof users.$inferInsert;
+export type OrderWithDetails = Order & {
+  customer?: Customer;
+  product?: Product;
+};
+export type CommentWithDetails = SocialComment & {
+  customer?: Customer;
+  liveStream?: LiveStream;
+  post?: FacebookPost;
+  replies?: CommentWithDetails[];
+};
 
 export type Subscription = typeof subscriptions.$inferSelect;
 export type InsertSubscription = z.infer<typeof insertSubscriptionSchema>;

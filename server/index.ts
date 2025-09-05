@@ -75,8 +75,8 @@ app.use((req, res, next) => {
   }, async () => {
     log(`serving on port ${port}`);
     
-    // 🚀 Spustí Facebook Polling systém
-    await import("./facebook-polling");
+    // 🚀 Facebook Polling dočasne vypnutý (opravujeme databázu)
+    // await import("./facebook-polling");
     
     // Note: Automatic Facebook profile updates removed - Facebook Graph API 
     // zlyhává kvôli privacy obmedzenia. UI teraz zobrazuje avatary s prvými písmenami.
