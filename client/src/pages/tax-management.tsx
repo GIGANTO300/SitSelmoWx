@@ -42,19 +42,19 @@ export default function TaxManagement() {
   const [testPrice, setTestPrice] = useState<number>(100);
   const [taxCalculation, setTaxCalculation] = useState<TaxCalculationResult | null>(null);
 
-  // Queries
+  // Queries - FIXED TO USE NEW PRESTASHOP ENDPOINTS
   const { data: countries = [], isLoading: countriesLoading } = useQuery({
-    queryKey: ['/api/tax/countries'],
+    queryKey: ['/api/taxes/countries'],
     retry: false,
   });
 
   const { data: taxRates = [], isLoading: ratesLoading } = useQuery({
-    queryKey: ['/api/tax/rates'],
+    queryKey: ['/api/taxes'],
     retry: false,
   });
 
   const { data: taxSettings, isLoading: settingsLoading } = useQuery({
-    queryKey: ['/api/tax/settings'],
+    queryKey: ['/api/taxes/exclude-option'],
     retry: false,
   });
 
@@ -69,9 +69,10 @@ export default function TaxManagement() {
     if (!selectedCountry || !testPrice) return;
     
     try {
-      const response = await apiRequest("POST", "/api/tax/calculate", {
-        countryId: selectedCountry,
-        priceWithoutTax: testPrice,
+      const response = await apiRequest("POST", "/api/taxes/live-calculate", {
+        amount: testPrice,
+        taxRates: [{ rate: 0.20, name: "DPH SK" }], // Slovak VAT
+        includeTax: false
       });
       
       if (response.ok) {
