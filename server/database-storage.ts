@@ -348,6 +348,31 @@ export class DatabaseStorage implements IStorage {
     return product;
   }
 
+  // Get product tax assignment
+  async getProductTaxAssignment(productId: string, tenantId: string): Promise<{ taxRuleGroupId: string } | undefined> {
+    try {
+      // First verify product exists and belongs to tenant
+      const product = await this.getProduct(productId, tenantId);
+      if (!product) {
+        return undefined;
+      }
+
+      // Query product_taxes table for tax rule group assignment  
+      const result = await db
+        .select({
+          taxRuleGroupId: sql<string>`product_taxes.tax_rule_group_id`
+        })
+        .from(sql`product_taxes`)
+        .where(sql`product_taxes.product_id = ${productId}`)
+        .limit(1);
+
+      return result[0] ? { taxRuleGroupId: result[0].taxRuleGroupId } : undefined;
+    } catch (error) {
+      console.error('Error in getProductTaxAssignment:', error);
+      return undefined;
+    }
+  }
+
   async getProducts(tenantId: string): Promise<Product[]> {
     console.log("🔍 getProducts called with tenantId:", tenantId);
     // Demo produkty s reálnymi cenami a fotkami

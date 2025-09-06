@@ -155,6 +155,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get product tax assignment
+  app.get("/api/products/:id/tax-assignment", isAuthenticated, tenantContext, async (req, res) => {
+    try {
+      const tenantId = getTenantId(req);
+      const taxAssignment = await storage.getProductTaxAssignment(req.params.id, tenantId);
+      res.json(taxAssignment || {});
+    } catch (error) {
+      console.error('Error fetching product tax assignment:', error);
+      res.status(500).json({ message: "Failed to fetch product tax assignment" });
+    }
+  });
+
   // Variants endpoint - ukladanie variantov produktu
   app.put("/api/products/:id/variants", isAuthenticated, tenantContext, async (req, res) => {
     try {

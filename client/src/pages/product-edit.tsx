@@ -13,6 +13,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { FormField, FormItem, FormLabel, FormControl, Form } from "@/components/ui/form";
 import {
   Dialog,
@@ -61,6 +62,7 @@ const formSchema = z.object({
   reference: z.string().optional(),
   price: z.string().min(1, "Cena je povinná"),
   priceWithDPH: z.string().optional(), // New field for price with DPH
+  taxRuleGroupId: z.string().optional(), // Tax Rule Group selection
   wholesalePrice: z.string().optional(),
   unitPrice: z.string().optional(),
   livePrice: z.string().optional(),
@@ -90,6 +92,8 @@ export default function ProductEdit() {
   const [uploadedImages, setUploadedImages] = useState<string[]>([]);
   const [seoData, setSeoData] = useState<any>({});
   const [previewMode, setPreviewMode] = useState(false);
+  const [selectedTaxRuleGroup, setSelectedTaxRuleGroup] = useState<any>(null);
+  const [taxRate, setTaxRate] = useState<number>(0.21); // Default 21% VAT
 
   // 🎨 VARIANTY STATE MANAGEMENT
   const [attributes, setAttributes] = useState<any[]>([]);
@@ -223,6 +227,24 @@ export default function ProductEdit() {
   const productId = editParams?.id;
   const isNewProduct = newMatch;
 
+  // Load Tax Rule Groups for dropdown
+  const { data: taxRuleGroups = [], isLoading: taxRuleGroupsLoading } = useQuery({
+    queryKey: ["/api/tax-rule-groups"],
+  });
+
+
+  // Load product's tax assignment
+  const { data: productTaxAssignment } = useQuery({
+    queryKey: [`/api/products/${productId}/tax-assignment`], 
+    enabled: !!productId && !isNewProduct,
+  });
+
+  // Load product data (only for editing existing products)
+  const { data: product, isLoading } = useQuery<Product>({
+    queryKey: [`/api/products/${productId}`],
+    enabled: !!productId && !isNewProduct,
+  });
+
   const form = useForm<ProductFormData>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -234,13 +256,8 @@ export default function ProductEdit() {
       showPrice: true,
       stockQuantity: "0",
       minimalQuantity: "1",
+      taxRuleGroupId: "",
     },
-  });
-
-  // Load product data (only for editing existing products)
-  const { data: product, isLoading } = useQuery<Product>({
-    queryKey: [`/api/products/${productId}`],
-    enabled: !!productId && !isNewProduct,
   });
 
   // Initialize data when product loads (only for existing products)
@@ -906,6 +923,59 @@ export default function ProductEdit() {
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-3">
+                    {/* Tax Rule Group Selection */}
+                    <FormField
+                      control={form.control}
+                      name="taxRuleGroupId"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-xs">🏛️ Tax Rule Group</FormLabel>
+                          <Select 
+                            onValueChange={(value) => {
+                              field.onChange(value);
+                              // Find selected tax group and update tax rate
+                              const selectedGroup = taxRuleGroups.find(g => g.id === value);
+                              if (selectedGroup?.taxRules?.[0]?.taxRate) {
+                                const rate = selectedGroup.taxRules[0].taxRate.rate;
+                                setTaxRate(rate / 100); // Convert percentage to decimal
+                                setSelectedTaxRuleGroup(selectedGroup);
+                                
+                                // Recalculate prices if price exists
+                                const currentPrice = form.getValues("price");
+                                if (currentPrice) {
+                                  const priceValue = parseFloat(currentPrice);
+                                  const priceWithVAT = priceValue * (1 + rate / 100);
+                                  form.setValue("priceWithDPH", priceWithVAT.toFixed(2));
+                                }
+                              }
+                            }}
+                            value={field.value}
+                          >
+                            <FormControl>
+                              <SelectTrigger className="text-xs">
+                                <SelectValue placeholder="Vyber Tax Rule Group" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              {taxRuleGroupsLoading ? (
+                                <SelectItem value="loading" disabled>Načítavam...</SelectItem>
+                              ) : (
+                                taxRuleGroups.map((group) => (
+                                  <SelectItem key={group.id} value={group.id}>
+                                    {group.name} 
+                                    {group.taxRules?.[0]?.taxRate && (
+                                      <span className="text-muted-foreground ml-2">
+                                        ({group.taxRules[0].taxRate.rate}%)
+                                      </span>
+                                    )}
+                                  </SelectItem>
+                                ))
+                              )}
+                            </SelectContent>
+                          </Select>
+                        </FormItem>
+                      )}
+                    />
                     <FormField
                       control={form.control}
                       name="price"
@@ -921,9 +991,9 @@ export default function ProductEdit() {
                                 {...field}
                                 onChange={(e) => {
                                   field.onChange(e.target.value);
-                                  // Auto-calculate DPH
+                                  // Auto-calculate DPH using selected tax rate
                                   const priceWithoutDPH = parseFloat(e.target.value) || 0;
-                                  const priceWithDPH = priceWithoutDPH * 1.2;
+                                  const priceWithDPH = priceWithoutDPH * (1 + taxRate);
                                   form.setValue("priceWithDPH", priceWithDPH.toFixed(2));
                                 }}
                                 className="pr-12"
@@ -940,7 +1010,9 @@ export default function ProductEdit() {
                       name="priceWithDPH"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel className="text-xs">Cena s DPH (20%)</FormLabel>
+                          <FormLabel className="text-xs">
+                            Cena s DPH ({selectedTaxRuleGroup?.taxRules?.[0]?.taxRate?.rate || Math.round(taxRate * 100)}%)
+                          </FormLabel>
                           <FormControl>
                             <div className="relative">
                               <Input
@@ -950,9 +1022,9 @@ export default function ProductEdit() {
                                 {...field}
                                 onChange={(e) => {
                                   field.onChange(e.target.value);
-                                  // Auto-calculate without DPH
+                                  // Auto-calculate without DPH using selected tax rate
                                   const priceWithDPH = parseFloat(e.target.value) || 0;
-                                  const priceWithoutDPH = priceWithDPH / 1.2;
+                                  const priceWithoutDPH = priceWithDPH / (1 + taxRate);
                                   form.setValue("price", priceWithoutDPH.toFixed(2));
                                 }}
                                 className="pr-12"
