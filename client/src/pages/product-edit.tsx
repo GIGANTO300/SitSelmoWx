@@ -407,12 +407,30 @@ export default function ProductEdit() {
       }
     },
     onSuccess: (data) => {
+      console.log("📦 Response data:", data);
+      
+      // Invalidate queries
       queryClient.invalidateQueries({ queryKey: ["/api/products"] });
       if (!isNewProduct) {
         queryClient.invalidateQueries({
           queryKey: [`/api/products/${productId}`],
         });
       }
+      
+      // KRITICKÉ: Refresh form s novými dátami z API
+      if (!isNewProduct && data) {
+        // Update form values s aktuálnymi dátami z databázy
+        Object.keys(data).forEach((key) => {
+          const value = data[key as keyof typeof data];
+          if (value !== null && value !== undefined) {
+            const stringValue = Array.isArray(value) ? value.join(",") : 
+                               typeof value === "object" ? JSON.stringify(value) : 
+                               String(value);
+            form.setValue(key as keyof ProductFormData, stringValue);
+          }
+        });
+      }
+      
       toast({
         title: isNewProduct ? "✅ Vytvorené!" : "✅ Aktualizované!",
         description: isNewProduct
@@ -2205,64 +2223,69 @@ export default function ProductEdit() {
             </Card>
           </TabsContent>
 
-          {/* Pricing Tab */}
+          {/* Pricing Tab - PRESUNUTO DO ZÁKLADNÝCH! */}
           <TabsContent value="pricing" className="space-y-6">
             <Card>
               <CardHeader>
-                <CardTitle>💰 Ceny a skladové množstvo</CardTitle>
+                <CardTitle className="flex items-center gap-2">
+                  <Euro className="w-5 h-5" />
+                  🔄 Ceny presunované do "Základné" tabu
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="text-center py-8 space-y-4">
+                  <p className="text-gray-600">
+                    ✅ Všetky základné ceny (cena bez DPH, s DPH) sú teraz v tabe <strong>"📦 Základné"</strong> pre lepšiu organizáciu.
+                  </p>
+                  <p className="text-sm text-gray-500">
+                    🔧 Tu môžeme pridať pokročilé pricing funkcie ako bulk pricing, množstevné zľavy, atď.
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* Advanced Inventory Tab */}
+          <TabsContent value="inventory" className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>📦 Skladové hospodárstvo</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <Label htmlFor="price">💵 Predajná cena *</Label>
-                    <Input
-                      id="price"
-                      type="number"
-                      step="0.01"
-                      {...form.register("price")}
-                      placeholder="29.99"
-                    />
-                    {form.formState.errors.price && (
-                      <p className="text-red-600 text-sm mt-1">
-                        {form.formState.errors.price.message}
-                      </p>
+                  <FormField
+                    control={form.control}
+                    name="stockQuantity"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>📦 Skladové množstvo</FormLabel>
+                        <FormControl>
+                          <Input
+                            type="number"
+                            placeholder="100"
+                            {...field}
+                          />
+                        </FormControl>
+                      </FormItem>
                     )}
-                  </div>
+                  />
 
-                  <div>
-                    <Label htmlFor="livePrice">🔥 Live cena</Label>
-                    <Input
-                      id="livePrice"
-                      type="number"
-                      step="0.01"
-                      {...form.register("livePrice")}
-                      placeholder="24.99"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <Label htmlFor="stockQuantity">📦 Skladové množstvo</Label>
-                    <Input
-                      id="stockQuantity"
-                      type="number"
-                      {...form.register("stockQuantity")}
-                      placeholder="100"
-                    />
-                  </div>
-
-                  <div>
-                    <Label htmlFor="minimalQuantity">
-                      🔢 Minimálne množstvo
-                    </Label>
-                    <Input
-                      id="minimalQuantity"
-                      type="number"
-                      {...form.register("minimalQuantity")}
-                      placeholder="1"
-                    />
-                  </div>
+                  <FormField
+                    control={form.control}
+                    name="minimalQuantity"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>🔢 Minimálne množstvo</FormLabel>
+                        <FormControl>
+                          <Input
+                            type="number"
+                            placeholder="1"
+                            {...field}
+                          />
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
                 </div>
               </CardContent>
             </Card>
