@@ -1080,7 +1080,7 @@ export const countries = pgTable("countries", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
-// Tax Rates (20%, 10%, 5%, 0%)
+// Tax Rates (20%, 10%, 5%, 0%) - PRESTASHOP COMPATIBLE
 export const taxRates = pgTable("tax_rates", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   name: text("name").notNull(), // "DPH štandardná sadzba SK", "VAT standard rate DE"
@@ -1098,11 +1098,14 @@ export const taxRates = pgTable("tax_rates", {
   
   enabled: boolean("enabled").default(true),
   
+  // PrestaShop compatible soft delete
+  deleted: boolean("deleted").notNull().default(false),
+  
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
-// Tax Rule Groups (collections of tax rules)
+// Tax Rule Groups (collections of tax rules) - PRESTASHOP COMPATIBLE
 export const taxRuleGroups = pgTable("tax_rule_groups", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   tenantId: varchar("tenant_id").references(() => tenants.id), // Multi-tenant support
@@ -1114,11 +1117,14 @@ export const taxRuleGroups = pgTable("tax_rule_groups", {
   enabled: boolean("enabled").default(true),
   isDefault: boolean("is_default").default(false),
   
+  // PrestaShop compatible soft delete
+  deleted: boolean("deleted").notNull().default(false),
+  
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
-// Tax Rules (specific rules for country/state/zip)
+// Tax Rules (specific rules for country/state/zip) - PRESTASHOP COMPATIBLE
 export const taxRules = pgTable("tax_rules", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   taxRuleGroupId: varchar("tax_rule_group_id").references(() => taxRuleGroups.id).notNull(),
@@ -1139,11 +1145,14 @@ export const taxRules = pgTable("tax_rules", {
   
   enabled: boolean("enabled").default(true),
   
+  // PrestaShop compatible soft delete
+  deleted: boolean("deleted").notNull().default(false),
+  
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
-// Tax Categories for products
+// Tax Categories for products - PRESTASHOP COMPATIBLE
 export const taxCategories = pgTable("tax_categories", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   tenantId: varchar("tenant_id").references(() => tenants.id),
@@ -1155,6 +1164,9 @@ export const taxCategories = pgTable("tax_categories", {
   defaultTaxRuleGroupId: varchar("default_tax_rule_group_id").references(() => taxRuleGroups.id),
   
   enabled: boolean("enabled").default(true),
+  
+  // PrestaShop compatible soft delete
+  deleted: boolean("deleted").notNull().default(false),
   
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
