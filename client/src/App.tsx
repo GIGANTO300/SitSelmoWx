@@ -21,8 +21,7 @@ import TestUpload from "@/pages/test-upload";
 import Settings from "@/pages/settings";
 import FacebookApiSettings from "@/pages/facebook-api-settings";
 import FacebookConfiguration from "@/pages/facebook-configuration";
-import AdminTenants from "@/pages/admin-tenants";
-import AdminTenantDetail from "@/pages/admin-tenant-detail";
+// Removed admin tenant pages - simplified to single admin
 import Categories from "@/pages/categories";
 import Attributes from "@/pages/attributes";
 import DiscoveryPage from "@/pages/discovery";
@@ -67,8 +66,7 @@ function Router() {
           <Route path="/ai-notifications" component={AiNotificationsPage} />
           <Route path="/ai-analytics" component={AiAnalyticsPage} />
           <Route path="/admin/facebook" component={FacebookApiSettings} />
-          <Route path="/admin/tenants/:tenantId" component={AdminTenantDetail} />
-          <Route path="/admin/tenants" component={AdminTenants} />
+          {/* Removed admin tenant routes - simplified to single admin */}
         </>
       )}
       <Route component={NotFound} />

@@ -45,7 +45,7 @@ import Customers from "@/pages/customers";
 import LiveStreams from "@/pages/live-streams";
 import Messages from "@/pages/messages";
 import SettingsPage from "@/pages/settings";
-import TenantManagement from "@/components/tenant-management";
+// Removed tenant management - simplified to single admin
 import FacebookApiSettings from "@/pages/facebook-api-settings";
 import DiscoveryPage from "@/pages/discovery";
 import DataManagement from "@/pages/data-management";
@@ -79,7 +79,7 @@ const utilityNavigation = [
 ];
 
 const superAdminNavigation = [
-  { name: "Tenants", path: "/admin/tenants", icon: Building, component: TenantManagement },
+  // Removed tenant management - simplified to single admin
   { name: "Facebook API", path: "/admin/facebook", icon: Facebook, component: FacebookApiSettings },
 ];
 
