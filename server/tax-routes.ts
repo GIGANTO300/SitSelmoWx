@@ -169,36 +169,80 @@ export function registerTaxRoutes(app: Express): void {
     }
   });
 
-  // UPDATE/EDIT tax rate - NOVÝ ENDPOINT PRE EDITÁCIU!
+  // UPDATE/EDIT tax rate - REAL DATABASE UPDATE!
   app.put('/api/taxes/:id', isAuthenticated, async (req, res) => {
     try {
-      const { id } = req.params;
+      const { id } = req.params; // Country ISO code (SK, AR, DE...)
       const { standardRate, reducedRate, superReducedRate, name } = req.body;
       
-      console.log(`🔧 UPDATE Tax: ID=${id}`, { standardRate, reducedRate, superReducedRate, name });
+      console.log(`🔧 UPDATE Tax rates for country: ${id}`, { standardRate, reducedRate, superReducedRate, name });
       
-      // Pre teraz mock response - v budúcnosti tu bude database update
-      const updatedTax = {
-        id,
-        name: name || `Tax ${id}`,
-        standardRate: parseFloat(standardRate) || 0,
-        reducedRate: parseFloat(reducedRate) || 0,
-        superReducedRate: parseFloat(superReducedRate) || 0,
-        updatedAt: new Date()
-      };
+      // Find country in database by ISO code
+      const [country] = await db.select().from(countries).where(eq(countries.isoCode, id));
+      if (!country) {
+        return res.status(404).json({ 
+          success: false, 
+          message: `Country with ISO code '${id}' not found` 
+        });
+      }
       
-      console.log(`✅ Tax updated successfully:`, updatedTax);
+      // Update or create tax rates for this country
+      const taxRateUpdates = [
+        { type: 'standard', rate: parseFloat(standardRate) / 100 },
+        { type: 'reduced', rate: parseFloat(reducedRate) / 100 },
+        { type: 'super_reduced', rate: parseFloat(superReducedRate) / 100 }
+      ];
+      
+      for (const { type, rate } of taxRateUpdates) {
+        // Try to find existing tax rate
+        const [existingRate] = await db.select()
+          .from(taxRates)
+          .where(and(
+            eq(taxRates.countryId, country.id),
+            eq(taxRates.rateType, type),
+            eq(taxRates.deleted, false)
+          ));
+        
+        if (existingRate) {
+          // Update existing rate
+          await db.update(taxRates)
+            .set({ 
+              rate: rate.toString(),
+              updatedAt: new Date()
+            })
+            .where(eq(taxRates.id, existingRate.id));
+        } else {
+          // Create new rate
+          await db.insert(taxRates).values({
+            name: `${name || country.name} ${type} sadzba`,
+            rate: rate.toString(),
+            countryId: country.id,
+            rateType: type,
+            enabled: true,
+            deleted: false
+          });
+        }
+      }
+      
+      console.log(`✅ Tax rates updated in database for ${country.name} (${id})`);
       
       res.json({
         success: true,
-        message: 'Tax rate updated successfully',
-        data: updatedTax
+        message: 'Tax rates updated successfully in database',
+        data: {
+          id,
+          countryName: country.name,
+          standardRate: parseFloat(standardRate),
+          reducedRate: parseFloat(reducedRate),
+          superReducedRate: parseFloat(superReducedRate),
+          updatedAt: new Date().toISOString()
+        }
       });
     } catch (error) {
-      console.error('❌ Error updating tax:', error);
+      console.error('❌ Error updating tax rates in database:', error);
       res.status(500).json({ 
         success: false,
-        message: 'Failed to update tax rate',
+        message: 'Failed to update tax rates in database',
         error: error instanceof Error ? error.message : 'Unknown error'
       });
     }
