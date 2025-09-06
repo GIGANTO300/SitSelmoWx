@@ -276,11 +276,17 @@ export class TaxService {
       
       // Merge countries with their actual tax rates from DB
       const countriesWithRealRates = WORLD_COUNTRIES.map(country => {
-        // Find tax rate for this country from database
-        const countryTaxes = taxes.filter(tax => 
-          tax.id?.toLowerCase().includes(country.isoCode.toLowerCase()) ||
-          tax.name?.toLowerCase().includes(country.name.toLowerCase())
-        );
+        // Find tax rate for this country from database by countryId
+        const countryTaxes = taxes.filter(tax => {
+          // Match by countryId (UUID from database) with country ID from WORLD_COUNTRIES
+          const matchesCountryId = tax.countryId === country.id;
+          // Fallback: match by ISO code in tax name (SK, DE, FR...)
+          const matchesIsoCode = tax.name?.includes(country.isoCode);
+          
+          return matchesCountryId || matchesIsoCode;
+        });
+        
+        console.log(`🔍 Country ${country.isoCode} (${country.id}): found ${countryTaxes.length} tax rates`);
         
         const standardRate = countryTaxes.find(t => t.rateType === 'standard')?.rate || country.standardTaxRate;
         const reducedRate = countryTaxes.find(t => t.rateType === 'reduced')?.rate || 10;
