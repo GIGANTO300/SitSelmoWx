@@ -287,6 +287,36 @@ export default function ProductEdit() {
     }
   }, [product, form, isNewProduct]);
 
+  // NOVÝ useEffect pre načítanie tax assignment
+  useEffect(() => {
+    if (productTaxAssignment && taxRuleGroups.length > 0 && !isNewProduct) {
+      console.log("📊 Loading tax assignment:", productTaxAssignment);
+      
+      if (productTaxAssignment.taxRuleGroupId) {
+        // Set tax rule group v forme
+        form.setValue("taxRuleGroupId", productTaxAssignment.taxRuleGroupId);
+        
+        // Find a set tax rule group
+        const selectedGroup = taxRuleGroups.find(g => g.id === productTaxAssignment.taxRuleGroupId);
+        if (selectedGroup) {
+          setSelectedTaxRuleGroup(selectedGroup);
+          
+          // Set tax rate ak existuje
+          if (selectedGroup.taxRules?.[0]?.taxRate) {
+            const rate = selectedGroup.taxRules[0].taxRate.rate / 100;
+            setTaxRate(rate);
+            console.log(`📊 Tax rate set to: ${rate * 100}%`);
+          }
+        }
+      }
+      
+      // Set priceWithDPH ak existuje
+      if (productTaxAssignment.priceWithDPH) {
+        form.setValue("priceWithDPH", String(productTaxAssignment.priceWithDPH));
+      }
+    }
+  }, [productTaxAssignment, taxRuleGroups, form, isNewProduct]);
+
   // Product mutation (create or update) - teraz s async pre varianty
   const productMutation = useMutation<any, Error, Partial<ProductFormData>>({
     mutationFn: async (data: Partial<ProductFormData>) => {
