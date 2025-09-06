@@ -31,7 +31,12 @@ import {
   Facebook,
   ArrowLeft,
   Sparkles,
-  Database
+  Database,
+  Bot,
+  Package,
+  Star,
+  Bell,
+  Brain
 } from "lucide-react";
 import Dashboard from "@/pages/dashboard";
 import Products from "@/pages/products";
@@ -44,6 +49,11 @@ import TenantManagement from "@/components/tenant-management";
 import FacebookApiSettings from "@/pages/facebook-api-settings";
 import DiscoveryPage from "@/pages/discovery";
 import DataManagement from "@/pages/data-management";
+import AiChatPage from "@/pages/ai-chat";
+import AiInventoryPage from "@/pages/ai-inventory";
+import AiLoyaltyPage from "@/pages/ai-loyalty";
+import AiNotificationsPage from "@/pages/ai-notifications";
+import AiAnalyticsPage from "@/pages/ai-analytics";
 
 const navigation = [
   { name: "Dashboard", path: "/", icon: BarChart3, component: Dashboard },
@@ -52,6 +62,17 @@ const navigation = [
   { name: "Customers", path: "/customers", icon: Users, component: Customers },
   { name: "Live Streams", path: "/live-streams", icon: Video, component: LiveStreams },
   { name: "Messages", path: "/messages", icon: MessageSquare, component: Messages },
+];
+
+const aiNavigation = [
+  { name: "AI Chat Support", path: "/ai-chat", icon: Bot, component: AiChatPage },
+  { name: "Smart Inventory", path: "/ai-inventory", icon: Package, component: AiInventoryPage },
+  { name: "Loyalty Program", path: "/ai-loyalty", icon: Star, component: AiLoyaltyPage },
+  { name: "Notifications", path: "/ai-notifications", icon: Bell, component: AiNotificationsPage },
+  { name: "AI Analytics", path: "/ai-analytics", icon: Brain, component: AiAnalyticsPage },
+];
+
+const utilityNavigation = [
   { name: "Objavuj", path: "/discovery", icon: Sparkles, component: DiscoveryPage },
   { name: "Import/Export", path: "/data-management", icon: Database, component: DataManagement },
   { name: "Settings", path: "/settings", icon: Settings, component: SettingsPage },
@@ -73,7 +94,8 @@ export default function Home() {
   const isInTenantMode = isSuperAdmin && tenantContext && tenantContext.switchedToTenant;
   
   // Find current component
-  const currentNav = navigation.find(nav => nav.path === location);
+  const allNavigation = [...navigation, ...aiNavigation, ...utilityNavigation];
+  const currentNav = allNavigation.find(nav => nav.path === location);
   const currentSuperAdminNav = superAdminNavigation.find(nav => nav.path === location);
   const CurrentComponent = currentNav?.component || currentSuperAdminNav?.component || Dashboard;
 
@@ -168,28 +190,75 @@ export default function Home() {
             )}
 
             {(!isSuperAdmin || currentContext === 'business' || isInTenantMode) && (
-              <SidebarGroup>
-                <SidebarGroupLabel>
-                  {isInTenantMode ? tenantContext.tenantName : isSuperAdmin ? 'Moje Predaje' : 'Main'}
-                </SidebarGroupLabel>
-                <SidebarGroupContent>
-                  <SidebarMenu>
-                    {navigation.map((item) => (
-                      <SidebarMenuItem key={item.name}>
-                        <SidebarMenuButton 
-                          asChild
-                          isActive={location === item.path}
-                        >
-                          <a href={item.path} data-testid={`nav-${item.name.toLowerCase().replace(' ', '-')}`}>
-                            <item.icon className="w-4 h-4" />
-                            <span>{item.name}</span>
-                          </a>
-                        </SidebarMenuButton>
-                      </SidebarMenuItem>
-                    ))}
-                  </SidebarMenu>
-                </SidebarGroupContent>
-              </SidebarGroup>
+              <>
+                <SidebarGroup>
+                  <SidebarGroupLabel>
+                    {isInTenantMode ? tenantContext.tenantName : isSuperAdmin ? 'Moje Predaje' : 'Main'}
+                  </SidebarGroupLabel>
+                  <SidebarGroupContent>
+                    <SidebarMenu>
+                      {navigation.map((item) => (
+                        <SidebarMenuItem key={item.name}>
+                          <SidebarMenuButton 
+                            asChild
+                            isActive={location === item.path}
+                          >
+                            <a href={item.path} data-testid={`nav-${item.name.toLowerCase().replace(' ', '-')}`}>
+                              <item.icon className="w-4 h-4" />
+                              <span>{item.name}</span>
+                            </a>
+                          </SidebarMenuButton>
+                        </SidebarMenuItem>
+                      ))}
+                    </SidebarMenu>
+                  </SidebarGroupContent>
+                </SidebarGroup>
+
+                <SidebarGroup>
+                  <SidebarGroupLabel className="flex items-center gap-2">
+                    <Sparkles className="w-3 h-3 text-blue-600" />
+                    AI Funkcie
+                  </SidebarGroupLabel>
+                  <SidebarGroupContent>
+                    <SidebarMenu>
+                      {aiNavigation.map((item) => (
+                        <SidebarMenuItem key={item.name}>
+                          <SidebarMenuButton 
+                            asChild
+                            isActive={location === item.path}
+                          >
+                            <a href={item.path} data-testid={`nav-ai-${item.name.toLowerCase().replace(' ', '-')}`}>
+                              <item.icon className="w-4 h-4" />
+                              <span>{item.name}</span>
+                            </a>
+                          </SidebarMenuButton>
+                        </SidebarMenuItem>
+                      ))}
+                    </SidebarMenu>
+                  </SidebarGroupContent>
+                </SidebarGroup>
+
+                <SidebarGroup>
+                  <SidebarGroupLabel>Tools & Settings</SidebarGroupLabel>
+                  <SidebarGroupContent>
+                    <SidebarMenu>
+                      {utilityNavigation.map((item) => (
+                        <SidebarMenuItem key={item.name}>
+                          <SidebarMenuButton 
+                            asChild
+                            isActive={location === item.path}
+                          >
+                            <a href={item.path} data-testid={`nav-util-${item.name.toLowerCase().replace(' ', '-')}`}>
+                              <item.icon className="w-4 h-4" />
+                              <span>{item.name}</span>
+                            </a>
+                          </SidebarMenuButton>
+                        </SidebarMenuItem>
+                      ))}
+                    </SidebarMenu>
+                  </SidebarGroupContent>
+                </SidebarGroup>
+              </>
             )}
 
             <div className="mt-auto p-4 border-t">
