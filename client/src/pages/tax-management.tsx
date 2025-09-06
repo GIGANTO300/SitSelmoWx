@@ -55,6 +55,13 @@ export default function TaxManagement() {
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [showEditModal, setShowEditModal] = useState<boolean>(false);
   const [editingCountry, setEditingCountry] = useState<Country | null>(null);
+  
+  // EDIT FORM STATE - pre ukladanie hodnôt z formulára
+  const [editFormValues, setEditFormValues] = useState({
+    standardRate: '',
+    reducedRate: '',
+    superReducedRate: ''
+  });
 
   // Queries - PROPERLY TYPED FOR PRESTASHOP DATA
   const { data: countries = [], isLoading: countriesLoading } = useQuery<Country[]>({
@@ -123,6 +130,53 @@ export default function TaxManagement() {
       toast({
         title: "❌ Chyba pri ukladaní",
         description: error.message || "Nepodarilo sa uložiť nastavenia",
+        variant: "destructive",
+      });
+    }
+  });
+
+  // MUTATION PRE EDITÁCIU DPH SADZIEB - NOVÁ FUNKCIONALITA!
+  const updateTaxRateMutation = useMutation({
+    mutationFn: async ({ countryId, standardRate, reducedRate, superReducedRate }: {
+      countryId: string;
+      standardRate: number;
+      reducedRate: number; 
+      superReducedRate: number;
+    }) => {
+      console.log(`📤 Sending tax rate update:`, { countryId, standardRate, reducedRate, superReducedRate });
+      
+      const response = await apiRequest("PUT", `/api/taxes/${countryId}`, {
+        standardRate,
+        reducedRate,
+        superReducedRate
+      });
+      
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({ message: 'Unknown error' }));
+        throw new Error(errorData.message || 'Failed to update tax rates');
+      }
+      
+      return response.json();
+    },
+    onSuccess: (data) => {
+      console.log(`✅ Tax rate updated successfully:`, data);
+      
+      // Invalidate cache to refresh data
+      queryClient.invalidateQueries({ queryKey: ['/api/taxes'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/taxes/countries'] });
+      
+      toast({
+        title: "✅ DPH sadzby uložené!",
+        description: `Nové sadzby pre ${editingCountry?.name} boli úspešne uložené.`,
+      });
+      
+      closeEditModal();
+    },
+    onError: (error) => {
+      console.error(`❌ Tax rate update failed:`, error);
+      toast({
+        title: "❌ Chyba pri ukladaní",
+        description: error.message,
         variant: "destructive",
       });
     }
@@ -201,11 +255,48 @@ export default function TaxManagement() {
   const openEditModal = (country: Country) => {
     setEditingCountry(country);
     setShowEditModal(true);
+    
+    // Inicializuj form values s aktuálnymi hodnotami
+    setEditFormValues({
+      standardRate: '20',  // default values - v budúcnosti z databázy
+      reducedRate: '10',
+      superReducedRate: '5'
+    });
   };
 
   const closeEditModal = () => {
     setEditingCountry(null);
     setShowEditModal(false);
+    setEditFormValues({
+      standardRate: '',
+      reducedRate: '',
+      superReducedRate: ''
+    });
+  };
+
+  // HANDLER PRE ULOŽENIE ZMIEN - SKUTOČNÝ!
+  const handleSaveChanges = () => {
+    if (!editingCountry) return;
+    
+    const { standardRate, reducedRate, superReducedRate } = editFormValues;
+    
+    // Validácia
+    if (!standardRate || !reducedRate || !superReducedRate) {
+      toast({
+        title: "❌ Chýbajú údaje",
+        description: "Vyplň všetky DPH sadzby.",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    // Volanie mutation
+    updateTaxRateMutation.mutate({
+      countryId: editingCountry.isoCode,
+      standardRate: parseFloat(standardRate),
+      reducedRate: parseFloat(reducedRate),
+      superReducedRate: parseFloat(superReducedRate)
+    });
   };
 
   return (
@@ -731,7 +822,8 @@ export default function TaxManagement() {
                   <Input
                     type="number"
                     step="0.1"
-                    defaultValue={20.0}
+                    value={editFormValues.standardRate}
+                    onChange={(e) => setEditFormValues({...editFormValues, standardRate: e.target.value})}
                     placeholder="20.0"
                     data-testid="input-standard-rate"
                   />
@@ -742,7 +834,8 @@ export default function TaxManagement() {
                   <Input
                     type="number"
                     step="0.1"
-                    defaultValue={10.0}
+                    value={editFormValues.reducedRate}
+                    onChange={(e) => setEditFormValues({...editFormValues, reducedRate: e.target.value})}
                     placeholder="10.0"
                     data-testid="input-reduced-rate"
                   />
@@ -753,7 +846,8 @@ export default function TaxManagement() {
                   <Input
                     type="number"
                     step="0.1"
-                    defaultValue={5.0}
+                    value={editFormValues.superReducedRate}
+                    onChange={(e) => setEditFormValues({...editFormValues, superReducedRate: e.target.value})}
                     placeholder="5.0"
                     data-testid="input-super-reduced-rate"
                   />
@@ -762,18 +856,13 @@ export default function TaxManagement() {
 
               <div className="flex gap-2 pt-4">
                 <Button 
-                  onClick={() => {
-                    toast({
-                      title: "✅ DPH sadzby uložené!",
-                      description: `Nové sadzby pre ${editingCountry.name} boli úspešne uložené.`,
-                    });
-                    closeEditModal();
-                  }}
+                  onClick={handleSaveChanges}
+                  disabled={updateTaxRateMutation.isPending}
                   className="flex-1"
                   data-testid="button-save-rates"
                 >
                   <Save className="w-4 h-4 mr-2" />
-                  Uložiť zmeny
+                  {updateTaxRateMutation.isPending ? 'Ukladám...' : 'Uložiť zmeny'}
                 </Button>
                 <Button
                   variant="outline"

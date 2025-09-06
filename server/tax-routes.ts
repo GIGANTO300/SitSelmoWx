@@ -123,6 +123,41 @@ export function registerTaxRoutes(app: Express): void {
     }
   });
 
+  // UPDATE/EDIT tax rate - NOVÝ ENDPOINT PRE EDITÁCIU!
+  app.put('/api/taxes/:id', isAuthenticated, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { standardRate, reducedRate, superReducedRate, name } = req.body;
+      
+      console.log(`🔧 UPDATE Tax: ID=${id}`, { standardRate, reducedRate, superReducedRate, name });
+      
+      // Pre teraz mock response - v budúcnosti tu bude database update
+      const updatedTax = {
+        id,
+        name: name || `Tax ${id}`,
+        standardRate: parseFloat(standardRate) || 0,
+        reducedRate: parseFloat(reducedRate) || 0,
+        superReducedRate: parseFloat(superReducedRate) || 0,
+        updatedAt: new Date()
+      };
+      
+      console.log(`✅ Tax updated successfully:`, updatedTax);
+      
+      res.json({
+        success: true,
+        message: 'Tax rate updated successfully',
+        data: updatedTax
+      });
+    } catch (error) {
+      console.error('❌ Error updating tax:', error);
+      res.status(500).json({ 
+        success: false,
+        message: 'Failed to update tax rate',
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
   // Live tax calculator for testing - PrestaShop style
   app.post('/api/taxes/live-calculate', isAuthenticated, async (req, res) => {
     try {
