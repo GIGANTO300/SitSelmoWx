@@ -62,8 +62,8 @@ export default function TaxManagement() {
     reducedRate: '',
     superReducedRate: ''
   });
-  
-  // ADD MODAL STATE - pre pridanie novej sadzby
+
+  // ADD FORM STATE - pre pridanie novej DPH sadzby
   const [showAddModal, setShowAddModal] = useState<boolean>(false);
   const [addFormValues, setAddFormValues] = useState({
     countryCode: '',
