@@ -128,13 +128,21 @@ export default function TaxManagement() {
     }
   });
 
-  // ADVANCED FILTERING AND SORTING
+  // ADVANCED FILTERING AND SORTING - OPRAVENÉ!
   const filteredAndSortedCountries = countries
     .filter((country: Country) => {
-      if (!searchQuery) return true;
+      if (!searchQuery || searchQuery.trim() === '') return true;
+      
+      const query = searchQuery.toLowerCase().trim();
+      const countryName = (country.name || '').toLowerCase();
+      const countryIso = (country.isoCode || '').toLowerCase();
+      
+      // Debug log pre overenie
+      console.log(`🔍 Filtering: query="${query}", country="${country.name}" (${country.isoCode}), match=${countryName.includes(query) || countryIso.includes(query)}`);
+      
       return (
-        country.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        country.isoCode.toLowerCase().includes(searchQuery.toLowerCase())
+        countryName.includes(query) ||
+        countryIso.includes(query)
       );
     })
     .sort((a: Country, b: Country) => {
