@@ -42,6 +42,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   const { registerTaxRuleGroupsRoutes } = await import("./tax-rule-groups-routes");
   registerTaxRuleGroupsRoutes(app);
   
+  // Price Calculation routes
+  const { registerPriceCalculationRoutes } = await import("./price-calculation-routes");
+  registerPriceCalculationRoutes(app);
+  
   // Multer setup for file uploads
   const upload = multer({
     storage: multer.memoryStorage(),
