@@ -16,11 +16,13 @@ import { facebookAPI } from "./facebook-api";
 import { z } from "zod";
 import { setupAuth, isAuthenticated } from "./replitAuth";
 import { tenantContext, setUserRole, getTenantId } from "./tenant-middleware";
+import { TaxService, TaxCalculator, TaxCalculationMethod } from "./tax-service";
 import multer from 'multer';
 import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
 import { aiEcommerceService } from "./ai-service";
 import { registerAIRoutes } from "./ai-routes";
 import { registerImportExportRoutes } from "./import-export-routes";
+import { registerTaxRoutes } from "./tax-routes";
 
 export async function registerRoutes(app: Express): Promise<Server> {
 
@@ -32,6 +34,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   
   // Register Import/Export routes
   registerImportExportRoutes(app);
+  
+  // Register Tax/DPH routes
+  registerTaxRoutes(app);
   
   // Multer setup for file uploads
   const upload = multer({
