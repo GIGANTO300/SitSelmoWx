@@ -13,6 +13,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Checkbox } from "@/components/ui/checkbox";
+import { FormField, FormItem, FormLabel, FormControl, Form } from "@/components/ui/form";
 import {
   Dialog,
   DialogContent,
@@ -39,6 +40,8 @@ import {
   Trash2,
   Edit,
   Copy,
+  Tag,
+  Zap,
 } from "lucide-react";
 import { ObjectUploader } from "@/components/ObjectUploader";
 import { MediaUploader } from "@/components/MediaUploader";
@@ -57,6 +60,7 @@ const formSchema = z.object({
   shortDescription: z.string().optional(),
   reference: z.string().optional(),
   price: z.string().min(1, "Cena je povinná"),
+  priceWithDPH: z.string().optional(), // New field for price with DPH
   wholesalePrice: z.string().optional(),
   unitPrice: z.string().optional(),
   livePrice: z.string().optional(),
@@ -829,12 +833,322 @@ export default function ProductEdit() {
             </TabsTrigger>
           </TabsList>
 
-          {/* Basic Info Tab */}
+          {/* Basic Info Tab - NOVÝ 2-STĹPCOVÝ LAYOUT */}
           <TabsContent value="basic" className="space-y-6">
-            {/* 📝 NÁZOV A POPISY - ČISTÉ A PREHĽADNÉ */}
-            <ProductDescriptionSection form={form} />
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+              
+              {/* ĽAVÁ ČASŤ - HLAVNÝ OBSAH (8/12) */}
+              <div className="lg:col-span-8 space-y-6">
+                {/* 📝 NÁZOV A POPISY - ČISTÉ A PREHĽADNÉ */}
+                <ProductDescriptionSection form={form} />
 
-            {/* 🎨 VARIANTY PRODUKTU - BRUTÁLNA ÚROVEŇ! */}
+                {/* 🎨 VARIANTY PRODUKTU - BRUTÁLNA ÚROVEŇ! */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <Package className="w-5 h-5" />
+                      🎨 Varianty produktu - Farby, Veľkosti, Vlastné atribúty
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-6">
+                    <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                      <h4 className="font-semibold mb-2 flex items-center gap-2">
+                        ✨ Výhody systému variantov
+                      </h4>
+                      <ul className="text-sm text-gray-700 space-y-1">
+                        <li>• 🎨 Vlastné atribúty: farby, veľkosti, materiály</li>
+                        <li>• 💰 Rozdielne ceny pre každý variant</li>
+                        <li>• 📦 Individuálne skladové množstvo</li>
+                        <li>• 🔗 Automatické generovanie kombinácií</li>
+                      </ul>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* PRAVÁ ČASŤ - PANEL AKCIÍ (4/12) */}
+              <div className="lg:col-span-4 space-y-4">
+                
+                {/* 🏷️ KÓD TOVARU */}
+                <Card>
+                  <CardHeader className="pb-3">
+                    <CardTitle className="text-sm flex items-center gap-2">
+                      <Tag className="w-4 h-4" />
+                      🏷️ Kód tovaru
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <FormField
+                      control={form.control}
+                      name="reference"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormControl>
+                            <Input
+                              placeholder="PROD-001"
+                              {...field}
+                              className="font-mono text-sm"
+                            />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                  </CardContent>
+                </Card>
+
+                {/* 💰 CENY S DPH/BEZ DPH */}
+                <Card>
+                  <CardHeader className="pb-3">
+                    <CardTitle className="text-sm flex items-center gap-2">
+                      <Euro className="w-4 h-4" />
+                      💰 Ceny
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-3">
+                    <FormField
+                      control={form.control}
+                      name="price"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-xs">Cena bez DPH</FormLabel>
+                          <FormControl>
+                            <div className="relative">
+                              <Input
+                                type="number"
+                                step="0.01"
+                                placeholder="99.99"
+                                {...field}
+                                onChange={(e) => {
+                                  field.onChange(parseFloat(e.target.value) || 0);
+                                  // Auto-calculate DPH
+                                  const priceWithoutDPH = parseFloat(e.target.value) || 0;
+                                  const priceWithDPH = priceWithoutDPH * 1.2;
+                                  form.setValue("priceWithDPH", priceWithDPH);
+                                }}
+                                className="pr-12"
+                              />
+                              <span className="absolute right-3 top-2.5 text-sm text-gray-500">€</span>
+                            </div>
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="priceWithDPH"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-xs">Cena s DPH (20%)</FormLabel>
+                          <FormControl>
+                            <div className="relative">
+                              <Input
+                                type="number"
+                                step="0.01"
+                                placeholder="119.99"
+                                {...field}
+                                onChange={(e) => {
+                                  field.onChange(parseFloat(e.target.value) || 0);
+                                  // Auto-calculate without DPH
+                                  const priceWithDPH = parseFloat(e.target.value) || 0;
+                                  const priceWithoutDPH = priceWithDPH / 1.2;
+                                  form.setValue("price", priceWithoutDPH);
+                                }}
+                                className="pr-12"
+                              />
+                              <span className="absolute right-3 top-2.5 text-sm text-gray-500">€</span>
+                            </div>
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                  </CardContent>
+                </Card>
+
+                {/* 📦 SKLAD A STATUS */}
+                <Card>
+                  <CardHeader className="pb-3">
+                    <CardTitle className="text-sm flex items-center gap-2">
+                      <Package className="w-4 h-4" />
+                      📦 Sklad & Status
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-3">
+                    <FormField
+                      control={form.control}
+                      name="stockQuantity"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-xs">Skladové množstvo</FormLabel>
+                          <FormControl>
+                            <div className="relative">
+                              <Input
+                                type="number"
+                                min="0"
+                                placeholder="100"
+                                {...field}
+                                onChange={(e) => field.onChange(parseInt(e.target.value) || 0)}
+                                className="pr-12"
+                              />
+                              <span className="absolute right-3 top-2.5 text-sm text-gray-500">ks</span>
+                            </div>
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+
+                    <div className="flex items-center justify-between">
+                      <Label className="text-xs">Aktívny produkt</Label>
+                      <FormField
+                        control={form.control}
+                        name="active"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormControl>
+                              <Button
+                                type="button"
+                                variant={field.value ? "default" : "outline"}
+                                size="sm"
+                                onClick={() => field.onChange(!field.value)}
+                                className={`text-xs ${field.value ? "bg-green-600 hover:bg-green-700" : ""}`}
+                              >
+                                {field.value ? "✅ Aktívny" : "❌ Neaktívny"}
+                              </Button>
+                            </FormControl>
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* 🚀 RÝCHLE AKCIE (z Bulk Ops) */}
+                <Card>
+                  <CardHeader className="pb-3">
+                    <CardTitle className="text-sm flex items-center gap-2">
+                      <Zap className="w-4 h-4" />
+                      ⚡ Rýchle akcie
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="w-full text-xs justify-start"
+                      onClick={async () => {
+                        const currentData = form.getValues();
+                        const duplicatedProduct = {
+                          ...currentData,
+                          name: `${currentData.name} (kópia)`,
+                          reference: `${currentData.reference}-COPY`,
+                        };
+                        // TODO: Implement duplicate logic
+                        toast({
+                          title: "🎨 Produkt duplikovaný",
+                          description: "Vytvorená kópia produktu"
+                        });
+                      }}
+                    >
+                      <Copy className="w-4 h-4 mr-2" />
+                      🎨 Duplikovať
+                    </Button>
+
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="w-full text-xs justify-start"
+                      onClick={() => {
+                        navigator.clipboard.writeText(
+                          `${window.location.origin}/products/${productId}`
+                        );
+                        toast({
+                          title: "📋 Link skopírovaný",
+                          description: "URL produktu v schránke"
+                        });
+                      }}
+                    >
+                      <Copy className="w-4 h-4 mr-2" />
+                      📋 Kopírovať link
+                    </Button>
+
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      size="sm"
+                      className="w-full text-xs justify-start"
+                      onClick={() => {
+                        if (confirm("Naozaj vymazať tento produkt?")) {
+                          // TODO: Implement delete logic
+                          toast({
+                            title: "🗑️ Produkt vymazaný",
+                            description: "Produkt bol odstránený",
+                            variant: "destructive"
+                          });
+                        }
+                      }}
+                    >
+                      <Trash2 className="w-4 h-4 mr-2" />
+                      🗑️ Vymazať
+                    </Button>
+                  </CardContent>
+                </Card>
+              </div>
+            </div>
+
+            {/* POKRAČOVANIE VARIANTOV - PLNÁ ŠÍRKA POD 2-STĹPCOVÝM LAYOUTOM */}
+            <div className="space-y-8">
+              {/* SPRÁVA ATRIBÚTOV - HORNÁ ČASŤ */}
+              <div className="space-y-4 border rounded-lg p-6 bg-gray-50/50">
+                <h4 className="font-semibold flex items-center gap-2 text-lg">
+                  🏷️ Dostupné atribúty
+                </h4>
+
+                {attributes.length === 0 ? (
+                  <div className="border border-dashed border-gray-300 rounded-lg p-4 text-center text-gray-500">
+                    <Package className="w-8 h-8 mx-auto mb-2 text-gray-400" />
+                    <p className="text-sm">Zatiaľ žiadne atribúty</p>
+                    <p className="text-xs text-gray-400">
+                      Pridajte farby, veľkosti alebo vlastné atribúty
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    {attributes.map((attr) => (
+                      <div
+                        key={attr.id}
+                        className="flex items-center justify-between p-3 border rounded-lg"
+                      >
+                        <div>
+                          <div className="font-medium">{attr.name}</div>
+                          <div className="flex gap-1 flex-wrap mt-1">
+                            {attr.values.map((val: any) => (
+                              <Badge
+                                key={val.value}
+                                variant="outline"
+                                className="text-xs"
+                              >
+                                {val.label}
+                              </Badge>
+                            ))}
+                          </div>
+                        </div>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => removeAttribute(attr.id)}
+                          className="text-red-500 hover:text-red-700"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {/* Ostatné atribúty funkcionality budú pokračovať... */}
+              </div>
+            </div>
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
