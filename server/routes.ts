@@ -132,10 +132,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Products (Protected routes with tenant isolation)
-  app.get("/api/products", isAuthenticated, setUserRole, tenantContext, async (req: any, res) => {
+  app.get("/api/products", isAuthenticated, async (req: any, res) => {
     try {
       console.log("🔍 Products API: req.tenantId:", req.tenantId, "req.userRole:", req.userRole);
-      const tenantId = getTenantId(req);
+      const tenantId = "demo-tenant"; // Simplified single tenant
       console.log("🔍 Products API: getTenantId result:", tenantId);
       const products = await storage.getProducts(tenantId);
       console.log("🔍 Products API: products count:", products.length);
@@ -146,9 +146,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/products/:id", isAuthenticated, tenantContext, async (req, res) => {
+  app.get("/api/products/:id", isAuthenticated, async (req, res) => {
     try {
-      const tenantId = getTenantId(req);
+      const tenantId = "demo-tenant"; // Simplified single tenant
       const product = await storage.getProduct(req.params.id, tenantId);
       if (!product) {
         return res.status(404).json({ message: "Product not found" });
@@ -160,9 +160,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get product tax assignment
-  app.get("/api/products/:id/tax-assignment", isAuthenticated, tenantContext, async (req, res) => {
+  app.get("/api/products/:id/tax-assignment", isAuthenticated, async (req, res) => {
     try {
-      const tenantId = getTenantId(req);
+      const tenantId = "demo-tenant"; // Simplified single tenant
       const taxAssignment = await storage.getProductTaxAssignment(req.params.id, tenantId);
       res.json(taxAssignment || {});
     } catch (error) {
@@ -172,11 +172,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Variants endpoint - ukladanie variantov produktu
-  app.put("/api/products/:id/variants", isAuthenticated, tenantContext, async (req, res) => {
+  app.put("/api/products/:id/variants", isAuthenticated, async (req, res) => {
     try {
       const productId = req.params.id;
       const { variants } = req.body;
-      const tenantId = getTenantId(req);
+      const tenantId = "demo-tenant"; // Simplified single tenant
       
       // Skontroluj či produkt existuje
       const product = await storage.getProduct(productId, tenantId);
@@ -203,12 +203,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/products", isAuthenticated, tenantContext, async (req, res) => {
+  app.post("/api/products", isAuthenticated, async (req, res) => {
     try {
       console.log('🔧 Creating product - req.userRole:', req.userRole, 'req.tenantId:', req.tenantId);
       console.log('🔧 Raw request body:', JSON.stringify(req.body, null, 2));
       
-      const tenantId = getTenantId(req);
+      const tenantId = "demo-tenant"; // Simplified single tenant
       console.log('🔧 Got tenantId:', tenantId);
       
       const productData = { ...insertProductSchema.parse(req.body), tenantId };
@@ -228,14 +228,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/products/:id", isAuthenticated, tenantContext, async (req: any, res) => {
+  app.put("/api/products/:id", isAuthenticated, async (req: any, res) => {
     console.log('🚀 PUT /api/products/:id endpoint reached!');
     console.log('🆔 Product ID from params:', req.params.id);
     console.log('📋 Request body:', req.body);
     console.log('👤 User from request:', req.user);
 
     try {
-      const tenantId = getTenantId(req);
+      const tenantId = "demo-tenant"; // Simplified single tenant
       let updateData = req.body;
       
       console.log('🔧 Product update data:', JSON.stringify(updateData, null, 2));
@@ -321,9 +321,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ message: "Failed to update product", error: error instanceof Error ? error.message : "Unknown error" });
     }
   });
-  app.delete("/api/products/:id", isAuthenticated, tenantContext, async (req, res) => {
+  app.delete("/api/products/:id", isAuthenticated, async (req, res) => {
     try {
-      const tenantId = getTenantId(req);
+      const tenantId = "demo-tenant"; // Simplified single tenant
       const deleted = await storage.deleteProduct(req.params.id, tenantId);
       if (!deleted) {
         return res.status(404).json({ message: "Product not found" });
@@ -336,7 +336,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Object Storage routes for product images
   // 📸 BRUTÁLNY endpoint pre upload produktových fotiek
-  app.post("/api/products/upload-image", isAuthenticated, tenantContext, async (req, res) => {
+  app.post("/api/products/upload-image", isAuthenticated, async (req, res) => {
     try {
       const objectStorageService = new ObjectStorageService();
       const uploadURL = await objectStorageService.getObjectEntityUploadURL();
@@ -348,9 +348,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // 🎆 MEGA endpoint na vytvorenie vzorowych produktov s vygenerovanými fotkami
-  app.post("/api/products/create-samples", isAuthenticated, tenantContext, async (req, res) => {
+  app.post("/api/products/create-samples", isAuthenticated, async (req, res) => {
     try {
-      const tenantId = getTenantId(req);
+      const tenantId = "demo-tenant"; // Simplified single tenant
       
       const sampleProducts = [
         {
@@ -512,7 +512,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // 🤖 AI PRODUCT DESCRIPTION ENHANCER - BRUTÁLNA ÚROVEŇ!
-  app.post("/api/ai/enhance-description", isAuthenticated, tenantContext, async (req, res) => {
+  app.post("/api/ai/enhance-description", isAuthenticated, async (req, res) => {
     try {
       const { originalText, productName, productPrice, style, stylePrompt, language } = req.body;
 
@@ -555,9 +555,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // 📋 Get customers for messenger sharing dropdown
-  app.get("/api/customers", isAuthenticated, tenantContext, async (req, res) => {
+  app.get("/api/customers", isAuthenticated, async (req, res) => {
     try {
-      const tenantId = getTenantId(req);
+      const tenantId = "demo-tenant"; // Simplified single tenant
       const customers = await storage.getCustomers(tenantId);
       
       // Return simplified customer data for UI
@@ -606,9 +606,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Product image management
-  app.put("/api/products/:id/images", isAuthenticated, tenantContext, async (req, res) => {
+  app.put("/api/products/:id/images", isAuthenticated, async (req, res) => {
     try {
-      const tenantId = getTenantId(req);
+      const tenantId = "demo-tenant"; // Simplified single tenant
       const { imageUrls } = req.body;
       
       if (!Array.isArray(imageUrls)) {
@@ -639,9 +639,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Messenger product share - BRUTÁLNA funkcia!
-  app.post("/api/products/:id/share-messenger", isAuthenticated, tenantContext, async (req, res) => {
+  app.post("/api/products/:id/share-messenger", isAuthenticated, async (req, res) => {
     try {
-      const tenantId = getTenantId(req);
+      const tenantId = "demo-tenant"; // Simplified single tenant
       const { customerIds, message } = req.body; // customerIds array or "all"
       
       const product = await storage.getProduct(req.params.id, tenantId);
@@ -705,9 +705,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Product Categories (PrestaShop-inspired) - tenant-isolated
-  app.get("/api/categories", isAuthenticated, tenantContext, async (req, res) => {
+  app.get("/api/categories", isAuthenticated, async (req, res) => {
     try {
-      const tenantId = getTenantId(req);
+      const tenantId = "demo-tenant"; // Simplified single tenant
       const categories = await storage.getProductCategories(tenantId);
       res.json(categories);
     } catch (error) {
@@ -716,9 +716,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/categories/:id", isAuthenticated, tenantContext, async (req, res) => {
+  app.get("/api/categories/:id", isAuthenticated, async (req, res) => {
     try {
-      const tenantId = getTenantId(req);
+      const tenantId = "demo-tenant"; // Simplified single tenant
       const category = await storage.getProductCategory(req.params.id, tenantId);
       if (!category) {
         return res.status(404).json({ message: "Category not found" });
@@ -730,9 +730,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/categories", isAuthenticated, tenantContext, async (req, res) => {
+  app.post("/api/categories", isAuthenticated, async (req, res) => {
     try {
-      const tenantId = getTenantId(req);
+      const tenantId = "demo-tenant"; // Simplified single tenant
       const categoryData = { ...req.body, tenantId };
       
       // Set default position if not provided
@@ -748,9 +748,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/categories/:id", isAuthenticated, tenantContext, async (req, res) => {
+  app.put("/api/categories/:id", isAuthenticated, async (req, res) => {
     try {
-      const tenantId = getTenantId(req);
+      const tenantId = "demo-tenant"; // Simplified single tenant
       const updateData = req.body;
       const category = await storage.updateProductCategory(req.params.id, updateData, tenantId);
       if (!category) {
@@ -763,9 +763,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/categories/:id", isAuthenticated, tenantContext, async (req, res) => {
+  app.delete("/api/categories/:id", isAuthenticated, async (req, res) => {
     try {
-      const tenantId = getTenantId(req);
+      const tenantId = "demo-tenant"; // Simplified single tenant
       const deleted = await storage.deleteProductCategory(req.params.id, tenantId);
       if (!deleted) {
         return res.status(404).json({ message: "Category not found" });
@@ -778,9 +778,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Attribute Groups (PrestaShop-inspired) - tenant-isolated
-  app.get("/api/attribute-groups", isAuthenticated, tenantContext, async (req, res) => {
+  app.get("/api/attribute-groups", isAuthenticated, async (req, res) => {
     try {
-      const tenantId = getTenantId(req);
+      const tenantId = "demo-tenant"; // Simplified single tenant
       const groups = await storage.getAttributeGroups(tenantId);
       res.json(groups);
     } catch (error) {
@@ -789,9 +789,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/attribute-groups", isAuthenticated, tenantContext, async (req, res) => {
+  app.post("/api/attribute-groups", isAuthenticated, async (req, res) => {
     try {
-      const tenantId = getTenantId(req);
+      const tenantId = "demo-tenant"; // Simplified single tenant
       const groupData = { ...req.body, tenantId };
       const group = await storage.createAttributeGroup(groupData);
       res.status(201).json(group);
@@ -802,9 +802,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Attributes (PrestaShop-inspired) - tenant-isolated  
-  app.get("/api/attributes", isAuthenticated, tenantContext, async (req, res) => {
+  app.get("/api/attributes", isAuthenticated, async (req, res) => {
     try {
-      const tenantId = getTenantId(req);
+      const tenantId = "demo-tenant"; // Simplified single tenant
       const { groupId } = req.query;
       
       let attributes;
@@ -821,9 +821,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/attributes", isAuthenticated, tenantContext, async (req, res) => {
+  app.post("/api/attributes", isAuthenticated, async (req, res) => {
     try {
-      const tenantId = getTenantId(req);
+      const tenantId = "demo-tenant"; // Simplified single tenant
       const attributeData = { ...req.body, tenantId };
       const attribute = await storage.createAttribute(attributeData);
       res.status(201).json(attribute);
@@ -834,7 +834,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Customers
-  app.get("/api/customers", isAuthenticated, setUserRole, async (req: any, res) => {
+  app.get("/api/customers", isAuthenticated, async (req: any, res) => {
     try {
       // Force fresh data - disable cache to show updated profile pics
       res.set('Cache-Control', 'no-cache, no-store, must-revalidate');
@@ -861,9 +861,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/customers/:id", isAuthenticated, tenantContext, async (req, res) => {
+  app.get("/api/customers/:id", isAuthenticated, async (req, res) => {
     try {
-      const tenantId = getTenantId(req);
+      const tenantId = "demo-tenant"; // Simplified single tenant
       const customer = await storage.getCustomer(req.params.id, tenantId);
       if (!customer) {
         return res.status(404).json({ message: "Customer not found" });
@@ -874,9 +874,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/customers", isAuthenticated, tenantContext, async (req, res) => {
+  app.post("/api/customers", isAuthenticated, async (req, res) => {
     try {
-      const tenantId = getTenantId(req);
+      const tenantId = "demo-tenant"; // Simplified single tenant
       const customerData = { ...insertCustomerSchema.parse(req.body), tenantId };
       const customer = await storage.createCustomer(customerData);
       res.status(201).json(customer);
@@ -888,9 +888,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/customers/:id", isAuthenticated, tenantContext, async (req, res) => {
+  app.put("/api/customers/:id", isAuthenticated, async (req, res) => {
     try {
-      const tenantId = getTenantId(req);
+      const tenantId = "demo-tenant"; // Simplified single tenant
       const updateData = req.body;
       const customer = await storage.updateCustomer(req.params.id, updateData, tenantId);
       if (!customer) {
@@ -903,7 +903,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Individual customer attachment sending
-  app.post("/api/customers/:id/attachment", isAuthenticated, tenantContext, async (req, res) => {
+  app.post("/api/customers/:id/attachment", isAuthenticated, async (req, res) => {
     console.log('📎 ATTACHMENT ENDPOINT CALLED! ID:', req.params.id, 'Body:', req.body);
     try {
       // Super admin default tenant for customers section
@@ -928,7 +928,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Individual customer messaging
-  app.post("/api/customers/:id/message", isAuthenticated, tenantContext, async (req, res) => {
+  app.post("/api/customers/:id/message", isAuthenticated, async (req, res) => {
     console.log('🎯 CUSTOMERS MESSAGE ENDPOINT CALLED! ID:', req.params.id, 'Body:', req.body);
     try {
       // Super admin default tenant for customers section
@@ -953,9 +953,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Bulk messaging
-  app.post("/api/customers/bulk-message", isAuthenticated, tenantContext, async (req, res) => {
+  app.post("/api/customers/bulk-message", isAuthenticated, async (req, res) => {
     try {
-      const tenantId = getTenantId(req);
+      const tenantId = "demo-tenant"; // Simplified single tenant
       const { message, platforms, targetTags } = req.body;
       
       if (!message || !platforms || platforms.length === 0) {
@@ -1023,7 +1023,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Bulk update customer profiles from Facebook Graph API
-  app.post("/api/customers/update-profiles", isAuthenticated, setUserRole, async (req: any, res) => {
+  app.post("/api/customers/update-profiles", isAuthenticated, async (req: any, res) => {
     try {
       const tenantId = req.tenantId;
       
@@ -1102,7 +1102,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Orders
-  app.get("/api/orders", isAuthenticated, setUserRole, async (req: any, res) => {
+  app.get("/api/orders", isAuthenticated, async (req: any, res) => {
     try {
       // Super admin gets all orders across tenants
       if (req.userRole === 'super_admin') {
@@ -1123,9 +1123,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/orders/:id", isAuthenticated, tenantContext, async (req, res) => {
+  app.get("/api/orders/:id", isAuthenticated, async (req, res) => {
     try {
-      const tenantId = getTenantId(req);
+      const tenantId = "demo-tenant"; // Simplified single tenant
       const order = await storage.getOrder(req.params.id, tenantId);
       if (!order) {
         return res.status(404).json({ message: "Order not found" });
@@ -1136,9 +1136,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/orders", isAuthenticated, tenantContext, async (req, res) => {
+  app.post("/api/orders", isAuthenticated, async (req, res) => {
     try {
-      const tenantId = getTenantId(req);
+      const tenantId = "demo-tenant"; // Simplified single tenant
       const orderData = { ...insertOrderSchema.parse(req.body), tenantId };
       const order = await storage.createOrder(orderData);
       res.status(201).json(order);
@@ -1150,9 +1150,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/orders/:id", isAuthenticated, tenantContext, async (req, res) => {
+  app.put("/api/orders/:id", isAuthenticated, async (req, res) => {
     try {
-      const tenantId = getTenantId(req);
+      const tenantId = "demo-tenant"; // Simplified single tenant
       const updateData = req.body;
       const order = await storage.updateOrder(req.params.id, updateData, tenantId);
       if (!order) {
@@ -1165,7 +1165,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Live Streams
-  app.get("/api/live-streams", isAuthenticated, setUserRole, async (req: any, res) => {
+  app.get("/api/live-streams", isAuthenticated, async (req: any, res) => {
     try {
       // Super admin gets all live streams across tenants
       if (req.userRole === 'super_admin') {
@@ -1186,7 +1186,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/live-streams/active", isAuthenticated, setUserRole, async (req: any, res) => {
+  app.get("/api/live-streams/active", isAuthenticated, async (req: any, res) => {
     try {
       // Super admin gets all active streams across tenants
       if (req.userRole === 'super_admin') {
@@ -1208,9 +1208,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/live-streams", isAuthenticated, tenantContext, async (req, res) => {
+  app.post("/api/live-streams", isAuthenticated, async (req, res) => {
     try {
-      const tenantId = getTenantId(req);
+      const tenantId = "demo-tenant"; // Simplified single tenant
       const streamData = { ...insertLiveStreamSchema.parse(req.body), tenantId };
       const stream = await storage.createLiveStream(streamData);
       res.status(201).json(stream);
@@ -1222,9 +1222,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/live-streams/:id", isAuthenticated, tenantContext, async (req, res) => {
+  app.put("/api/live-streams/:id", isAuthenticated, async (req, res) => {
     try {
-      const tenantId = getTenantId(req);
+      const tenantId = "demo-tenant"; // Simplified single tenant
       const updateData = req.body;
       const stream = await storage.updateLiveStream(req.params.id, updateData, tenantId);
       if (!stream) {
@@ -1237,7 +1237,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Social Comments
-  app.get("/api/social-comments", isAuthenticated, setUserRole, async (req: any, res) => {
+  app.get("/api/social-comments", isAuthenticated, async (req: any, res) => {
     try {
       // Super admin gets all comments across tenants
       if (req.userRole === 'super_admin') {
@@ -1258,7 +1258,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/social-comments/unconverted", isAuthenticated, setUserRole, async (req: any, res) => {
+  app.get("/api/social-comments/unconverted", isAuthenticated, async (req: any, res) => {
     try {
       // Super admin gets all unconverted comments across tenants
       if (req.userRole === 'super_admin') {
@@ -1280,9 +1280,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/social-comments", isAuthenticated, tenantContext, async (req, res) => {
+  app.post("/api/social-comments", isAuthenticated, async (req, res) => {
     try {
-      const tenantId = getTenantId(req);
+      const tenantId = "demo-tenant"; // Simplified single tenant
       const commentData = { ...insertSocialCommentSchema.parse(req.body), tenantId };
       const comment = await storage.createSocialComment(commentData);
       res.status(201).json(comment);
@@ -1294,9 +1294,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/social-comments/:id", isAuthenticated, tenantContext, async (req, res) => {
+  app.put("/api/social-comments/:id", isAuthenticated, async (req, res) => {
     try {
-      const tenantId = getTenantId(req);
+      const tenantId = "demo-tenant"; // Simplified single tenant
       const updateData = req.body;
       const comment = await storage.updateSocialComment(req.params.id, updateData, tenantId);
       if (!comment) {
@@ -1309,7 +1309,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Messages
-  app.get("/api/messages", isAuthenticated, setUserRole, async (req: any, res) => {
+  app.get("/api/messages", isAuthenticated, async (req: any, res) => {
     try {
       // Super admin gets all messages across tenants
       if (req.userRole === 'super_admin') {
@@ -1330,7 +1330,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/messages/unread", isAuthenticated, setUserRole, async (req: any, res) => {
+  app.get("/api/messages/unread", isAuthenticated, async (req: any, res) => {
     try {
       // Super admin gets all unread messages across tenants
       if (req.userRole === 'super_admin') {
@@ -1352,7 +1352,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/messages", isAuthenticated, setUserRole, async (req: any, res) => {
+  app.post("/api/messages", isAuthenticated, async (req: any, res) => {
     try {
       // Get tenant ID based on user role
       let tenantId: string;
@@ -1469,9 +1469,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/messages/:id/read", isAuthenticated, tenantContext, async (req, res) => {
+  app.put("/api/messages/:id/read", isAuthenticated, async (req, res) => {
     try {
-      const tenantId = getTenantId(req);
+      const tenantId = "demo-tenant"; // Simplified single tenant
       const message = await storage.markMessageAsRead(req.params.id, tenantId);
       if (!message) {
         return res.status(404).json({ message: "Message not found" });
@@ -1483,7 +1483,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Analytics endpoints
-  app.get("/api/analytics/dashboard", isAuthenticated, setUserRole, async (req: any, res) => {
+  app.get("/api/analytics/dashboard", isAuthenticated, async (req: any, res) => {
     try {
       // Super admin gets aggregated analytics across all tenants
       if (req.userRole === 'super_admin') {
@@ -1551,7 +1551,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Facebook Pages API endpoints
   // Messenger/Conversations API endpoints
-  app.get('/api/conversations', isAuthenticated, tenantContext, async (req, res) => {
+  app.get('/api/conversations', isAuthenticated, async (req, res) => {
     try {
       // Disable cache in development
       if (process.env.NODE_ENV === 'development') {
@@ -1569,7 +1569,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/conversations/:customerId/messages', isAuthenticated, tenantContext, async (req, res) => {
+  app.get('/api/conversations/:customerId/messages', isAuthenticated, async (req, res) => {
     try {
       // Disable cache in development
       if (process.env.NODE_ENV === 'development') {
@@ -1606,7 +1606,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Upload endpoint for attachments
-  app.post('/api/objects/upload', isAuthenticated, tenantContext, async (req, res) => {
+  app.post('/api/objects/upload', isAuthenticated, async (req, res) => {
     try {
       const objectStorageService = new ObjectStorageService();
       const uploadURL = await objectStorageService.getObjectEntityUploadURL();
@@ -1721,7 +1721,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Send attachment endpoint
-  app.post('/api/conversations/:customerId/messages/attachment', isAuthenticated, tenantContext, upload.single('file'), async (req, res) => {
+  app.post('/api/conversations/:customerId/messages/attachment', isAuthenticated, upload.single('file'), async (req, res) => {
     console.log('📎 ATTACHMENT ENDPOINT CALLED! CustomerID:', req.params.customerId);
     try {
       const { customerId } = req.params;
@@ -1767,7 +1767,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/conversations/:customerId/messages', isAuthenticated, tenantContext, async (req, res) => {
+  app.post('/api/conversations/:customerId/messages', isAuthenticated, async (req, res) => {
     console.log('💬 MESSAGES ENDPOINT CALLED! CustomerID:', req.params.customerId, 'Body:', req.body);
     try {
       const { customerId } = req.params;
@@ -1793,7 +1793,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put('/api/conversations/:customerId/read', isAuthenticated, tenantContext, async (req, res) => {
+  app.put('/api/conversations/:customerId/read', isAuthenticated, async (req, res) => {
     try {
       const { customerId } = req.params;
       const tenantId = req.tenantId || 'test-super-admin';
@@ -1806,7 +1806,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/facebook/pages', isAuthenticated, tenantContext, async (req, res) => {
+  app.get('/api/facebook/pages', isAuthenticated, async (req, res) => {
     try {
       // Super admin can specify tenantId via query param or get all pages
       const userRole = req.userRole;
@@ -1826,7 +1826,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/facebook/pages', isAuthenticated, tenantContext, async (req, res) => {
+  app.post('/api/facebook/pages', isAuthenticated, async (req, res) => {
     try {
       const userRole = req.userRole;
       let tenantId: string;
@@ -1864,9 +1864,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put('/api/facebook/pages/:id', isAuthenticated, tenantContext, async (req, res) => {
+  app.put('/api/facebook/pages/:id', isAuthenticated, async (req, res) => {
     try {
-      const tenantId = getTenantId(req);
+      const tenantId = "demo-tenant"; // Simplified single tenant
       const { id } = req.params;
       const updatedPage = await storage.updateFacebookPage(id, req.body, tenantId);
       if (!updatedPage) {
@@ -1879,9 +1879,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete('/api/facebook/pages/:id', isAuthenticated, tenantContext, async (req, res) => {
+  app.delete('/api/facebook/pages/:id', isAuthenticated, async (req, res) => {
     try {
-      const tenantId = getTenantId(req);
+      const tenantId = "demo-tenant"; // Simplified single tenant
       const { id } = req.params;
       const success = await storage.deleteFacebookPage(id, tenantId);
       if (!success) {
@@ -1895,9 +1895,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Facebook Posts API endpoints
-  app.get('/api/facebook/posts', isAuthenticated, tenantContext, async (req, res) => {
+  app.get('/api/facebook/posts', isAuthenticated, async (req, res) => {
     try {
-      const tenantId = getTenantId(req);
+      const tenantId = "demo-tenant"; // Simplified single tenant
       const posts = await storage.getFacebookPosts(tenantId);
       res.json(posts);
     } catch (error) {
@@ -1906,7 +1906,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/facebook/posts', isAuthenticated, tenantContext, async (req, res) => {
+  app.post('/api/facebook/posts', isAuthenticated, async (req, res) => {
     try {
       const { pageId, message, link, picture, scheduledFor } = req.body;
       
@@ -1919,7 +1919,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
       
       // Save to database
-      const tenantId = getTenantId(req);
+      const tenantId = "demo-tenant"; // Simplified single tenant
       const post = await storage.createFacebookPost({
         tenantId,
         postId: fbPost.id,
@@ -1937,9 +1937,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/facebook/posts/:pageId/sync', isAuthenticated, tenantContext, async (req, res) => {
+  app.get('/api/facebook/posts/:pageId/sync', isAuthenticated, async (req, res) => {
     try {
-      const tenantId = getTenantId(req);
+      const tenantId = "demo-tenant"; // Simplified single tenant
       const { pageId } = req.params;
       
       // Fetch posts from Facebook
@@ -1982,9 +1982,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Facebook Comments API endpoints
-  app.get('/api/facebook/comments/:postId', isAuthenticated, tenantContext, async (req, res) => {
+  app.get('/api/facebook/comments/:postId', isAuthenticated, async (req, res) => {
     try {
-      const tenantId = getTenantId(req);
+      const tenantId = "demo-tenant"; // Simplified single tenant
       const { postId } = req.params;
       const comments = await storage.getCommentsByPost(postId, tenantId);
       res.json(comments);
@@ -1994,7 +1994,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/facebook/comments/:commentId/reply', isAuthenticated, tenantContext, async (req, res) => {
+  app.post('/api/facebook/comments/:commentId/reply', isAuthenticated, async (req, res) => {
     try {
       const { commentId } = req.params;
       const { message } = req.body;
@@ -2139,7 +2139,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
 
   // Super Admin - Facebook API Settings Management
-  app.get('/api/admin/facebook/settings', isAuthenticated, tenantContext, requireSuperAdmin, async (req, res) => {
+  app.get('/api/admin/facebook/settings', isAuthenticated, requireSuperAdmin, async (req, res) => {
     try {
       const settings = await storage.getFacebookApiSettings();
       
@@ -2167,7 +2167,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put('/api/admin/facebook/settings', isAuthenticated, tenantContext, requireSuperAdmin, async (req, res) => {
+  app.put('/api/admin/facebook/settings', isAuthenticated, requireSuperAdmin, async (req, res) => {
     try {
       const validationResult = insertFacebookApiSettingsSchema.safeParse(req.body);
       if (!validationResult.success) {
@@ -2190,7 +2190,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/admin/facebook/stats', isAuthenticated, tenantContext, requireSuperAdmin, async (req, res) => {
+  app.get('/api/admin/facebook/stats', isAuthenticated, requireSuperAdmin, async (req, res) => {
     try {
       const stats = await storage.getFacebookApiStats();
       res.json(stats);
@@ -2203,7 +2203,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/admin/facebook/test-connection', (req, res, next) => {
     console.log('🚀 /api/admin/facebook/test-connection hit - starting middleware chain');
     next();
-  }, isAuthenticated, tenantContext, requireSuperAdmin, async (req, res) => {
+  }, isAuthenticated, requireSuperAdmin, async (req, res) => {
     console.log('🚀 TEST CONNECTION REQUEST RECEIVED');
     console.log('📋 User role:', req.userRole);
     console.log('🏢 Tenant ID:', req.tenantId);
@@ -2279,7 +2279,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Mood Widget Analytics API Routes
-  app.get('/api/analytics/sentiment', isAuthenticated, setUserRole, tenantContext, async (req, res) => {
+  app.get('/api/analytics/sentiment', isAuthenticated, async (req, res) => {
     try {
       // Mock sentiment data - in production this would analyze actual social comments
       const mockSentimentData = {
@@ -2297,7 +2297,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/analytics/performance', isAuthenticated, setUserRole, tenantContext, async (req, res) => {
+  app.get('/api/analytics/performance', isAuthenticated, async (req, res) => {
     try {
       // Mock performance data
       const revenueChange = Math.random() * 40 - 10; // -10% to +30%
@@ -2332,7 +2332,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/analytics/engagement', isAuthenticated, setUserRole, tenantContext, async (req, res) => {
+  app.get('/api/analytics/engagement', isAuthenticated, async (req, res) => {
     try {
       // Mock engagement data
       const viewers = Math.floor(Math.random() * 400 + 200);
@@ -2362,7 +2362,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/analytics/system-health', isAuthenticated, setUserRole, tenantContext, async (req, res) => {
+  app.get('/api/analytics/system-health', isAuthenticated, async (req, res) => {
     try {
       // Mock system health data
       const apiUsage = Math.floor(Math.random() * 3000 + 1000);
@@ -2399,7 +2399,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Dashboard Widget Layout Management
-  app.get('/api/dashboard/mood-widgets', isAuthenticated, setUserRole, async (req: any, res) => {
+  app.get('/api/dashboard/mood-widgets', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
       // For now, return empty (will be implemented with database storage later)
@@ -2410,7 +2410,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/dashboard/mood-widgets', isAuthenticated, setUserRole, async (req: any, res) => {
+  app.post('/api/dashboard/mood-widgets', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
       const { widgets, lastModified } = req.body;
@@ -2577,9 +2577,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // 🎭 EMOJI REACTIONS API - Univerzálny systém reakcií pre live commerce
   
   // Toggle reaction (pridaj/odoberaj)
-  app.post('/api/reactions/toggle', isAuthenticated, tenantContext, async (req, res) => {
+  app.post('/api/reactions/toggle', isAuthenticated, async (req, res) => {
     try {
-      const tenantId = getTenantId(req);
+      const tenantId = "demo-tenant"; // Simplified single tenant
       const userId = 'user-' + Date.now(); // Temporary user ID
       
       const reactionData = {
@@ -2605,10 +2605,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Získať reakcie pre konkrétny target (message/product/live_stream)
-  app.get('/api/reactions/:targetType/:targetId', isAuthenticated, tenantContext, async (req, res) => {
+  app.get('/api/reactions/:targetType/:targetId', isAuthenticated, async (req, res) => {
     try {
       const { targetType, targetId } = req.params;
-      const tenantId = getTenantId(req);
+      const tenantId = "demo-tenant"; // Simplified single tenant
 
       const reactions = await storage.getReactions(targetType, targetId, tenantId);
       const reactionCounts = await storage.getReactionCounts(targetType, targetId, tenantId);
@@ -2626,9 +2626,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // QUICK RESPONSE TEMPLATES API
   
   // Získať všetky quick response templates
-  app.get('/api/quick-templates', isAuthenticated, tenantContext, async (req, res) => {
+  app.get('/api/quick-templates', isAuthenticated, async (req, res) => {
     try {
-      const tenantId = getTenantId(req);
+      const tenantId = "demo-tenant"; // Simplified single tenant
       const { context, category } = req.query as { context?: string, category?: string };
 
       const templates = await storage.getQuickResponseTemplates(tenantId, context, category);
@@ -2640,9 +2640,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Vytvorenie nového quick response template
-  app.post('/api/quick-templates', isAuthenticated, tenantContext, async (req, res) => {
+  app.post('/api/quick-templates', isAuthenticated, async (req, res) => {
     try {
-      const tenantId = getTenantId(req);
+      const tenantId = "demo-tenant"; // Simplified single tenant
       
       const templateData = {
         ...req.body,
@@ -2662,9 +2662,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Enhanced API pre správy s reakciami
-  app.get('/api/messages-with-reactions', isAuthenticated, tenantContext, async (req, res) => {
+  app.get('/api/messages-with-reactions', isAuthenticated, async (req, res) => {
     try {
-      const tenantId = getTenantId(req);
+      const tenantId = "demo-tenant"; // Simplified single tenant
       const { customerId } = req.query as { customerId?: string };
 
       const messages = await storage.getMessagesWithReactions(tenantId, customerId);

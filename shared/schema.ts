@@ -1135,7 +1135,6 @@ export const taxCategories = pgTable("tax_categories", {
 // Store tax configuration per tenant
 export const tenantTaxSettings = pgTable("tenant_tax_settings", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  tenantId: varchar("tenant_id").references(() => tenants.id).unique().notNull(),
   
   // Default country for tax calculation
   defaultCountryId: varchar("default_country_id").references(() => countries.id).notNull(),
@@ -1339,7 +1338,7 @@ export const productAttributes = pgTable("product_attributes", {
   name: varchar("name", { length: 255 }).notNull(), // "Farba", "Veľkosť", "Materiál"
   type: varchar("type", { length: 50 }).notNull().default("text"), // "color", "size", "text", "number"
   sortOrder: integer("sort_order").default(0),
-  tenantId: varchar("tenant_id").notNull().references(() => tenants.id),
+
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -1349,7 +1348,7 @@ export const productAttributeValues = pgTable("product_attribute_values", {
   value: text("value").notNull(), // "Červená", "XL", "Bavlna"
   colorCode: varchar("color_code", { length: 7 }), // "#FF0000" pre farby
   sortOrder: integer("sort_order").default(0),
-  tenantId: varchar("tenant_id").notNull().references(() => tenants.id),
+
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -1375,7 +1374,7 @@ export const productVariants = pgTable("product_variants", {
   isActive: boolean("is_active").notNull().default(true),
   isDefault: boolean("is_default").notNull().default(false),
   
-  tenantId: varchar("tenant_id").notNull().references(() => tenants.id),
+
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -1385,7 +1384,7 @@ export const productVariantAttributes = pgTable("product_variant_attributes", {
   variantId: varchar("variant_id").notNull().references(() => productVariants.id),
   attributeId: varchar("attribute_id").notNull().references(() => productAttributes.id),
   attributeValueId: varchar("attribute_value_id").notNull().references(() => productAttributeValues.id),
-  tenantId: varchar("tenant_id").notNull().references(() => tenants.id),
+
   createdAt: timestamp("created_at").defaultNow(),
 });
 
