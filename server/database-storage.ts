@@ -653,7 +653,7 @@ export class DatabaseStorage implements IStorage {
       .leftJoin(customers, eq(orders.customerId, customers.id))
       .leftJoin(products, eq(orders.productId, products.id))
       .where(eq(orders.tenantId, tenantId))
-      .orderBy(desc(orders.createdAt));
+      .orderBy(desc(orders.created_at));
 
     return result.map(({ order, customer, product }) => ({
       ...order,
@@ -695,7 +695,7 @@ export class DatabaseStorage implements IStorage {
       .leftJoin(customers, eq(orders.customerId, customers.id))
       .leftJoin(products, eq(orders.productId, products.id))
       .where(and(eq(orders.customerId, customerId), eq(orders.tenantId, tenantId)))
-      .orderBy(desc(orders.createdAt));
+      .orderBy(desc(orders.created_at));
 
     return result.map(({ order, customer, product }) => ({
       ...order,
@@ -748,7 +748,7 @@ export class DatabaseStorage implements IStorage {
 
   // Live Streams (tenant-isolated)
   async getLiveStreams(tenantId: string): Promise<LiveStream[]> {
-    return await db.select().from(liveStreams).where(eq(liveStreams.tenantId, tenantId)).orderBy(desc(liveStreams.createdAt));
+    return await db.select().from(liveStreams).where(eq(liveStreams.tenantId, tenantId)).orderBy(desc(liveStreams.created_at));
   }
 
   async getActiveLiveStreams(tenantId: string): Promise<LiveStream[]> {
@@ -788,7 +788,7 @@ export class DatabaseStorage implements IStorage {
       .leftJoin(liveStreams, eq(socialComments.liveStreamId, liveStreams.id))
       .leftJoin(facebookPosts, eq(socialComments.postId, facebookPosts.postId))
       .where(eq(socialComments.tenantId, tenantId))
-      .orderBy(desc(socialComments.createdAt));
+      .orderBy(desc(socialComments.created_at));
 
     return result.map(({ comment, customer, liveStream, post }) => ({
       ...comment,
@@ -812,7 +812,7 @@ export class DatabaseStorage implements IStorage {
       .leftJoin(liveStreams, eq(socialComments.liveStreamId, liveStreams.id))
       .leftJoin(facebookPosts, eq(socialComments.postId, facebookPosts.postId))
       .where(and(eq(socialComments.isConverted, false), eq(socialComments.tenantId, tenantId)))
-      .orderBy(desc(socialComments.createdAt));
+      .orderBy(desc(socialComments.created_at));
 
     return result.map(({ comment, customer, liveStream, post }) => ({
       ...comment,
@@ -836,7 +836,7 @@ export class DatabaseStorage implements IStorage {
       .leftJoin(liveStreams, eq(socialComments.liveStreamId, liveStreams.id))
       .leftJoin(facebookPosts, eq(socialComments.postId, facebookPosts.postId))
       .where(eq(socialComments.postId, postId))
-      .orderBy(desc(socialComments.createdAt));
+      .orderBy(desc(socialComments.created_at));
 
     return result.map(({ comment, customer, liveStream, post }) => ({
       ...comment,
@@ -1218,7 +1218,7 @@ export class DatabaseStorage implements IStorage {
       .from(orders)
       .leftJoin(customers, eq(orders.customerId, customers.id))
       .leftJoin(products, eq(orders.productId, products.id))
-      .orderBy(desc(orders.createdAt));
+      .orderBy(desc(orders.created_at));
 
     return result.map(({ order, customer, product }) => ({
       ...order,
@@ -1247,7 +1247,7 @@ export class DatabaseStorage implements IStorage {
       .leftJoin(customers, eq(socialComments.customerId, customers.id))
       .leftJoin(liveStreams, eq(socialComments.liveStreamId, liveStreams.id))
       .leftJoin(facebookPosts, eq(socialComments.postId, facebookPosts.postId))
-      .orderBy(desc(socialComments.createdAt));
+      .orderBy(desc(socialComments.created_at));
 
     return result.map(({ comment, customer, liveStream, post }) => ({
       ...comment,
