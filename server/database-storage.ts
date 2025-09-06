@@ -2395,6 +2395,383 @@ export class DatabaseStorage implements IStorage {
       throw error;
     }
   }
+
+  // 🤖 AI CHAT SUPPORT IMPLEMENTATIONS
+  async getAiChatTemplates(tenantId: string): Promise<AiChatTemplate[]> {
+    return await db.select().from(aiChatTemplates)
+      .where(eq(aiChatTemplates.tenantId, tenantId))
+      .orderBy(aiChatTemplates.createdAt);
+  }
+
+  async getAiChatTemplate(id: string, tenantId: string): Promise<AiChatTemplate | undefined> {
+    const [template] = await db.select().from(aiChatTemplates)
+      .where(and(
+        eq(aiChatTemplates.id, id),
+        eq(aiChatTemplates.tenantId, tenantId)
+      ));
+    return template;
+  }
+
+  async createAiChatTemplate(template: InsertAiChatTemplate): Promise<AiChatTemplate> {
+    const [created] = await db.insert(aiChatTemplates).values(template).returning();
+    return created;
+  }
+
+  async updateAiChatTemplate(id: string, updates: Partial<AiChatTemplate>): Promise<AiChatTemplate | undefined> {
+    const [updated] = await db
+      .update(aiChatTemplates)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(aiChatTemplates.id, id))
+      .returning();
+    return updated;
+  }
+
+  async deleteAiChatTemplate(id: string, tenantId: string): Promise<boolean> {
+    const result = await db
+      .delete(aiChatTemplates)
+      .where(and(
+        eq(aiChatTemplates.id, id),
+        eq(aiChatTemplates.tenantId, tenantId)
+      ));
+    return result.rowCount ? result.rowCount > 0 : false;
+  }
+
+  async createAiChatSession(session: InsertAiChatSession): Promise<AiChatSession> {
+    const [created] = await db.insert(aiChatSessions).values(session).returning();
+    return created;
+  }
+
+  async updateAiChatSession(id: string, updates: Partial<AiChatSession>): Promise<AiChatSession | undefined> {
+    const [updated] = await db
+      .update(aiChatSessions)
+      .set(updates)
+      .where(eq(aiChatSessions.id, id))
+      .returning();
+    return updated;
+  }
+
+  async getActiveChatSessions(tenantId: string): Promise<AiChatSession[]> {
+    return await db.select().from(aiChatSessions)
+      .where(and(
+        eq(aiChatSessions.tenantId, tenantId),
+        eq(aiChatSessions.status, "active")
+      ));
+  }
+
+  async countChatSessions(tenantId: string): Promise<number> {
+    const [result] = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(aiChatSessions)
+      .where(eq(aiChatSessions.tenantId, tenantId));
+    return result?.count || 0;
+  }
+
+  async getAvgChatConfidence(tenantId: string): Promise<number> {
+    const [result] = await db
+      .select({ avg: sql<number>`avg(confidence::numeric)` })
+      .from(aiChatSessions)
+      .where(eq(aiChatSessions.tenantId, tenantId));
+    return result?.avg || 0;
+  }
+
+  async getTopUsedTemplates(tenantId: string): Promise<Array<{ name: string; usageCount: number }>> {
+    return await db
+      .select({
+        name: aiChatTemplates.name,
+        usageCount: aiChatTemplates.usageCount
+      })
+      .from(aiChatTemplates)
+      .where(eq(aiChatTemplates.tenantId, tenantId))
+      .orderBy(desc(aiChatTemplates.usageCount))
+      .limit(10);
+  }
+
+  async getChatSatisfactionRate(tenantId: string): Promise<number> {
+    const [result] = await db
+      .select({ avg: sql<number>`avg(satisfaction_rating)` })
+      .from(aiChatSessions)
+      .where(and(
+        eq(aiChatSessions.tenantId, tenantId),
+        isNotNull(aiChatSessions.satisfactionRating)
+      ));
+    return result?.avg || 0;
+  }
+
+  // 📦 INVENTORY MANAGEMENT IMPLEMENTATIONS
+  async getInventoryAlerts(tenantId: string): Promise<InventoryAlert[]> {
+    return await db.select().from(inventoryAlerts)
+      .where(eq(inventoryAlerts.tenantId, tenantId))
+      .orderBy(desc(inventoryAlerts.createdAt));
+  }
+
+  async createInventoryAlert(alert: InsertInventoryAlert): Promise<InventoryAlert> {
+    const [created] = await db.insert(inventoryAlerts).values(alert).returning();
+    return created;
+  }
+
+  async updateInventoryAlert(id: string, updates: Partial<InventoryAlert>): Promise<InventoryAlert | undefined> {
+    const [updated] = await db
+      .update(inventoryAlerts)
+      .set(updates)
+      .where(eq(inventoryAlerts.id, id))
+      .returning();
+    return updated;
+  }
+
+  async acknowledgeAlert(id: string, userId: string): Promise<boolean> {
+    const [updated] = await db
+      .update(inventoryAlerts)
+      .set({
+        status: "acknowledged",
+        acknowledgedBy: userId,
+        acknowledgedAt: new Date()
+      })
+      .where(eq(inventoryAlerts.id, id))
+      .returning();
+    return !!updated;
+  }
+
+  async checkLowStockProducts(tenantId: string): Promise<InventoryAlert[]> {
+    // Get products with low stock
+    const lowStockProducts = await db
+      .select({
+        id: products.id,
+        name: products.name,
+        stock: products.stock,
+        lowStockThreshold: products.lowStockThreshold
+      })
+      .from(products)
+      .where(and(
+        eq(products.tenantId, tenantId),
+        sql`${products.stock} <= ${products.lowStockThreshold}`
+      ));
+
+    // Create alerts for low stock products
+    const alerts: InventoryAlert[] = [];
+    for (const product of lowStockProducts) {
+      const alert: InsertInventoryAlert = {
+        tenantId,
+        productId: product.id,
+        alertType: "low_stock",
+        threshold: product.lowStockThreshold || 5,
+        currentStock: product.stock,
+        priority: product.stock === 0 ? "critical" : "high"
+      };
+      
+      const created = await this.createInventoryAlert(alert);
+      alerts.push(created);
+    }
+    
+    return alerts;
+  }
+
+  // 🎯 LOYALTY PROGRAM IMPLEMENTATIONS
+  async getLoyaltyProgram(tenantId: string): Promise<LoyaltyProgram | undefined> {
+    const [program] = await db.select().from(loyaltyProgram)
+      .where(eq(loyaltyProgram.tenantId, tenantId))
+      .limit(1);
+    return program;
+  }
+
+  async createLoyaltyProgram(program: InsertLoyaltyProgram): Promise<LoyaltyProgram> {
+    const [created] = await db.insert(loyaltyProgram).values(program).returning();
+    return created;
+  }
+
+  async updateLoyaltyProgram(id: string, updates: Partial<LoyaltyProgram>): Promise<LoyaltyProgram | undefined> {
+    const [updated] = await db
+      .update(loyaltyProgram)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(loyaltyProgram.id, id))
+      .returning();
+    return updated;
+  }
+
+  async getCustomerLoyaltyPoints(customerId: string, tenantId: string): Promise<CustomerLoyaltyPoints | undefined> {
+    const [points] = await db.select().from(customerLoyaltyPoints)
+      .where(and(
+        eq(customerLoyaltyPoints.customerId, customerId),
+        eq(customerLoyaltyPoints.tenantId, tenantId)
+      ));
+    return points;
+  }
+
+  async createCustomerLoyaltyPoints(points: InsertCustomerLoyaltyPoints): Promise<CustomerLoyaltyPoints> {
+    const [created] = await db.insert(customerLoyaltyPoints).values(points).returning();
+    return created;
+  }
+
+  async updateCustomerLoyaltyPoints(customerId: string, tenantId: string, updates: Partial<CustomerLoyaltyPoints>): Promise<CustomerLoyaltyPoints | undefined> {
+    const [updated] = await db
+      .update(customerLoyaltyPoints)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(and(
+        eq(customerLoyaltyPoints.customerId, customerId),
+        eq(customerLoyaltyPoints.tenantId, tenantId)
+      ))
+      .returning();
+    return updated;
+  }
+
+  async awardLoyaltyPoints(customerId: string, tenantId: string, points: number, reason: string): Promise<void> {
+    const existing = await this.getCustomerLoyaltyPoints(customerId, tenantId);
+    
+    if (existing) {
+      await this.updateCustomerLoyaltyPoints(customerId, tenantId, {
+        totalPointsEarned: existing.totalPointsEarned + points,
+        currentPoints: existing.currentPoints + points,
+        lastActivityDate: new Date()
+      });
+    } else {
+      await this.createCustomerLoyaltyPoints({
+        customerId,
+        tenantId,
+        totalPointsEarned: points,
+        currentPoints: points,
+        lastActivityDate: new Date()
+      });
+    }
+  }
+
+  async redeemLoyaltyPoints(customerId: string, tenantId: string, points: number): Promise<boolean> {
+    const existing = await this.getCustomerLoyaltyPoints(customerId, tenantId);
+    
+    if (!existing || existing.currentPoints < points) {
+      return false; // Not enough points
+    }
+    
+    await this.updateCustomerLoyaltyPoints(customerId, tenantId, {
+      currentPoints: existing.currentPoints - points,
+      pointsRedeemed: existing.pointsRedeemed + points,
+      lastActivityDate: new Date()
+    });
+    
+    return true;
+  }
+
+  // 🔔 NOTIFICATION IMPLEMENTATIONS
+  async getNotificationTemplates(tenantId: string): Promise<NotificationTemplate[]> {
+    return await db.select().from(notificationTemplates)
+      .where(eq(notificationTemplates.tenantId, tenantId))
+      .orderBy(notificationTemplates.name);
+  }
+
+  async createNotificationTemplate(template: InsertNotificationTemplate): Promise<NotificationTemplate> {
+    const [created] = await db.insert(notificationTemplates).values(template).returning();
+    return created;
+  }
+
+  async updateNotificationTemplate(id: string, updates: Partial<NotificationTemplate>): Promise<NotificationTemplate | undefined> {
+    const [updated] = await db
+      .update(notificationTemplates)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(notificationTemplates.id, id))
+      .returning();
+    return updated;
+  }
+
+  async createNotification(notification: InsertNotification): Promise<Notification> {
+    const [created] = await db.insert(notifications).values(notification).returning();
+    return created;
+  }
+
+  async getUnreadNotifications(userId: string, tenantId: string): Promise<Notification[]> {
+    return await db.select().from(notifications)
+      .where(and(
+        eq(notifications.userId, userId),
+        eq(notifications.tenantId, tenantId),
+        isNull(notifications.readAt)
+      ))
+      .orderBy(desc(notifications.createdAt));
+  }
+
+  async markNotificationAsRead(id: string): Promise<boolean> {
+    const [updated] = await db
+      .update(notifications)
+      .set({ readAt: new Date() })
+      .where(eq(notifications.id, id))
+      .returning();
+    return !!updated;
+  }
+
+  async sendNotificationToCustomer(customerId: string, tenantId: string, type: string, content: string): Promise<Notification> {
+    const notification: InsertNotification = {
+      tenantId,
+      customerId,
+      type,
+      title: "Nová správa",
+      content,
+      priority: "medium",
+      status: "sent",
+      sentAt: new Date()
+    };
+    
+    return await this.createNotification(notification);
+  }
+
+  // 📊 ANALYTICS IMPLEMENTATIONS
+  async trackEvent(event: InsertAnalyticsEvent): Promise<AnalyticsEvent> {
+    const [created] = await db.insert(analyticsEvents).values(event).returning();
+    return created;
+  }
+
+  async getPerformanceMetrics(tenantId: string, metricName: string, periodType: string): Promise<PerformanceMetric[]> {
+    return await db.select().from(performanceMetrics)
+      .where(and(
+        eq(performanceMetrics.tenantId, tenantId),
+        eq(performanceMetrics.metricName, metricName),
+        eq(performanceMetrics.periodType, periodType)
+      ))
+      .orderBy(desc(performanceMetrics.periodStart));
+  }
+
+  async recordPerformanceMetric(metric: InsertPerformanceMetric): Promise<PerformanceMetric> {
+    const [created] = await db.insert(performanceMetrics).values(metric).returning();
+    return created;
+  }
+
+  async getCustomerEngagementMetrics(tenantId: string): Promise<any> {
+    const [totalCustomers] = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(customers)
+      .where(eq(customers.tenantId, tenantId));
+
+    const [activeCustomers] = await db
+      .select({ count: sql<number>`count(distinct customer_id)` })
+      .from(analyticsEvents)
+      .where(and(
+        eq(analyticsEvents.tenantId, tenantId),
+        sql`${analyticsEvents.createdAt} >= now() - interval '30 days'`
+      ));
+
+    return {
+      totalCustomers: totalCustomers?.count || 0,
+      activeCustomers: activeCustomers?.count || 0,
+      engagementRate: totalCustomers?.count ? 
+        (activeCustomers?.count || 0) / totalCustomers.count * 100 : 0
+    };
+  }
+
+  async getPlatformHealthMetrics(): Promise<any> {
+    const [totalTenants] = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(tenants);
+
+    const [totalProducts] = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(products);
+
+    const [totalOrders] = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(orders);
+
+    return {
+      totalTenants: totalTenants?.count || 0,
+      totalProducts: totalProducts?.count || 0,
+      totalOrders: totalOrders?.count || 0,
+      timestamp: new Date()
+    };
+  }
 }
 
 export const storage = new DatabaseStorage();

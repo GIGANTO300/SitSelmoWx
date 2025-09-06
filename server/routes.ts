@@ -30,7 +30,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   await setupAuth(app);
   
   // Register AI routes
-  registerAIRoutes(app);
+  await registerAIRoutes(app);
   
   // Register Import/Export routes
   registerImportExportRoutes(app);
