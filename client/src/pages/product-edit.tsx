@@ -746,8 +746,9 @@ export default function ProductEdit() {
         </div>
       </div>
 
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-        <Tabs defaultValue="basic" className="w-full">
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+          <Tabs defaultValue="basic" className="w-full">
           <TabsList className="grid w-full grid-cols-3 md:grid-cols-6 lg:grid-cols-12 bg-gradient-to-r from-blue-50 to-purple-50 dark:from-gray-800 dark:to-gray-700 p-2 gap-1">
             <TabsTrigger
               value="basic"
@@ -2937,7 +2938,8 @@ export default function ProductEdit() {
             )}
           </Button>
         </div>
-      </form>
+        </form>
+      </Form>
     </div>
   );
 }
