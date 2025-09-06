@@ -2723,7 +2723,6 @@ async function handleFeedEvent(change: any, tenantId: string, pageId: string, ev
     // Store interaction (replaces CSV storage)
     await storage.createFacebookInteraction({
       tenantId,
-      commentId,
       interactionId: commentId,
       type: 'comment',
       message,
@@ -2751,7 +2750,6 @@ async function handleFeedEvent(change: any, tenantId: string, pageId: string, ev
     // Store reaction (replaces CSV storage)
     await storage.createFacebookInteraction({
       tenantId,
-      commentId: null,
       interactionId: `${postId}_${fromId}_${postType}`,
       type: postType,
       message: null,
@@ -2773,7 +2771,6 @@ async function handleLiveEvent(liveData: any, tenantId: string, pageId: string, 
   await storage.createFacebookLiveEvent({
     tenantId,
     videoId,
-    title: liveData?.title || null,
     description: liveData?.description || null,
     viewerCount: liveData?.live_views || 0,
     totalViews: liveData?.total_views || 0,
@@ -2853,7 +2850,6 @@ async function handleTextMessage(messageEvent: any, tenantId: string, pageId: st
   // PLUS: Store in PHP-compatible messages_in table
   await storage.inMsg({
     sender: senderId,
-    senderName: customer.name || '',
     senderPic: customer.profilePicUrl || `https://graph.facebook.com/${senderId}/picture?type=large`,
     senderUrl: `https://facebook.com/${senderId}`,
     recipientId: pageId,
@@ -2866,7 +2862,7 @@ async function handleTextMessage(messageEvent: any, tenantId: string, pageId: st
   // PLUS: Store/update person in PHP-compatible people table
   await storage.upsertPerson({
     fbId: senderId,
-    fullName: customer.name || '',
+    name: customer.name || '',
     profilePic: customer.profilePicUrl || `https://graph.facebook.com/${senderId}/picture?type=large`,
     profileUrl: `https://facebook.com/${senderId}`,
     source: 'messaging'
