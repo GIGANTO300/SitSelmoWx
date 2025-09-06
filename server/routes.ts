@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertFacebookPageSettingsSchema, insertFacebookApiSettingsSchema, insertDashboardWidgetLayoutSchema } from "@shared/schema";
+import { insertFacebookPageSettingsSchema, insertFacebookApiSettingsSchema } from "@shared/schema";
 import crypto from 'crypto';
 import { 
   insertProductSchema, 
@@ -438,8 +438,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           description: "Trendové dámske džínsy s perfektným strihom. Vyrobené z prémiového denimu s elastanom pre maximálne pohodlie.",
           shortDescription: "Džínsy - klasika ktorá nevyšla z módy",
           reference: "LIVE007",
-          price: 76.99,
-          livePrice: 69.99,
+          price: "76.99",
+          livePrice: "69.99",
           liveCode: "JEANS76",
           livePromo: "👖 DENIMOVÁ HORÚČKA - TOP CENA!",
           stockQuantity: 18,
@@ -452,8 +452,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           description: "Univerzálne čierne nohavice vhodné do práce aj na spoločenské príležitosti. Skvelý strih, ktorý zvýrazní vašu postavu.",
           shortDescription: "Čierne nohavice - elegancia pre každý deň",
           reference: "LIVE008",
-          price: 52.99,
-          livePrice: 47.99,
+          price: "52.99",
+          livePrice: "47.99",
           liveCode: "BLACK52",
           livePromo: "🖤 ČIERNA MÁGIA - EXKLUZÍVNA CENA!",
           stockQuantity: 14,
@@ -466,8 +466,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           description: "Luxusná hnedá kabelka z pravej kože. Priestranná, praktická a elegantná. Ideálny doplnok k vášmu outfitu.",
           shortDescription: "Kožená kabelka - štýl a funkčnosť",
           reference: "LIVE009",
-          price: 98.99,
-          livePrice: 89.99,
+          price: "98.99",
+          livePrice: "89.99",
           liveCode: "BAG98",
           livePromo: "👜 KABELKOVÁ MÁNIA - SUPER CENA!",
           stockQuantity: 9,
@@ -480,8 +480,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           description: "Luxusný set zlatých šperkov - náhrdelník a náušnice. Vyrobené z kvalitného materiálu s pozlátením. Dodajú vášmu outfitu eleganciu.",
           shortDescription: "Zlaté šperky - lesk a krása",
           reference: "LIVE010",
-          price: 87.99,
-          livePrice: 79.99,
+          price: "87.99",
+          livePrice: "79.99",
           liveCode: "GOLD87",
           livePromo: "✨ ZLATÁ HORÚČKA - LIMITOVANÁ EDÍCIA!",
           stockQuantity: 11,
@@ -1451,7 +1451,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         customerId,
         messageId: fbResponse.message_id || `reply_${Date.now()}`,
         conversationId: `messenger_${customer.psid}`,
-        platform: 'messenger',
+        direction: "outbound",
+        channel: "facebook",
         content,
         isFromCustomer: false,
         isRead: true
@@ -1514,16 +1515,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
         order.createdAt && order.createdAt >= today
       );
 
-      const totalRevenue = todayOrders.reduce((sum, order) => 
-        sum + parseFloat(order.totalAmount), 0
-      );
+      const totalRevenue = todayOrders.reduce((sum, order) => {
+        const subtotal = parseFloat(order.subtotal || "0");
+        const shipping = parseFloat(order.shipping || "0");
+        const tax = parseFloat(order.tax || "0");
+        const discount = parseFloat(order.discount || "0");
+        return sum + (subtotal + shipping + tax - discount);
+      }, 0);
 
       const activeOrdersCount = orders.filter(order => 
         order.status === 'pending' || order.status === 'processing'
       ).length;
 
       const totalViewers = activeStreams.reduce((sum, stream) => 
-        sum + stream.viewerCount, 0
+        sum + (stream.viewerCount || 0), 0
       );
 
       const conversionRate = orders.length > 0 ? 
@@ -2847,7 +2852,8 @@ async function handleTextMessage(messageEvent: any, tenantId: string, pageId: st
     customerId: customer.id,
     messageId,
     conversationId: `messenger_${senderId}`,
-    platform: 'messenger',
+    direction: "inbound",
+    channel: "facebook",
     content: messageText,
     isFromCustomer: true,
     isRead: false
@@ -2935,7 +2941,8 @@ async function handlePostbackEvent(messageEvent: any, tenantId: string, pageId: 
       customerId: customer.id,
       messageId: `postback_${Date.now()}`,
       conversationId: `messenger_${senderId}`,
-      platform: 'messenger',
+      direction: "inbound",
+      channel: "facebook",
       content: `[Clicked: ${title}]`,
       isFromCustomer: true,
       isRead: false
