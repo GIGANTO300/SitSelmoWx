@@ -63,10 +63,7 @@ export default function AiInventoryPage() {
   // Update threshold mutation
   const updateThresholdMutation = useMutation({
     mutationFn: (data: { productId: string; threshold: number }) => 
-      apiRequest(`/api/inventory/threshold/${data.productId}`, {
-        method: 'PUT',
-        body: JSON.stringify({ threshold: data.threshold })
-      }),
+      apiRequest('PUT', `/api/inventory/threshold/${data.productId}`, { threshold: data.threshold }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/inventory/products"] });
       toast({
@@ -79,9 +76,7 @@ export default function AiInventoryPage() {
   // Acknowledge alert mutation
   const acknowledgeAlertMutation = useMutation({
     mutationFn: (alertId: string) => 
-      apiRequest(`/api/inventory/alerts/${alertId}/acknowledge`, {
-        method: 'POST'
-      }),
+      apiRequest('POST', `/api/inventory/alerts/${alertId}/acknowledge`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/inventory/alerts"] });
       toast({
@@ -94,9 +89,7 @@ export default function AiInventoryPage() {
   // Resolve alert mutation
   const resolveAlertMutation = useMutation({
     mutationFn: (alertId: string) => 
-      apiRequest(`/api/inventory/alerts/${alertId}/resolve`, {
-        method: 'POST'
-      }),
+      apiRequest('POST', `/api/inventory/alerts/${alertId}/resolve`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/inventory/alerts"] });
       toast({

@@ -61,10 +61,7 @@ export default function AiChatPage() {
 
   // Test chat mutation
   const testChatMutation = useMutation({
-    mutationFn: (message: string) => apiRequest('/api/ai/chat/test', {
-      method: 'POST',
-      body: JSON.stringify({ message })
-    }),
+    mutationFn: (message: string) => apiRequest('POST', '/api/ai/chat/test', { message }),
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["/api/ai/chat/history"] });
       toast({
@@ -85,10 +82,7 @@ export default function AiChatPage() {
   // Create template mutation
   const createTemplateMutation = useMutation({
     mutationFn: (template: Omit<ChatTemplate, 'id' | 'isActive'>) => 
-      apiRequest('/api/ai/chat/templates', {
-        method: 'POST',
-        body: JSON.stringify({ ...template, isActive: true })
-      }),
+      apiRequest('POST', '/api/ai/chat/templates', { ...template, isActive: true }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/ai/chat/templates"] });
       setNewTemplate({ trigger: "", response: "", category: "" });
@@ -103,10 +97,7 @@ export default function AiChatPage() {
   // Update template mutation
   const updateTemplateMutation = useMutation({
     mutationFn: (template: ChatTemplate) => 
-      apiRequest(`/api/ai/chat/templates/${template.id}`, {
-        method: 'PUT',
-        body: JSON.stringify(template)
-      }),
+      apiRequest('PUT', `/api/ai/chat/templates/${template.id}`, template),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/ai/chat/templates"] });
       setEditingTemplate(null);
@@ -120,9 +111,7 @@ export default function AiChatPage() {
   // Delete template mutation
   const deleteTemplateMutation = useMutation({
     mutationFn: (templateId: string) => 
-      apiRequest(`/api/ai/chat/templates/${templateId}`, {
-        method: 'DELETE'
-      }),
+      apiRequest('DELETE', `/api/ai/chat/templates/${templateId}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/ai/chat/templates"] });
       toast({

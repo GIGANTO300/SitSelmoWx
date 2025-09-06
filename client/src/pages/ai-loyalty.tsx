@@ -81,10 +81,7 @@ export default function AiLoyaltyPage() {
   // Award points mutation
   const awardPointsMutation = useMutation({
     mutationFn: (data: { customerId: string; points: number; reason: string }) => 
-      apiRequest('/api/loyalty/award-points', {
-        method: 'POST',
-        body: JSON.stringify(data)
-      }),
+      apiRequest('POST', '/api/loyalty/award-points', data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/loyalty/customers"] });
       queryClient.invalidateQueries({ queryKey: ["/api/loyalty/stats"] });
@@ -100,10 +97,7 @@ export default function AiLoyaltyPage() {
   // Create reward mutation
   const createRewardMutation = useMutation({
     mutationFn: (reward: Omit<LoyaltyReward, 'id' | 'isActive'>) => 
-      apiRequest('/api/loyalty/rewards', {
-        method: 'POST',
-        body: JSON.stringify({ ...reward, isActive: true })
-      }),
+      apiRequest('POST', '/api/loyalty/rewards', { ...reward, isActive: true }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/loyalty/rewards"] });
       setNewReward({ name: "", description: "", pointsCost: 0, tier: "Bronze" });

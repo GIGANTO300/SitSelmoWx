@@ -92,10 +92,7 @@ export default function AiNotificationsPage() {
       recipient: string; 
       subject?: string; 
       message?: string; 
-    }) => apiRequest('/api/notifications/send', {
-      method: 'POST',
-      body: JSON.stringify(data)
-    }),
+    }) => apiRequest('POST', '/api/notifications/send', data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/notifications/history"] });
       toast({
@@ -119,10 +116,7 @@ export default function AiNotificationsPage() {
   // Create template mutation
   const createTemplateMutation = useMutation({
     mutationFn: (template: Omit<NotificationTemplate, 'id' | 'isActive' | 'createdAt'>) => 
-      apiRequest('/api/notifications/templates', {
-        method: 'POST',
-        body: JSON.stringify({ ...template, isActive: true })
-      }),
+      apiRequest('POST', '/api/notifications/templates', { ...template, isActive: true }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/notifications/templates"] });
       setNewTemplate({ name: "", subject: "", content: "", type: "info" });
@@ -137,10 +131,7 @@ export default function AiNotificationsPage() {
   // Update template mutation
   const updateTemplateMutation = useMutation({
     mutationFn: (template: NotificationTemplate) => 
-      apiRequest(`/api/notifications/templates/${template.id}`, {
-        method: 'PUT',
-        body: JSON.stringify(template)
-      }),
+      apiRequest('PUT', `/api/notifications/templates/${template.id}`, template),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/notifications/templates"] });
       setEditingTemplate(null);
@@ -154,10 +145,7 @@ export default function AiNotificationsPage() {
   // Update settings mutation
   const updateSettingsMutation = useMutation({
     mutationFn: (newSettings: NotificationSettings) => 
-      apiRequest('/api/notifications/settings', {
-        method: 'PUT',
-        body: JSON.stringify(newSettings)
-      }),
+      apiRequest('PUT', '/api/notifications/settings', newSettings),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/notifications/settings"] });
       toast({
