@@ -3,7 +3,7 @@ import multer from "multer";
 import { importExportService } from "./import-export-service";
 import { getPrestaShopService } from "./prestashop-service";
 import { isAuthenticated } from "./replitAuth";
-import { tenantContext } from "./tenant-middleware";
+// Removed tenant middleware
 import { storage } from "./storage";
 
 // Konfigurácia multer pre upload súborov
@@ -36,7 +36,7 @@ export function registerImportExportRoutes(app: Express) {
   // Import produktov
   app.post("/api/import/products",
     isAuthenticated,
-    tenantContext,
+
     upload.single("file"),
     async (req: Request & { user?: any, tenantContext?: any }, res: Response) => {
       try {
@@ -45,7 +45,7 @@ export function registerImportExportRoutes(app: Express) {
           return res.status(400).json({ error: "Žiadny súbor nebol nahratý" });
         }
 
-        const tenantId = req.tenantContext?.tenantId || "demo-tenant";
+        const tenantId = "demo-tenant"; // Simplified single tenant
         
         let result;
         const fileType = file.originalname.split('.').pop()?.toLowerCase();
@@ -76,7 +76,7 @@ export function registerImportExportRoutes(app: Express) {
   // Import objednávok
   app.post("/api/import/orders",
     isAuthenticated,
-    tenantContext,
+
     upload.single("file"),
     async (req: Request & { tenantContext?: any }, res: Response) => {
       try {
@@ -102,7 +102,7 @@ export function registerImportExportRoutes(app: Express) {
   // Import zákazníkov
   app.post("/api/import/customers",
     isAuthenticated,
-    tenantContext,
+
     upload.single("file"),
     async (req: Request & { tenantContext?: any }, res: Response) => {
       try {
@@ -130,10 +130,10 @@ export function registerImportExportRoutes(app: Express) {
   // Export produktov
   app.post("/api/export/products",
     isAuthenticated,
-    tenantContext,
+
     async (req: Request & { tenantContext?: any }, res: Response) => {
       try {
-        const tenantId = req.tenantContext?.tenantId || "demo-tenant";
+        const tenantId = "demo-tenant"; // Simplified single tenant
         const { format, fields } = req.body;
         
         const buffer = await importExportService.exportProducts(tenantId, {
@@ -171,10 +171,10 @@ export function registerImportExportRoutes(app: Express) {
   // Export objednávok
   app.post("/api/export/orders",
     isAuthenticated,
-    tenantContext,
+
     async (req: Request & { tenantContext?: any }, res: Response) => {
       try {
-        const tenantId = req.tenantContext?.tenantId || "demo-tenant";
+        const tenantId = "demo-tenant"; // Simplified single tenant
         const { format } = req.body;
         
         // TODO: Implementovať export objednávok
@@ -189,10 +189,10 @@ export function registerImportExportRoutes(app: Express) {
   // Export zákazníkov
   app.post("/api/export/customers",
     isAuthenticated,
-    tenantContext,
+
     async (req: Request & { tenantContext?: any }, res: Response) => {
       try {
-        const tenantId = req.tenantContext?.tenantId || "demo-tenant";
+        const tenantId = "demo-tenant"; // Simplified single tenant
         const { format } = req.body;
         
         // TODO: Implementovať export zákazníkov
@@ -209,7 +209,7 @@ export function registerImportExportRoutes(app: Express) {
   // Test PrestaShop pripojenia
   app.post("/api/prestashop/test",
     isAuthenticated,
-    tenantContext,
+
     async (req: Request & { tenantContext?: any }, res: Response) => {
       try {
         const { url, apiKey } = req.body;
@@ -218,7 +218,7 @@ export function registerImportExportRoutes(app: Express) {
           return res.status(400).json({ error: "URL a API kľúč sú povinné" });
         }
 
-        const tenantId = req.tenantContext?.tenantId || "demo-tenant";
+        const tenantId = "demo-tenant"; // Simplified single tenant
         const service = getPrestaShopService({ url, apiKey, tenantId });
         
         const connected = await service.testConnection();
@@ -238,7 +238,7 @@ export function registerImportExportRoutes(app: Express) {
   // PrestaShop synchronizácia
   app.post("/api/prestashop/sync",
     isAuthenticated,
-    tenantContext,
+
     async (req: Request & { tenantContext?: any }, res: Response) => {
       try {
         const { url, apiKey, syncType } = req.body;
@@ -247,7 +247,7 @@ export function registerImportExportRoutes(app: Express) {
           return res.status(400).json({ error: "URL a API kľúč sú povinné" });
         }
 
-        const tenantId = req.tenantContext?.tenantId || "demo-tenant";
+        const tenantId = "demo-tenant"; // Simplified single tenant
         const service = getPrestaShopService({ url, apiKey, tenantId });
         
         let result;
@@ -292,11 +292,11 @@ export function registerImportExportRoutes(app: Express) {
   // Uloženie PrestaShop konfigurácie
   app.post("/api/prestashop/config",
     isAuthenticated,
-    tenantContext,
+
     async (req: Request & { tenantContext?: any }, res: Response) => {
       try {
         const { url, apiKey, enabled } = req.body;
-        const tenantId = req.tenantContext?.tenantId || "demo-tenant";
+        const tenantId = "demo-tenant"; // Simplified single tenant
         
         // TODO: Uložiť konfiguráciu do databázy
         // await storage.savePrestaShopConfig({ tenantId, url, apiKey, enabled });
@@ -312,10 +312,10 @@ export function registerImportExportRoutes(app: Express) {
   // Získanie PrestaShop konfigurácie
   app.get("/api/prestashop/config",
     isAuthenticated,
-    tenantContext,
+
     async (req: Request & { tenantContext?: any }, res: Response) => {
       try {
-        const tenantId = req.tenantContext?.tenantId || "demo-tenant";
+        const tenantId = "demo-tenant"; // Simplified single tenant
         
         // TODO: Načítať konfiguráciu z databázy
         // const config = await storage.getPrestaShopConfig(tenantId);

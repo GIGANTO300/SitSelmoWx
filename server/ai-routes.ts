@@ -1,11 +1,11 @@
 import type { Express } from "express";
 import { isAuthenticated } from "./replitAuth";
-import { tenantContext } from "./tenant-middleware";
+// Removed tenant middleware
 import { aiEcommerceService } from "./ai-service";
 
 export async function registerAIRoutes(app: Express) {
   // 🚀 AI SEO Optimization API
-  app.post("/api/ai/seo-optimize", isAuthenticated, tenantContext, async (req, res) => {
+  app.post("/api/ai/seo-optimize", isAuthenticated, async (req, res) => {
     try {
       const { title, description, targetAudience, industry, keywords } = req.body;
       
@@ -31,7 +31,7 @@ export async function registerAIRoutes(app: Express) {
   });
 
   // ✍️ AI Copywriting API
-  app.post("/api/ai/copywriting", isAuthenticated, tenantContext, async (req, res) => {
+  app.post("/api/ai/copywriting", isAuthenticated, async (req, res) => {
     try {
       const { type, content, context, tone, targetKeywords } = req.body;
       
@@ -57,7 +57,7 @@ export async function registerAIRoutes(app: Express) {
   });
 
   // 🎯 AI Product Categorization API
-  app.post("/api/ai/categorize", isAuthenticated, tenantContext, async (req, res) => {
+  app.post("/api/ai/categorize", isAuthenticated, async (req, res) => {
     try {
       const { productName, description } = req.body;
       
@@ -80,7 +80,7 @@ export async function registerAIRoutes(app: Express) {
   });
 
   // 💰 AI Price Optimization API
-  app.post("/api/ai/price-optimize", isAuthenticated, tenantContext, async (req, res) => {
+  app.post("/api/ai/price-optimize", isAuthenticated, async (req, res) => {
     try {
       const { productName, description, currentPrice } = req.body;
       
@@ -104,7 +104,7 @@ export async function registerAIRoutes(app: Express) {
   });
 
   // 🔤 Generovanie krátkeho popisu
-  app.post("/api/ai/generate-description", isAuthenticated, tenantContext, async (req, res) => {
+  app.post("/api/ai/generate-description", isAuthenticated, async (req, res) => {
     try {
       const { productName, currentDescription, style, maxLength } = req.body;
       
@@ -131,7 +131,7 @@ export async function registerAIRoutes(app: Express) {
   });
 
   // 📝 Generovanie kompletného popisu
-  app.post("/api/ai/generate-full-description", isAuthenticated, tenantContext, async (req, res) => {
+  app.post("/api/ai/generate-full-description", isAuthenticated, async (req, res) => {
     try {
       const { productName, price, style, includeFeatures, language } = req.body;
       
@@ -179,7 +179,7 @@ export async function registerAIRoutes(app: Express) {
   const aiChatService = new AiChatService(storage, process.env.OPENAI_API_KEY);
   
   // Chat Templates
-  app.get("/api/ai/chat/templates", isAuthenticated, tenantContext, async (req: any, res) => {
+  app.get("/api/ai/chat/templates", isAuthenticated, async (req: any, res) => {
     try {
       const templates = await storage.getAiChatTemplates(req.tenantId);
       res.json(templates);
@@ -189,7 +189,7 @@ export async function registerAIRoutes(app: Express) {
     }
   });
 
-  app.post("/api/ai/chat/templates", isAuthenticated, tenantContext, async (req: any, res) => {
+  app.post("/api/ai/chat/templates", isAuthenticated, async (req: any, res) => {
     try {
       const template = await storage.createAiChatTemplate({
         ...req.body,
@@ -203,7 +203,7 @@ export async function registerAIRoutes(app: Express) {
   });
 
   // Generate AI Response
-  app.post("/api/ai/chat/generate-response", isAuthenticated, tenantContext, async (req: any, res) => {
+  app.post("/api/ai/chat/generate-response", isAuthenticated, async (req: any, res) => {
     try {
       const { customerMessage, customerId } = req.body;
       
@@ -225,7 +225,7 @@ export async function registerAIRoutes(app: Express) {
   });
 
   // 📦 INVENTORY MANAGEMENT ENDPOINTS
-  app.get("/api/inventory/alerts", isAuthenticated, tenantContext, async (req: any, res) => {
+  app.get("/api/inventory/alerts", isAuthenticated, async (req: any, res) => {
     try {
       const alerts = await storage.getInventoryAlerts(req.tenantId);
       res.json(alerts);
@@ -235,7 +235,7 @@ export async function registerAIRoutes(app: Express) {
     }
   });
 
-  app.post("/api/inventory/check-low-stock", isAuthenticated, tenantContext, async (req: any, res) => {
+  app.post("/api/inventory/check-low-stock", isAuthenticated, async (req: any, res) => {
     try {
       const alerts = await storage.checkLowStockProducts(req.tenantId);
       res.json({ alerts, count: alerts.length });
@@ -246,7 +246,7 @@ export async function registerAIRoutes(app: Express) {
   });
 
   // 🎯 LOYALTY PROGRAM ENDPOINTS
-  app.get("/api/loyalty/program", isAuthenticated, tenantContext, async (req: any, res) => {
+  app.get("/api/loyalty/program", isAuthenticated, async (req: any, res) => {
     try {
       const program = await storage.getLoyaltyProgram(req.tenantId);
       res.json(program);
@@ -256,7 +256,7 @@ export async function registerAIRoutes(app: Express) {
     }
   });
 
-  app.get("/api/loyalty/customers/:customerId/points", isAuthenticated, tenantContext, async (req: any, res) => {
+  app.get("/api/loyalty/customers/:customerId/points", isAuthenticated, async (req: any, res) => {
     try {
       const points = await storage.getCustomerLoyaltyPoints(req.params.customerId, req.tenantId);
       res.json(points || { currentPoints: 0, totalPointsEarned: 0, pointsRedeemed: 0, tierLevel: "bronze" });
@@ -266,7 +266,7 @@ export async function registerAIRoutes(app: Express) {
     }
   });
 
-  app.post("/api/loyalty/customers/:customerId/award", isAuthenticated, tenantContext, async (req: any, res) => {
+  app.post("/api/loyalty/customers/:customerId/award", isAuthenticated, async (req: any, res) => {
     try {
       const { points, reason } = req.body;
       await storage.awardLoyaltyPoints(req.params.customerId, req.tenantId, points, reason);
@@ -278,7 +278,7 @@ export async function registerAIRoutes(app: Express) {
   });
 
   // 🔔 NOTIFICATION ENDPOINTS
-  app.get("/api/notifications/unread", isAuthenticated, tenantContext, async (req: any, res) => {
+  app.get("/api/notifications/unread", isAuthenticated, async (req: any, res) => {
     try {
       const notifications = await storage.getUnreadNotifications(req.user?.claims?.sub, req.tenantId);
       res.json(notifications);
@@ -289,7 +289,7 @@ export async function registerAIRoutes(app: Express) {
   });
 
   // 📊 ANALYTICS ENDPOINTS
-  app.get("/api/analytics/engagement", isAuthenticated, tenantContext, async (req: any, res) => {
+  app.get("/api/analytics/engagement", isAuthenticated, async (req: any, res) => {
     try {
       const engagement = await storage.getCustomerEngagementMetrics(req.tenantId);
       res.json(engagement);

@@ -6,7 +6,7 @@
 import type { Express } from "express";
 import { TaxService, TaxCalculator, TaxCalculationMethod } from "./tax-service";
 import { isAuthenticated } from "./replitAuth";
-import { tenantContext, getTenantId } from "./tenant-middleware";
+// Removed tenant middleware
 import { db } from "./db";
 import { countries, taxRates } from "../shared/schema";
 import { eq, and } from 'drizzle-orm';
@@ -116,7 +116,7 @@ export function registerTaxRoutes(app: Express): void {
   });
 
   // Check if taxes are excluded/disabled for tenant
-  app.get('/api/taxes/exclude-option', isAuthenticated, tenantContext, async (req, res) => {
+  app.get('/api/taxes/exclude-option', isAuthenticated, async (req, res) => {
     try {
       const tenantId = getTenantId(req);
       const excluded = await TaxService.excludeTaxeOption(tenantId || undefined);

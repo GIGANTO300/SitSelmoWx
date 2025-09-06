@@ -1,6 +1,6 @@
 import { pgTable, varchar, text, timestamp, boolean, integer, decimal } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
-import { tenants, customers, products, users } from "./schema";
+import { customers, products, users } from "./schema";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 

@@ -9,11 +9,6 @@ export const users = pgTable("users", {
   firstName: varchar("first_name"),
   lastName: varchar("last_name"),
   profileImageUrl: varchar("profile_image_url"),
-  
-  // Role system for multi-tenant
-  role: text("role").notNull().default("tenant_admin"), // super_admin, tenant_admin
-  tenantId: varchar("tenant_id").references(() => tenants.id), // null for super_admin, set for tenant_admin
-  
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -29,87 +24,12 @@ export const sessions = pgTable(
   (table) => [index("IDX_session_expire").on(table.expire)],
 );
 
-// Tenants table - companies that rent our system
-export const tenants = pgTable("tenants", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  // Company info
-  companyName: text("company_name").notNull(),
-  contactName: text("contact_name").notNull(),
-  email: text("email").notNull().unique(),
-  phone: text("phone"),
-  
-  // Company registration numbers (Slovak/Czech business)
-  ico: text("ico"), // IČO - Identifikačné číslo organizácie
-  dic: text("dic"), // DIČ - Daňové identifikačné číslo  
-  icdph: text("icdph"), // IČ DPH - Identifikačné číslo pre DPH
-  
-  // Address
-  address: text("address"),
-  city: text("city"),
-  postalCode: text("postal_code"),
-  country: text("country").default("SK"),
-  
-  // Business details
-  businessType: text("business_type"), // retail, ecommerce, services, etc.
-  website: text("website"),
-  description: text("description"),
-  
-  // Status
-  status: text("status").notNull().default("active"), // active, suspended, cancelled
-  plan: text("plan").notNull().default("standard"), // standard (30€/month)
-  
-  // Settings
-  allowsMessaging: boolean("allows_messaging").default(true),
-  maxCustomers: integer("max_customers").default(-1), // -1 = unlimited
-  maxMessages: integer("max_messages").default(-1), // -1 = unlimited
-  
-  // Billing
-  currency: text("currency").default("EUR"),
-  monthlyPrice: decimal("monthly_price", { precision: 10, scale: 2 }).default("30.00"),
-  nextBillingDate: timestamp("next_billing_date"),
-  
-  // Metadata
-  createdAt: timestamp("created_at").defaultNow(),
-  updatedAt: timestamp("updated_at").defaultNow(),
-});
-
-// Subscriptions/billing table
-export const subscriptions = pgTable("subscriptions", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
-  
-  // Subscription details
-  plan: text("plan").notNull().default("standard"),
-  status: text("status").notNull().default("active"), // active, past_due, cancelled, suspended
-  
-  // Pricing
-  amount: decimal("amount", { precision: 10, scale: 2 }).notNull(),
-  currency: text("currency").notNull().default("EUR"),
-  
-  // Billing cycle
-  billingPeriod: text("billing_period").notNull().default("monthly"), // monthly, yearly
-  currentPeriodStart: timestamp("current_period_start").notNull(),
-  currentPeriodEnd: timestamp("current_period_end").notNull(),
-  
-  // Payment details
-  paymentStatus: text("payment_status").notNull().default("pending"), // pending, paid, failed, overdue
-  paymentMethod: text("payment_method"), // comgate, sum_up, manual
-  lastPaymentDate: timestamp("last_payment_date"),
-  nextPaymentDate: timestamp("next_payment_date"),
-  
-  // Trial
-  trialStart: timestamp("trial_start"),
-  trialEnd: timestamp("trial_end"),
-  
-  // Metadata
-  createdAt: timestamp("created_at").defaultNow(),
-  updatedAt: timestamp("updated_at").defaultNow(),
-});
+// Removed tenant and subscription tables - simplified to single admin system
 
 // Products system - PrestaShop style
 export const products = pgTable("products", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
+
   
   // Basic product info
   name: text("name").notNull(),
@@ -163,7 +83,7 @@ export const products = pgTable("products", {
 // Product Categories - hierarchical like PrestaShop
 export const productCategories = pgTable("product_categories", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
+
   
   parentId: varchar("parent_id"), // Self-referencing for hierarchy
   
@@ -193,7 +113,7 @@ export const productCategories = pgTable("product_categories", {
 // Product to Category associations (M:N)
 export const productCategoryAssociations = pgTable("product_category_associations", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
+
   productId: varchar("product_id").references(() => products.id).notNull(),
   categoryId: varchar("category_id").references(() => productCategories.id).notNull(),
   position: integer("position").notNull().default(0),
@@ -202,7 +122,7 @@ export const productCategoryAssociations = pgTable("product_category_association
 // Attribute Groups (Farba, Veľkosť, Materiál)
 export const attributeGroups = pgTable("attribute_groups", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
+
   
   name: text("name").notNull(),
   publicName: text("public_name").notNull(), // Display name
@@ -214,7 +134,7 @@ export const attributeGroups = pgTable("attribute_groups", {
 // Attributes (Červená, XL, Bavlna)
 export const attributes = pgTable("attributes", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
+
   attributeGroupId: varchar("attribute_group_id").references(() => attributeGroups.id).notNull(),
   
   name: text("name").notNull(),
@@ -254,7 +174,7 @@ export const achievements = pgTable("achievements", {
 export const userAchievements = pgTable("user_achievements", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").references(() => users.id).notNull(),
-  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
+
   achievementId: varchar("achievement_id").references(() => achievements.id).notNull(),
   
   // Progress tracking
@@ -272,7 +192,7 @@ export const userAchievements = pgTable("user_achievements", {
 export const userGamificationProfiles = pgTable("user_gamification_profiles", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").references(() => users.id).notNull().unique(),
-  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
+
   
   // Level and XP
   level: integer("level").notNull().default(1),
@@ -306,7 +226,7 @@ export const userGamificationProfiles = pgTable("user_gamification_profiles", {
 export const discoveryActivities = pgTable("discovery_activities", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").references(() => users.id).notNull(),
-  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
+
   
   // Activity type
   activityType: text("activity_type").notNull(), // view, like, share, purchase, review, wishlist
@@ -329,7 +249,7 @@ export const discoveryActivities = pgTable("discovery_activities", {
 // Daily challenges
 export const dailyChallenges = pgTable("daily_challenges", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  tenantId: varchar("tenant_id").references(() => tenants.id),
+
   
   // Challenge details
   title: text("title").notNull(),
@@ -357,7 +277,7 @@ export const userDailyChallenges = pgTable("user_daily_challenges", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").references(() => users.id).notNull(),
   challengeId: varchar("challenge_id").references(() => dailyChallenges.id).notNull(),
-  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
+
   
   // Progress
   currentProgress: integer("current_progress").notNull().default(0),
@@ -372,7 +292,7 @@ export const userDailyChallenges = pgTable("user_daily_challenges", {
 // Leaderboard
 export const leaderboard = pgTable("leaderboard", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
+
   userId: varchar("user_id").references(() => users.id).notNull(),
   
   // Period tracking
@@ -397,7 +317,7 @@ export const leaderboard = pgTable("leaderboard", {
 export const productImages = pgTable("product_images", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   productId: varchar("product_id").references(() => products.id).notNull(),
-  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
+
   
   imageUrl: text("image_url").notNull(),
   caption: text("caption"),
@@ -414,7 +334,7 @@ export const productImages = pgTable("product_images", {
 // Product Combinations (Červená/XL, Modrá/M) - PrestaShop style
 export const productCombinations = pgTable("product_combinations", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
+
   productId: varchar("product_id").references(() => products.id).notNull(),
   
   reference: text("reference"), // Combination specific SKU
@@ -457,7 +377,7 @@ export const productCombinationAttributes = pgTable("product_combination_attribu
 // Customers table 
 export const customers = pgTable("customers", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
+
   
   // Basic info
   name: text("name").notNull(),
@@ -504,7 +424,7 @@ export const customers = pgTable("customers", {
 // Live streams table 
 export const liveStreams = pgTable("live_streams", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
+
   
   // Stream info
   title: text("title").notNull(),
@@ -542,7 +462,7 @@ export const liveStreams = pgTable("live_streams", {
 // Stream Products - products featured in streams
 export const streamProducts = pgTable("stream_products", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
+
   streamId: varchar("stream_id").references(() => liveStreams.id).notNull(),
   productId: varchar("product_id").references(() => products.id).notNull(),
   
@@ -569,7 +489,7 @@ export const streamProducts = pgTable("stream_products", {
 // Social Comments - from live streams
 export const socialComments = pgTable("social_comments", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
+
   streamId: varchar("stream_id").references(() => liveStreams.id),
   liveStreamId: varchar("live_stream_id").references(() => liveStreams.id), // Legacy compatibility
   customerId: varchar("customer_id").references(() => customers.id),
@@ -600,7 +520,7 @@ export const socialComments = pgTable("social_comments", {
 // Orders table
 export const orders = pgTable("orders", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
+
   customerId: varchar("customer_id").references(() => customers.id),
   streamId: varchar("stream_id").references(() => liveStreams.id),
   productId: varchar("product_id").references(() => products.id), // For quick single-product orders
@@ -647,7 +567,7 @@ export const orders = pgTable("orders", {
 // Order Items
 export const orderItems = pgTable("order_items", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
+
   orderId: varchar("order_id").references(() => orders.id).notNull(),
   productId: varchar("product_id").references(() => products.id),
   combinationId: varchar("combination_id").references(() => productCombinations.id),
@@ -672,7 +592,7 @@ export const orderItems = pgTable("order_items", {
 // Messages table - customer communications  
 export const messages = pgTable("messages", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
+
   customerId: varchar("customer_id").references(() => customers.id).notNull(),
   streamId: varchar("stream_id").references(() => liveStreams.id),
   orderId: varchar("order_id").references(() => orders.id),
@@ -802,7 +722,7 @@ export const facebookWebhookEvents = pgTable("facebook_webhook_events", {
 // Facebook interactions tracking 
 export const facebookInteractions = pgTable("facebook_interactions", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  tenantId: varchar("tenant_id").references(() => tenants.id),
+
   customerId: varchar("customer_id").references(() => customers.id),
   
   platform: text("platform").notNull(), // facebook, instagram
@@ -826,7 +746,7 @@ export const facebookInteractions = pgTable("facebook_interactions", {
 // Carts - shopping carts during live streams
 export const carts = pgTable("carts", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
+
   customerId: varchar("customer_id").references(() => customers.id),
   sessionId: text("session_id"),
   
@@ -865,7 +785,7 @@ export const cartItems = pgTable("cart_items", {
 // 🎯 EMOJI REAKCIE - Tabuľka pre emoji reakcie
 export const reactions = pgTable("reactions", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
+
   
   // Typ reakcie a cieľová entita
   targetType: text("target_type").notNull(), // "product", "message", "order", "stream"
@@ -886,7 +806,7 @@ export const reactions = pgTable("reactions", {
 // Quick Response Templates - šablóny odpovedí
 export const quickResponseTemplates = pgTable("quick_response_templates", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
+
   
   // Template info
   name: text("name").notNull(),
@@ -907,7 +827,7 @@ export const quickResponseTemplates = pgTable("quick_response_templates", {
 // Facebook Pages - tracking pages we manage
 export const facebookPages = pgTable("facebook_pages", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
+
   
   pageId: text("page_id").unique().notNull(),
   pageName: text("page_name").notNull(),
@@ -929,7 +849,7 @@ export const facebookPages = pgTable("facebook_pages", {
 // Facebook Messenger Events - detailed tracking
 export const facebookMessengerEvents = pgTable("facebook_messenger_events", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  tenantId: varchar("tenant_id").references(() => tenants.id),
+
   pageId: text("page_id").notNull(),
   
   eventType: text("event_type").notNull(), // message, postback, referral, read, delivery
@@ -957,7 +877,7 @@ export const facebookMessengerEvents = pgTable("facebook_messenger_events", {
 // Facebook Posts - storing post data
 export const facebookPosts = pgTable("facebook_posts", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
+
   
   postId: text("post_id").unique().notNull(),
   pageId: text("page_id").notNull(),
@@ -973,7 +893,7 @@ export const facebookPosts = pgTable("facebook_posts", {
 // Facebook Page Settings - per tenant page settings
 export const facebookPageSettings = pgTable("facebook_page_settings", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  tenantId: varchar("tenant_id").references(() => tenants.id).notNull(),
+
   
   pageId: text("page_id").notNull(),
   pageName: text("page_name"),
@@ -1013,7 +933,7 @@ export const facebookApiSettings = pgTable("facebook_api_settings", {
 // Facebook Live Events  - live stream specific events
 export const facebookLiveEvents = pgTable("facebook_live_events", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  tenantId: varchar("tenant_id").references(() => tenants.id),
+
   streamId: varchar("stream_id").references(() => liveStreams.id),
   
   eventType: text("event_type").notNull(), // live_started, live_ended, viewer_joined, comment, reaction
@@ -1043,7 +963,7 @@ export type User = typeof users.$inferSelect;
 export const chatConversations = pgTable("chat_conversations", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").notNull().references(() => users.id),
-  tenantId: varchar("tenant_id").references(() => tenants.id),
+
   title: text("title").notNull(),
   systemPrompt: text("system_prompt"),
   isArchived: boolean("is_archived").default(false),
@@ -1148,7 +1068,7 @@ export const taxRates = pgTable("tax_rates", {
 // Tax Rule Groups (collections of tax rules) - PRESTASHOP COMPATIBLE
 export const taxRuleGroups = pgTable("tax_rule_groups", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  tenantId: varchar("tenant_id").references(() => tenants.id), // Multi-tenant support
+ // Multi-tenant support
   
   name: text("name").notNull(), // "EU VAT Rules", "SK DPH Rules", "Food Products Tax"
   description: text("description"),
@@ -1195,7 +1115,7 @@ export const taxRules = pgTable("tax_rules", {
 // Tax Categories for products - PRESTASHOP COMPATIBLE
 export const taxCategories = pgTable("tax_categories", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  tenantId: varchar("tenant_id").references(() => tenants.id),
+
   
   name: text("name").notNull(), // "Books", "Food", "Electronics", "Services"
   description: text("description"),
@@ -1256,7 +1176,7 @@ export type TaxRate = typeof taxRates.$inferSelect;
 export type TaxRuleGroup = typeof taxRuleGroups.$inferSelect;
 export type TaxRule = typeof taxRules.$inferSelect;
 export type TaxCategory = typeof taxCategories.$inferSelect;
-export type TenantTaxSettings = typeof tenantTaxSettings.$inferSelect;
+// Removed tenant tax settings type
 export type ProductTax = typeof productTaxes.$inferSelect;
 
 export type InsertTaxZone = typeof taxZones.$inferInsert;
@@ -1265,12 +1185,11 @@ export type InsertTaxRate = typeof taxRates.$inferInsert;
 export type InsertTaxRuleGroup = typeof taxRuleGroups.$inferInsert;
 export type InsertTaxRule = typeof taxRules.$inferInsert;
 export type InsertTaxCategory = typeof taxCategories.$inferInsert;
-export type InsertTenantTaxSettings = typeof tenantTaxSettings.$inferInsert;
+// Removed tenant tax settings type
 export type InsertProductTax = typeof productTaxes.$inferInsert;
 
 // Insert schemas
-export const insertTenantSchema = createInsertSchema(tenants).omit({ id: true, createdAt: true, updatedAt: true });
-export const insertSubscriptionSchema = createInsertSchema(subscriptions).omit({ id: true, createdAt: true, updatedAt: true });
+// Removed tenant and subscription schemas
 export const insertProductSchema = createInsertSchema(products).omit({ id: true, dateAdd: true, dateUpd: true });
 export const insertProductCategorySchema = createInsertSchema(productCategories).omit({ id: true, dateAdd: true, dateUpd: true });
 export const insertCustomerSchema = createInsertSchema(customers).omit({ id: true, createdAt: true, updatedAt: true });
@@ -1289,9 +1208,7 @@ export const insertFacebookApiSettingsSchema = createInsertSchema(facebookApiSet
 export const insertReactionSchema = createInsertSchema(reactions).omit({ id: true, createdAt: true });
 export const insertQuickResponseTemplateSchema = createInsertSchema(quickResponseTemplates).omit({ id: true, createdAt: true, updatedAt: true });
 
-// Basic types
-export type Tenant = typeof tenants.$inferSelect;
-export type InsertTenant = z.infer<typeof insertTenantSchema>;
+// Removed tenant types
 
 // Missing critical types for database-storage.ts compatibility
 export type InsertUser = typeof users.$inferInsert;

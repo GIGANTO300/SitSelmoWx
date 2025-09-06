@@ -15,7 +15,7 @@ import {
 import { facebookAPI } from "./facebook-api";
 import { z } from "zod";
 import { setupAuth, isAuthenticated } from "./replitAuth";
-import { tenantContext, setUserRole, getTenantId } from "./tenant-middleware";
+// Removed tenant middleware - simplified to single admin system
 import { TaxService, TaxCalculator, TaxCalculationMethod } from "./tax-service";
 import multer from 'multer';
 import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";

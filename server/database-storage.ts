@@ -17,7 +17,7 @@ import {
   // TAX/DPH SYSTEM TYPES
   type Country, type TaxRate, type TaxRuleGroup, type TenantTaxSettings,
   type InsertCountry, type InsertTaxRate, type InsertTaxRuleGroup, type InsertTenantTaxSettings,
-  users, tenants, subscriptions, products, customers, orders, liveStreams, socialComments, messages,
+  users, products, customers, orders, liveStreams, socialComments, messages,
   facebookPosts, facebookPageSettings, facebookApiSettings,
   chatConversations, chatMessages, chatFiles,
   // PrestaShop-inspired e-commerce tables
