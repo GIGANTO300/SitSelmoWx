@@ -1,8 +1,6 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { 
   Sidebar, 
   SidebarContent, 
@@ -26,10 +24,7 @@ import {
   MessageSquare, 
   Settings,
   LogOut,
-  Building,
-  Crown,
   Facebook,
-  ArrowLeft,
   Sparkles,
   Database,
   Bot,
@@ -45,11 +40,10 @@ import Customers from "@/pages/customers";
 import LiveStreams from "@/pages/live-streams";
 import Messages from "@/pages/messages";
 import SettingsPage from "@/pages/settings";
-// Removed tenant management - simplified to single admin
 import FacebookApiSettings from "@/pages/facebook-api-settings";
 import DiscoveryPage from "@/pages/discovery";
 import DataManagement from "@/pages/data-management";
-import AiChatPage from "@/pages/ai-chat";
+import AiChatPage from "@/pages/ai-chat-modern";
 import AiInventoryPage from "@/pages/ai-inventory";
 import AiLoyaltyPage from "@/pages/ai-loyalty";
 import AiNotificationsPage from "@/pages/ai-notifications";
@@ -78,8 +72,7 @@ const utilityNavigation = [
   { name: "Settings", path: "/settings", icon: Settings, component: SettingsPage },
 ];
 
-const superAdminNavigation = [
-  // Removed tenant management - simplified to single admin
+const adminNavigation = [
   { name: "Facebook API", path: "/admin/facebook", icon: Facebook, component: FacebookApiSettings },
 ];
 
@@ -87,8 +80,8 @@ export default function Home() {
   const { user } = useAuth();
   const [location] = useLocation();
   
-  // Find current component - simplified single navigation
-  const allNavigation = [...navigation, ...aiNavigation, ...utilityNavigation, ...superAdminNavigation];
+  // Find current component
+  const allNavigation = [...navigation, ...aiNavigation, ...utilityNavigation, ...adminNavigation];
   const currentNav = allNavigation.find(nav => nav.path === location);
   const CurrentComponent = currentNav?.component || Dashboard;
 
@@ -101,15 +94,14 @@ export default function Home() {
       <div className="flex h-screen w-full">
         <Sidebar className="border-r">
           <SidebarContent>
+            {/* Header */}
             <div className="flex items-center gap-2 px-4 py-6">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
-                  <span className="text-white font-bold text-sm">N</span>
-                </div>
-                <div>
-                  <h2 className="font-semibold text-lg">NEXUS</h2>
-                  <p className="text-xs text-muted-foreground">Live Commerce</p>
-                </div>
+              <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
+                <span className="text-white font-bold text-sm">N</span>
+              </div>
+              <div>
+                <h2 className="font-semibold text-lg">NEXUS</h2>
+                <p className="text-xs text-muted-foreground">Live Commerce</p>
               </div>
             </div>
 
@@ -187,7 +179,7 @@ export default function Home() {
               <SidebarGroupLabel>Administration</SidebarGroupLabel>
               <SidebarGroupContent>
                 <SidebarMenu>
-                  {superAdminNavigation.map((item) => (
+                  {adminNavigation.map((item) => (
                     <SidebarMenuItem key={item.name}>
                       <SidebarMenuButton 
                         asChild
@@ -204,6 +196,7 @@ export default function Home() {
               </SidebarGroupContent>
             </SidebarGroup>
 
+            {/* User info and logout */}
             <div className="mt-auto p-4 border-t">
               <div className="space-y-2">
                 <div className="text-sm text-muted-foreground">
