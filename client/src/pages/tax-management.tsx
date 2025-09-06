@@ -26,7 +26,9 @@ import {
   ChevronUp,
   ChevronDown,
   Filter,
-  X
+  X,
+  Eye,
+  Database
 } from "lucide-react";
 import type { Country, TaxRate, TaxRuleGroup, TenantTaxSettings } from "@shared/schema";
 
@@ -840,6 +842,115 @@ export default function TaxManagement() {
                     </div>
                   </div>
                 )}
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* PRAVIDLÁ TAB - TAX RULE GROUPS MANAGEMENT */}
+        <TabsContent value="rules" className="space-y-6">
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between">
+              <CardTitle className="flex items-center gap-2">
+                <Settings className="w-5 h-5" />
+                ⚙️ Tax Rule Groups
+              </CardTitle>
+              <Button 
+                onClick={() => {
+                  toast({
+                    title: "🚧 Vo vývoji",
+                    description: "Tax Rule Groups management bude dostupný čoskoro",
+                  });
+                }}
+                data-testid="button-add-rule-group"
+              >
+                <Plus className="w-4 h-4 mr-2" />
+                Pridať skupinu pravidiel
+              </Button>
+            </CardHeader>
+            <CardContent>
+              {/* TAX RULE GROUPS LIST */}
+              <div className="space-y-4">
+                <div className="grid gap-4">
+                  {/* Example rule groups - will be loaded from API */}
+                  <div className="border rounded-lg p-4">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <h3 className="font-semibold">SK Standard DPH</h3>
+                        <p className="text-sm text-gray-600">Slovenské štandardné DPH pravidlá</p>
+                        <div className="flex items-center gap-4 mt-2 text-xs text-gray-500">
+                          <span>3 pravidlá</span>
+                          <span className="px-2 py-1 bg-green-100 text-green-800 rounded">Aktívne</span>
+                          <span className="px-2 py-1 bg-blue-100 text-blue-800 rounded">Východzí</span>
+                        </div>
+                      </div>
+                      <div className="flex gap-2">
+                        <Button size="sm" variant="outline" title="Editovať skupinu">
+                          <Edit className="w-4 h-4" />
+                        </Button>
+                        <Button size="sm" variant="outline" title="Zobraziť pravidlá">
+                          <Eye className="w-4 h-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="border rounded-lg p-4">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <h3 className="font-semibold">EU VAT Rules</h3>
+                        <p className="text-sm text-gray-600">Európske DPH pravidlá pre všetky krajiny EÚ</p>
+                        <div className="flex items-center gap-4 mt-2 text-xs text-gray-500">
+                          <span>27 pravidiel</span>
+                          <span className="px-2 py-1 bg-green-100 text-green-800 rounded">Aktívne</span>
+                        </div>
+                      </div>
+                      <div className="flex gap-2">
+                        <Button size="sm" variant="outline" title="Editovať skupinu">
+                          <Edit className="w-4 h-4" />
+                        </Button>
+                        <Button size="sm" variant="outline" title="Zobraziť pravidlá">
+                          <Eye className="w-4 h-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="border rounded-lg p-4 opacity-60">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <h3 className="font-semibold">Knihy & Noviny</h3>
+                        <p className="text-sm text-gray-600">Špeciálne pravidlá pre tlačoviny a knihy</p>
+                        <div className="flex items-center gap-4 mt-2 text-xs text-gray-500">
+                          <span>5 pravidiel</span>
+                          <span className="px-2 py-1 bg-gray-100 text-gray-600 rounded">Neaktívne</span>
+                        </div>
+                      </div>
+                      <div className="flex gap-2">
+                        <Button size="sm" variant="outline" title="Editovať skupinu">
+                          <Edit className="w-4 h-4" />
+                        </Button>
+                        <Button size="sm" variant="outline" title="Zobraziť pravidlá">
+                          <Eye className="w-4 h-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="text-center py-8 text-gray-500 border-2 border-dashed rounded-lg">
+                  <Database className="w-12 h-12 mx-auto mb-3 opacity-30" />
+                  <div className="space-y-2">
+                    <p className="font-medium">PrestaShop-kompatibilné Tax Rule Groups</p>
+                    <p className="text-sm">
+                      Vytvárajte komplexné DPH pravidlá pre rôzne krajiny, regióny a PSČ.<br/>
+                      Pravidlá sa potom priradia k produktom alebo kategóriám.
+                    </p>
+                    <div className="mt-4 text-xs text-gray-400">
+                      <strong>Hierarchia:</strong> Tax Rule Group → Tax Rules (krajina + región + PSČ) → Tax Rate (%)
+                    </div>
+                  </div>
+                </div>
               </div>
             </CardContent>
           </Card>
