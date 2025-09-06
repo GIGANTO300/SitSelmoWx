@@ -62,6 +62,16 @@ export default function TaxManagement() {
     reducedRate: '',
     superReducedRate: ''
   });
+  
+  // ADD MODAL STATE - pre pridanie novej sadzby
+  const [showAddModal, setShowAddModal] = useState<boolean>(false);
+  const [addFormValues, setAddFormValues] = useState({
+    countryCode: '',
+    countryName: '',
+    standardRate: '',
+    reducedRate: '',
+    superReducedRate: ''
+  });
 
   // Queries - PROPERLY TYPED FOR PRESTASHOP DATA
   const { data: countries = [], isLoading: countriesLoading } = useQuery<Country[]>({
@@ -182,6 +192,59 @@ export default function TaxManagement() {
     }
   });
 
+  // MUTATION PRE PRIDANIE NOVEJ DPH SADZBY 
+  const addTaxRateMutation = useMutation({
+    mutationFn: async ({ countryCode, countryName, standardRate, reducedRate, superReducedRate }: {
+      countryCode: string;
+      countryName: string;
+      standardRate: number;
+      reducedRate: number;
+      superReducedRate: number;
+    }) => {
+      console.log(`📤 Adding new tax rate:`, { countryCode, countryName, standardRate, reducedRate, superReducedRate });
+      
+      const response = await apiRequest("POST", "/api/taxes", {
+        id: countryCode,
+        name: `DPH ${countryName}`, 
+        countryId: countryCode,
+        standardRate,
+        reducedRate,
+        superReducedRate,
+        enabled: true,
+        rateType: 'standard'
+      });
+      
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({ message: 'Unknown error' }));
+        throw new Error(errorData.message || 'Failed to add tax rate');
+      }
+      
+      return response.json();
+    },
+    onSuccess: (data) => {
+      console.log(`✅ Tax rate added successfully:`, data);
+      
+      // Invalidate cache to refresh data
+      queryClient.invalidateQueries({ queryKey: ['/api/taxes'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/taxes/countries'] });
+      
+      toast({
+        title: "✅ Nová DPH sadzba pridaná!",
+        description: `Sadzba pre ${addFormValues.countryName} bola úspešne vytvorená.`,
+      });
+      
+      closeAddModal();
+    },
+    onError: (error) => {
+      console.error(`❌ Adding tax rate failed:`, error);
+      toast({
+        title: "❌ Chyba pri pridávaní",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  });
+
   // SMART FILTERING - priorita ISO kód, potom názov krajiny
   const filteredAndSortedCountries = countries
     .filter((country: Country) => {
@@ -293,6 +356,64 @@ export default function TaxManagement() {
     // Volanie mutation
     updateTaxRateMutation.mutate({
       countryId: editingCountry.isoCode,
+      standardRate: parseFloat(standardRate),
+      reducedRate: parseFloat(reducedRate),
+      superReducedRate: parseFloat(superReducedRate)
+    });
+  };
+
+  // ADD MODAL HANDLERS
+  const openAddModal = () => {
+    setShowAddModal(true);
+    setAddFormValues({
+      countryCode: '',
+      countryName: '',
+      standardRate: '20',
+      reducedRate: '10', 
+      superReducedRate: '5'
+    });
+  };
+
+  const closeAddModal = () => {
+    setShowAddModal(false);
+    setAddFormValues({
+      countryCode: '',
+      countryName: '',
+      standardRate: '',
+      reducedRate: '',
+      superReducedRate: ''
+    });
+  };
+
+  // HANDLER PRE PRIDANIE NOVEJ SADZBY
+  const handleAddTaxRate = () => {
+    const { countryCode, countryName, standardRate, reducedRate, superReducedRate } = addFormValues;
+    
+    // Validácia
+    if (!countryCode || !countryName || !standardRate || !reducedRate || !superReducedRate) {
+      toast({
+        title: "❌ Chýbajú údaje",
+        description: "Vyplň všetky povinné polia.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Kontrola či kód už neexistuje
+    const existingCountry = countries.find(c => c.isoCode.toLowerCase() === countryCode.toUpperCase());
+    if (existingCountry) {
+      toast({
+        title: "❌ Krajina už existuje",
+        description: `Krajina s kódom ${countryCode.toUpperCase()} už má nastavené DPH sadzby.`,
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    // Volanie mutation
+    addTaxRateMutation.mutate({
+      countryCode: countryCode.toUpperCase(),
+      countryName,
       standardRate: parseFloat(standardRate),
       reducedRate: parseFloat(reducedRate),
       superReducedRate: parseFloat(superReducedRate)
@@ -467,12 +588,7 @@ export default function TaxManagement() {
                 📊 DPH Sadzby podľa krajín
               </CardTitle>
               <Button 
-                onClick={() => {
-                  toast({
-                    title: "✅ Funkčné tlačidlo!",
-                    description: "Formulár pre pridanie novej DPH sadzby sa otvorí v budúcej verzii.",
-                  });
-                }}
+                onClick={openAddModal}
                 data-testid="button-add-tax-rate"
               >
                 <Plus className="w-4 h-4 mr-2" />
@@ -868,6 +984,119 @@ export default function TaxManagement() {
                   variant="outline"
                   onClick={closeEditModal}
                   data-testid="button-cancel-edit"
+                >
+                  Zrušiť
+                </Button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ADD MODAL PRE PRIDANIE NOVEJ DPH SADZBY */}
+      {showAddModal && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50" onClick={closeAddModal}>
+          <div 
+            className="bg-white rounded-lg p-6 w-full max-w-md mx-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-semibold flex items-center gap-2">
+                <Plus className="w-5 h-5" />
+                Pridanie novej DPH sadzby
+              </h3>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={closeAddModal}
+                data-testid="button-close-add-modal"
+              >
+                <X className="w-4 h-4" />
+              </Button>
+            </div>
+            
+            <div className="space-y-4">
+              <div className="space-y-3">
+                <div className="space-y-2">
+                  <Label>ISO kód krajiny*</Label>
+                  <Input
+                    type="text"
+                    value={addFormValues.countryCode}
+                    onChange={(e) => setAddFormValues({...addFormValues, countryCode: e.target.value.toUpperCase()})}
+                    placeholder="SK, US, DE..."
+                    maxLength={3}
+                    data-testid="input-add-country-code"
+                  />
+                </div>
+                
+                <div className="space-y-2">
+                  <Label>Názov krajiny*</Label>
+                  <Input
+                    type="text"
+                    value={addFormValues.countryName}
+                    onChange={(e) => setAddFormValues({...addFormValues, countryName: e.target.value})}
+                    placeholder="Slovenská republika"
+                    data-testid="input-add-country-name"
+                  />
+                </div>
+                
+                <div className="space-y-2">
+                  <Label>Štandardná DPH sadzba (%)*</Label>
+                  <Input
+                    type="number"
+                    step="0.1"
+                    min="0"
+                    max="100"
+                    value={addFormValues.standardRate}
+                    onChange={(e) => setAddFormValues({...addFormValues, standardRate: e.target.value})}
+                    placeholder="20.0"
+                    data-testid="input-add-standard-rate"
+                  />
+                </div>
+                
+                <div className="space-y-2">
+                  <Label>Znížená DPH sadzba (%)*</Label>
+                  <Input
+                    type="number"
+                    step="0.1"
+                    min="0"
+                    max="100"
+                    value={addFormValues.reducedRate}
+                    onChange={(e) => setAddFormValues({...addFormValues, reducedRate: e.target.value})}
+                    placeholder="10.0"
+                    data-testid="input-add-reduced-rate"
+                  />
+                </div>
+                
+                <div className="space-y-2">
+                  <Label>Super znížená DPH sadzba (%)*</Label>
+                  <Input
+                    type="number"
+                    step="0.1"
+                    min="0"
+                    max="100"
+                    value={addFormValues.superReducedRate}
+                    onChange={(e) => setAddFormValues({...addFormValues, superReducedRate: e.target.value})}
+                    placeholder="5.0"
+                    data-testid="input-add-super-reduced-rate"
+                  />
+                </div>
+              </div>
+
+              <div className="flex gap-2 pt-4">
+                <Button 
+                  onClick={handleAddTaxRate}
+                  disabled={addTaxRateMutation.isPending}
+                  className="flex-1"
+                  data-testid="button-save-add"
+                >
+                  <Plus className="w-4 h-4 mr-2" />
+                  {addTaxRateMutation.isPending ? 'Pridávam...' : 'Pridať sadzbu'}
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={closeAddModal}
+                  data-testid="button-cancel-add"
                 >
                   Zrušiť
                 </Button>

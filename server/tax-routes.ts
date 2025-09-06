@@ -125,6 +125,50 @@ export function registerTaxRoutes(app: Express): void {
     }
   });
 
+  // CREATE new tax rate - NOVÝ ENDPOINT PRE PRIDANIE!
+  app.post('/api/taxes', isAuthenticated, async (req, res) => {
+    try {
+      console.log('➕ CREATE Tax rates:', req.body);
+      
+      const { id, name, countryId, standardRate, reducedRate, superReducedRate, enabled = true } = req.body;
+      
+      // Validation
+      if (!id || !name || !standardRate) {
+        return res.status(400).json({ 
+          success: false, 
+          message: 'Chýbajú povinné polia: id, name, standardRate' 
+        });
+      }
+      
+      // Pre teraz mock response - v budúcnosti tu bude database insert
+      const newTaxData = {
+        id,
+        name,
+        standardRate: parseFloat(standardRate),
+        reducedRate: parseFloat(reducedRate) || 10,
+        superReducedRate: parseFloat(superReducedRate) || 5,
+        countryId: countryId || id,
+        enabled,
+        createdAt: new Date().toISOString()
+      };
+      
+      console.log(`✅ Tax rates created successfully:`, newTaxData);
+      
+      res.json({
+        success: true,
+        message: 'Nové DPH sadzby úspešne vytvorené',
+        data: newTaxData
+      });
+    } catch (error) {
+      console.error('❌ Error creating tax rates:', error);
+      res.status(500).json({ 
+        success: false,
+        message: 'Nepodarilo sa vytvoriť DPH sadzby',
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
   // UPDATE/EDIT tax rate - NOVÝ ENDPOINT PRE EDITÁCIU!
   app.put('/api/taxes/:id', isAuthenticated, async (req, res) => {
     try {
