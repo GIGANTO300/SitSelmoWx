@@ -250,24 +250,44 @@ export default function ProductEdit() {
     defaultValues: {
       name: "",
       description: "",
+      shortDescription: "",
+      reference: "",
       price: "",
+      priceWithDPH: "",
+      taxRuleGroupId: "",
+      wholesalePrice: "",
+      unitPrice: "",
+      livePrice: "",
       active: true,
       available: true,
       showPrice: true,
+      onlineOnly: false,
       stockQuantity: "0",
       minimalQuantity: "1",
-      taxRuleGroupId: "",
+      weight: "",
+      width: "",
+      height: "",
+      depth: "",
+      metaTitle: "",
+      metaDescription: "",
+      linkRewrite: "",
+      liveCode: "",
+      livePromo: "",
     },
   });
 
   // Initialize data when product loads (only for existing products)
   useEffect(() => {
     if (product && !isNewProduct) {
-      // Populate form
+      // Populate form with safe string conversion
       Object.keys(product).forEach((key) => {
         const value = product[key as keyof Product];
         if (value !== null && value !== undefined) {
-          form.setValue(key as keyof ProductFormData, String(value));
+          // Convert to string but handle arrays and objects properly
+          const stringValue = Array.isArray(value) ? value.join(",") : 
+                             typeof value === "object" ? JSON.stringify(value) : 
+                             String(value);
+          form.setValue(key as keyof ProductFormData, stringValue);
         }
       });
 
