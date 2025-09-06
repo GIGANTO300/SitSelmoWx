@@ -26,6 +26,16 @@ import {
   // TAX/DPH TABLES
   countries, taxRates, taxRuleGroups, tenantTaxSettings
 } from "@shared/schema";
+// 🚀 AI EXTENSIONS IMPORT
+import {
+  aiChatTemplates, aiChatSessions, inventoryAlerts, loyaltyProgram, customerLoyaltyPoints,
+  notificationTemplates, notifications, analyticsEvents, performanceMetrics,
+  type AiChatTemplate, type InsertAiChatTemplate, type AiChatSession, type InsertAiChatSession,
+  type InventoryAlert, type InsertInventoryAlert, type LoyaltyProgram, type InsertLoyaltyProgram,
+  type CustomerLoyaltyPoints, type InsertCustomerLoyaltyPoints, type Notification, type InsertNotification,
+  type NotificationTemplate, type InsertNotificationTemplate, type AnalyticsEvent, type InsertAnalyticsEvent,
+  type PerformanceMetric, type InsertPerformanceMetric
+} from "@shared/ai-extensions";
 import {
   facebookWebhookEvents,
   facebookInteractions,
@@ -255,6 +265,56 @@ export interface IStorage {
   }>;
   getTenantTaxSettings(tenantId: string): Promise<TenantTaxSettings | null>;
   updateTenantTaxSettings(tenantId: string, settings: Partial<TenantTaxSettings>): Promise<TenantTaxSettings>;
+
+  // 🤖 AI CHAT SUPPORT METHODS
+  getAiChatTemplates(tenantId: string): Promise<AiChatTemplate[]>;
+  getAiChatTemplate(id: string, tenantId: string): Promise<AiChatTemplate | undefined>;
+  createAiChatTemplate(template: InsertAiChatTemplate): Promise<AiChatTemplate>;
+  updateAiChatTemplate(id: string, updates: Partial<AiChatTemplate>): Promise<AiChatTemplate | undefined>;
+  deleteAiChatTemplate(id: string, tenantId: string): Promise<boolean>;
+  
+  createAiChatSession(session: InsertAiChatSession): Promise<AiChatSession>;
+  updateAiChatSession(id: string, updates: Partial<AiChatSession>): Promise<AiChatSession | undefined>;
+  getActiveChatSessions(tenantId: string): Promise<AiChatSession[]>;
+  countChatSessions(tenantId: string): Promise<number>;
+  getAvgChatConfidence(tenantId: string): Promise<number>;
+  getTopUsedTemplates(tenantId: string): Promise<Array<{ name: string; usageCount: number }>>;
+  getChatSatisfactionRate(tenantId: string): Promise<number>;
+
+  // 📦 INVENTORY MANAGEMENT METHODS
+  getInventoryAlerts(tenantId: string): Promise<InventoryAlert[]>;
+  createInventoryAlert(alert: InsertInventoryAlert): Promise<InventoryAlert>;
+  updateInventoryAlert(id: string, updates: Partial<InventoryAlert>): Promise<InventoryAlert | undefined>;
+  acknowledgeAlert(id: string, userId: string): Promise<boolean>;
+  checkLowStockProducts(tenantId: string): Promise<InventoryAlert[]>;
+
+  // 🎯 LOYALTY PROGRAM METHODS
+  getLoyaltyProgram(tenantId: string): Promise<LoyaltyProgram | undefined>;
+  createLoyaltyProgram(program: InsertLoyaltyProgram): Promise<LoyaltyProgram>;
+  updateLoyaltyProgram(id: string, updates: Partial<LoyaltyProgram>): Promise<LoyaltyProgram | undefined>;
+  
+  getCustomerLoyaltyPoints(customerId: string, tenantId: string): Promise<CustomerLoyaltyPoints | undefined>;
+  createCustomerLoyaltyPoints(points: InsertCustomerLoyaltyPoints): Promise<CustomerLoyaltyPoints>;
+  updateCustomerLoyaltyPoints(customerId: string, tenantId: string, updates: Partial<CustomerLoyaltyPoints>): Promise<CustomerLoyaltyPoints | undefined>;
+  awardLoyaltyPoints(customerId: string, tenantId: string, points: number, reason: string): Promise<void>;
+  redeemLoyaltyPoints(customerId: string, tenantId: string, points: number): Promise<boolean>;
+
+  // 🔔 NOTIFICATION METHODS
+  getNotificationTemplates(tenantId: string): Promise<NotificationTemplate[]>;
+  createNotificationTemplate(template: InsertNotificationTemplate): Promise<NotificationTemplate>;
+  updateNotificationTemplate(id: string, updates: Partial<NotificationTemplate>): Promise<NotificationTemplate | undefined>;
+  
+  createNotification(notification: InsertNotification): Promise<Notification>;
+  getUnreadNotifications(userId: string, tenantId: string): Promise<Notification[]>;
+  markNotificationAsRead(id: string): Promise<boolean>;
+  sendNotificationToCustomer(customerId: string, tenantId: string, type: string, content: string): Promise<Notification>;
+
+  // 📊 ANALYTICS METHODS
+  trackEvent(event: InsertAnalyticsEvent): Promise<AnalyticsEvent>;
+  getPerformanceMetrics(tenantId: string, metricName: string, periodType: string): Promise<PerformanceMetric[]>;
+  recordPerformanceMetric(metric: InsertPerformanceMetric): Promise<PerformanceMetric>;
+  getCustomerEngagementMetrics(tenantId: string): Promise<any>;
+  getPlatformHealthMetrics(): Promise<any>;
 }
 
 export class DatabaseStorage implements IStorage {
