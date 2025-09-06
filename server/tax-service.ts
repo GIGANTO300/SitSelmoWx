@@ -289,8 +289,8 @@ export class TaxService {
         console.log(`🔍 Country ${country.isoCode} (${country.id}): found ${countryTaxes.length} tax rates`);
         
         const standardRate = countryTaxes.find(t => t.rateType === 'standard')?.rate || country.standardTaxRate;
-        const reducedRate = countryTaxes.find(t => t.rateType === 'reduced')?.rate || 10;
-        const superReducedRate = countryTaxes.find(t => t.rateType === 'super_reduced')?.rate || 5;
+        const reducedRate = countryTaxes.find(t => t.rateType === 'reduced')?.rate || 0.10;
+        const superReducedRate = countryTaxes.find(t => t.rateType === 'super_reduced')?.rate || 0.05;
         
         return {
           id: country.id,
@@ -298,9 +298,10 @@ export class TaxService {
           isoCode: country.isoCode, 
           flag: country.flag,
           enabled: country.enabled,
-          standardRate: parseFloat(standardRate.toString()),
-          reducedRate: parseFloat(reducedRate.toString()),
-          superReducedRate: parseFloat(superReducedRate.toString()),
+          // Convert decimal to percentage (0.20 -> 20)
+          standardRate: parseFloat((standardRate * 100).toFixed(1)),
+          reducedRate: parseFloat((reducedRate * 100).toFixed(1)),
+          superReducedRate: parseFloat((superReducedRate * 100).toFixed(1)),
           taxName: country.taxName,
           lastUpdated: new Date().toISOString()
         };
