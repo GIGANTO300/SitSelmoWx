@@ -266,6 +266,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }
       
+      // Tax Rule Group handling
+      if (updateData.taxRuleGroupId !== undefined) cleanedData.taxRuleGroupId = updateData.taxRuleGroupId;
+      if (updateData.priceWithDPH !== undefined) {
+        const priceWithDPH = parseFloat(updateData.priceWithDPH);
+        cleanedData.priceWithDPH = !isNaN(priceWithDPH) ? priceWithDPH : null;
+      }
+
       // Voliteľné polia
       if (updateData.description !== undefined) cleanedData.description = updateData.description;
       if (updateData.shortDescription !== undefined) cleanedData.shortDescription = updateData.shortDescription;
