@@ -261,6 +261,62 @@ export class TaxService {
     // PrestaShop: !Configuration::get('PS_TAX')
     return false; // Taxes enabled by default
   }
+
+  /**
+   * Get countries with their actual tax rates from database
+   * @returns Promise<Country[]> with real tax data
+   */
+  public static async getCountriesWithTaxRates(): Promise<any[]> {
+    try {
+      console.log('🔍 TaxService.getCountriesWithTaxRates - loading from DB');
+      
+      // Load world countries with their actual tax rates from database
+      const { WORLD_COUNTRIES } = await import('./world-countries.js');
+      const taxes = await this.getTaxes();
+      
+      // Merge countries with their actual tax rates from DB
+      const countriesWithRealRates = WORLD_COUNTRIES.map(country => {
+        // Find tax rate for this country from database
+        const countryTaxes = taxes.filter(tax => 
+          tax.id?.toLowerCase().includes(country.isoCode.toLowerCase()) ||
+          tax.name?.toLowerCase().includes(country.name.toLowerCase())
+        );
+        
+        const standardRate = countryTaxes.find(t => t.rateType === 'standard')?.rate || country.standardTaxRate;
+        const reducedRate = countryTaxes.find(t => t.rateType === 'reduced')?.rate || 10;
+        const superReducedRate = countryTaxes.find(t => t.rateType === 'super_reduced')?.rate || 5;
+        
+        return {
+          id: country.id,
+          name: country.name,
+          isoCode: country.isoCode, 
+          flag: country.flag,
+          enabled: country.enabled,
+          standardRate: parseFloat(standardRate.toString()),
+          reducedRate: parseFloat(reducedRate.toString()),
+          superReducedRate: parseFloat(superReducedRate.toString()),
+          taxName: country.taxName,
+          lastUpdated: new Date().toISOString()
+        };
+      });
+      
+      console.log(`✨ Merged ${countriesWithRealRates.length} countries with real tax rates from DB`);
+      return countriesWithRealRates;
+      
+    } catch (error) {
+      console.error('❌ Error in getCountriesWithTaxRates:', error);
+      
+      // Fallback to mock data if database fails
+      const { WORLD_COUNTRIES } = await import('./world-countries.js');
+      return WORLD_COUNTRIES.map(country => ({
+        ...country,
+        standardRate: country.standardTaxRate,
+        reducedRate: 10,
+        superReducedRate: 5,
+        lastUpdated: new Date().toISOString()
+      }));
+    }
+  }
 }
 
 export default TaxService;

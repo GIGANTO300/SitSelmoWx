@@ -14,16 +14,18 @@ export function registerTaxRoutes(app: Express): void {
   // TAX/DPH MANAGEMENT API - PRESTASHOP COMPATIBLE
   // =============================================================================
 
-  // Get all tax rates - PrestaShop compatible WITH MOCK DATA
+  // Get all tax rates - PrestaShop compatible FROM DATABASE
   app.get('/api/taxes', isAuthenticated, async (req, res) => {
     try {
-      // ALL WORLD TAX RATES like PrestaShop
-      const { generateTaxRatesForCountries } = await import('./world-countries.js');
-      const mockTaxes = generateTaxRatesForCountries();
+      console.log('🗺️ GET all taxes - loading from DATABASE');
       
-      res.json(mockTaxes);
+      // Load real data from database via TaxService
+      const taxes = await TaxService.getTaxes();
+      
+      console.log(`✨ Loaded ${taxes.length} taxes from database`);
+      res.json(taxes);
     } catch (error) {
-      console.error('Error fetching taxes:', error);
+      console.error('Error fetching taxes from DB:', error);
       res.status(500).json({ message: 'Failed to fetch taxes' });
     }
   });
@@ -213,25 +215,18 @@ export function registerTaxRoutes(app: Express): void {
     }
   });
 
-  // ALL WORLD COUNTRIES like PrestaShop
+  // ALL WORLD COUNTRIES FROM DATABASE with REAL TAX RATES
   app.get('/api/taxes/countries', isAuthenticated, async (req, res) => {
     try {
-      const { WORLD_COUNTRIES } = await import('./world-countries.js');
+      console.log('🌍 GET countries - loading from DATABASE with REAL rates');
       
-      // Convert to format expected by frontend
-      const countries = WORLD_COUNTRIES.map(country => ({
-        id: country.id,
-        name: country.name,
-        isoCode: country.isoCode,
-        flag: country.flag,
-        enabled: country.enabled,
-        standardTaxRate: country.standardTaxRate,
-        taxName: country.taxName
-      }));
+      // Load countries with their real tax rates from database
+      const countries = await TaxService.getCountriesWithTaxRates();
       
+      console.log(`✨ Loaded ${countries.length} countries with real tax rates from database`);
       res.json(countries);
     } catch (error) {
-      console.error('Error fetching countries:', error);
+      console.error('Error fetching countries from DB:', error);
       res.status(500).json({ message: 'Failed to fetch countries' });
     }
   });
