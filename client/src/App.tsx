@@ -28,7 +28,8 @@ import Attributes from "@/pages/attributes";
 import DiscoveryPage from "@/pages/discovery";
 import DataManagement from "@/pages/data-management";
 import TaxManagement from "@/pages/tax-management";
-import AiChatPage from "@/pages/ai-chat";
+import AiChatPage from "@/pages/ai-chat-modern";
+import AiChatTemplatesPage from "@/pages/ai-chat";
 import AiInventoryPage from "@/pages/ai-inventory";
 import AiLoyaltyPage from "@/pages/ai-loyalty";
 import AiNotificationsPage from "@/pages/ai-notifications";
@@ -60,6 +61,7 @@ function Router() {
           <Route path="/settings" component={Settings} />
           <Route path="/tax" component={TaxManagement} />
           <Route path="/ai-chat" component={AiChatPage} />
+          <Route path="/ai-chat-templates" component={AiChatTemplatesPage} />
           <Route path="/ai-inventory" component={AiInventoryPage} />
           <Route path="/ai-loyalty" component={AiLoyaltyPage} />
           <Route path="/ai-notifications" component={AiNotificationsPage} />

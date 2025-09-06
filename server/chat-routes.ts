@@ -1,6 +1,7 @@
 import type { Express } from "express";
 import { isAuthenticated } from "./replitAuth";
 import { storage } from "./storage";
+import Anthropic from '@anthropic-ai/sdk';
 
 export function registerChatRoutes(app: Express) {
   // Get all conversations for a user
@@ -109,10 +110,93 @@ export function registerChatRoutes(app: Express) {
   });
 }
 
-// Enhanced AI Response Generator with System Access
+// Enhanced AI Response Generator with System Access and Anthropic AI
 async function generateAIResponse(userMessage: string, conversationId: string): Promise<string> {
   try {
-    // Check if user is asking for system information
+    // Initialize Anthropic (check if API key is available)
+    if (!process.env.ANTHROPIC_API_KEY) {
+      return await generateSystemResponse(userMessage);
+    }
+
+    const anthropic = new Anthropic({
+      apiKey: process.env.ANTHROPIC_API_KEY,
+    });
+
+    // Get conversation context
+    const messages = await storage.getChatMessages(conversationId);
+    const lastMessages = messages.slice(-10); // Last 10 messages for context
+
+    // Check if user is asking for system information first
+    const lowerMessage = userMessage.toLowerCase();
+    let systemData = '';
+
+    if (lowerMessage.includes('produkty') || lowerMessage.includes('products')) {
+      const products = await storage.getProducts('demo-tenant');
+      systemData = `Aktuálne produkty v systéme:\n${products.map(p => 
+        `- ${p.name}: ${p.price}€ (${p.stockQuantity || 0} ks skladom)`
+      ).join('\n')}`;
+    }
+
+    if (lowerMessage.includes('objednávky') || lowerMessage.includes('orders')) {
+      const orders = await storage.getOrders('demo-tenant');
+      systemData = `Aktuálne objednávky v systéme: ${orders.length} objednávok`;
+    }
+
+    if (lowerMessage.includes('zákazníci') || lowerMessage.includes('customers')) {
+      const customers = await storage.getCustomers('demo-tenant');
+      systemData = `Zákaznícka databáza: ${customers.length} registrovaných zákazníkov`;
+    }
+
+    // Build conversation context for Anthropic
+    const conversationHistory = lastMessages.map(msg => ({
+      role: msg.role === 'user' ? 'user' : 'assistant',
+      content: msg.content
+    }));
+
+    const systemPrompt = `Si pokročilý AI asistent pre NEXUS live commerce platformu. 
+
+KĽÚČOVÉ INFORMÁCIE:
+- Máš prístup k live commerce systému so všetkými funkciami
+- Môžeš pristupovať k databáze produktov, objednávok a zákazníkov  
+- Dokážeš spúšťať systémové príkazy a čítať súbory
+- Špecializuješ sa na e-commerce, live streaming a zákaznícku podporu
+- Odpovedaj v slovenčine, buď priateľský a nápomocný
+
+${systemData ? `AKTUÁLNE SYSTÉMOVÉ ÚDAJE:\n${systemData}\n\n` : ''}
+
+FUNKCIE KTORÉ OVLÁDAŠ:
+📦 Správa produktov a zásob
+📋 Monitoring objednávok a platby  
+👥 Zákaznícka podpora a komunikácia
+📹 Live streaming na sociálnych sieťach
+📊 Analytika a reporting
+💻 Prístup k súborom a databáze
+🤖 Automatizácia procesov
+⚡ Real-time monitoring systému
+
+Vždy ponúkni konkrétne kroky a praktické riešenia.`;
+
+    const response = await anthropic.messages.create({
+      model: "claude-sonnet-4-20250514",
+      max_tokens: 1500,
+      system: systemPrompt,
+      messages: [
+        ...conversationHistory,
+        { role: 'user', content: userMessage }
+      ],
+    });
+
+    return response.content[0].type === 'text' ? response.content[0].text : 'Prepáčte, nastala chyba pri generovaní odpovede.';
+
+  } catch (error) {
+    console.error("Error generating AI response:", error);
+    return await generateSystemResponse(userMessage);
+  }
+}
+
+// Fallback system response generator
+async function generateSystemResponse(userMessage: string): Promise<string> {
+  try {
     const lowerMessage = userMessage.toLowerCase();
     
     if (lowerMessage.includes('produkty') || lowerMessage.includes('products')) {
@@ -141,7 +225,7 @@ async function generateAIResponse(userMessage: string, conversationId: string): 
     // Default AI response for general questions
     return `🤖 **NEXUS AI Assistant**\n\nAhoj! Som váš AI asistent pre NEXUS live commerce platformu.\n\n**Môžem vám pomôcť s:**\n• 📦 Správa produktov a zásob\n• 📋 Sledovanie objednávok\n• 👥 Zákaznícka podpora\n• 📹 Live streaming na sociálnych sieťach\n• 📊 Analytika a reporting\n• 💻 Systémové funkcie a súbory\n\n**Špecializované funkcie:**\n• Prístup k databáze a súborom\n• Spúšťanie príkazov\n• Real-time monitoring\n• AI-powered insights\n\nS čím vám môžem pomôcť?`;
   } catch (error) {
-    console.error("Error generating AI response:", error);
+    console.error("Error generating system response:", error);
     return "Prepáčte, pri generovaní odpovede nastala chyba. Skúste to znova.";
   }
 }
