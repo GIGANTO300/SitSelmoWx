@@ -38,6 +38,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Register Tax/DPH routes
   registerTaxRoutes(app);
   
+  // Tax Rule Groups routes
+  const { registerTaxRuleGroupsRoutes } = await import("./tax-rule-groups-routes");
+  registerTaxRuleGroupsRoutes(app);
+  
   // Multer setup for file uploads
   const upload = multer({
     storage: multer.memoryStorage(),
