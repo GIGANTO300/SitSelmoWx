@@ -1039,6 +1039,46 @@ export const facebookLiveEvents = pgTable("facebook_live_events", {
 export type UpsertUser = typeof users.$inferInsert;
 export type User = typeof users.$inferSelect;
 
+// AI Chat System Tables
+export const chatConversations = pgTable("chat_conversations", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  tenantId: varchar("tenant_id").references(() => tenants.id),
+  title: text("title").notNull(),
+  systemPrompt: text("system_prompt"),
+  isArchived: boolean("is_archived").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const chatMessages = pgTable("chat_messages", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  conversationId: varchar("conversation_id").notNull().references(() => chatConversations.id),
+  role: text("role").notNull(), // 'user', 'assistant', 'system'
+  content: text("content").notNull(),
+  metadata: jsonb("metadata"), // For storing additional data like function calls, file attachments, etc.
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const chatFiles = pgTable("chat_files", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  conversationId: varchar("conversation_id").notNull().references(() => chatConversations.id),
+  messageId: varchar("message_id").references(() => chatMessages.id),
+  fileName: text("file_name").notNull(),
+  fileType: text("file_type").notNull(),
+  filePath: text("file_path").notNull(),
+  fileSize: integer("file_size"),
+  uploadedAt: timestamp("uploaded_at").defaultNow(),
+});
+
+// Types for AI Chat System
+export type ChatConversation = typeof chatConversations.$inferSelect;
+export type InsertChatConversation = typeof chatConversations.$inferInsert;
+export type ChatMessage = typeof chatMessages.$inferSelect;
+export type InsertChatMessage = typeof chatMessages.$inferInsert;
+export type ChatFile = typeof chatFiles.$inferSelect;
+export type InsertChatFile = typeof chatFiles.$inferInsert;
+
 // =============================================================================
 // TAX/DPH SYSTEM - KOMPLEXNÝ SYSTÉM PODĽA PRESTASHOP
 // =============================================================================

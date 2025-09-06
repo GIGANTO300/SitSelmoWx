@@ -8,6 +8,9 @@ import {
   type LiveStream, type InsertLiveStream,
   type SocialComment, type InsertSocialComment, type CommentWithDetails,
   type Message, type InsertMessage,
+  type ChatConversation, type InsertChatConversation,
+  type ChatMessage, type InsertChatMessage,
+  type ChatFile, type InsertChatFile,
   // 🎭 EMOJI REACTIONS TYPES
   type Reaction, type InsertReaction, type MessageWithReactions, type ProductWithReactions,
   type QuickResponseTemplate, type InsertQuickResponseTemplate,
@@ -16,6 +19,7 @@ import {
   type InsertCountry, type InsertTaxRate, type InsertTaxRuleGroup, type InsertTenantTaxSettings,
   users, tenants, subscriptions, products, customers, orders, liveStreams, socialComments, messages,
   facebookPosts, facebookPageSettings, facebookApiSettings,
+  chatConversations, chatMessages, chatFiles,
   // PrestaShop-inspired e-commerce tables
   productCategories, attributeGroups, attributes, productImages, productCombinations,
   // Facebook tables
@@ -2771,6 +2775,53 @@ export class DatabaseStorage implements IStorage {
       totalOrders: totalOrders?.count || 0,
       timestamp: new Date()
     };
+  }
+  // 💬 CHAT SYSTEM IMPLEMENTATIONS
+  async getChatConversations(userId: string): Promise<ChatConversation[]> {
+    return await db.select()
+      .from(chatConversations)
+      .where(eq(chatConversations.userId, userId))
+      .orderBy(desc(chatConversations.updatedAt));
+  }
+
+  async createChatConversation(conversation: InsertChatConversation): Promise<ChatConversation> {
+    const [created] = await db.insert(chatConversations).values({
+      ...conversation,
+      createdAt: new Date(),
+      updatedAt: new Date()
+    }).returning();
+    return created;
+  }
+
+  async updateChatConversation(id: string, updates: Partial<ChatConversation>): Promise<ChatConversation | undefined> {
+    const [updated] = await db
+      .update(chatConversations)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(chatConversations.id, id))
+      .returning();
+    return updated;
+  }
+
+  async getChatMessages(conversationId: string): Promise<ChatMessage[]> {
+    return await db.select()
+      .from(chatMessages)
+      .where(eq(chatMessages.conversationId, conversationId))
+      .orderBy(chatMessages.createdAt);
+  }
+
+  async createChatMessage(message: InsertChatMessage): Promise<ChatMessage> {
+    const [created] = await db.insert(chatMessages).values({
+      ...message,
+      createdAt: new Date()
+    }).returning();
+    return created;
+  }
+
+  async deleteChatConversation(id: string): Promise<void> {
+    // First delete all messages
+    await db.delete(chatMessages).where(eq(chatMessages.conversationId, id));
+    // Then delete conversation
+    await db.delete(chatConversations).where(eq(chatConversations.id, id));
   }
 }
 

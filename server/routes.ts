@@ -23,6 +23,7 @@ import { aiEcommerceService } from "./ai-service";
 import { registerAIRoutes } from "./ai-routes";
 import { registerImportExportRoutes } from "./import-export-routes";
 import { registerTaxRoutes } from "./tax-routes";
+import { registerChatRoutes } from "./chat-routes";
 
 export async function registerRoutes(app: Express): Promise<Server> {
 
@@ -31,6 +32,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   
   // Register AI routes
   await registerAIRoutes(app);
+  
+  // Register Chat routes
+  registerChatRoutes(app);
   
   // Register Import/Export routes
   registerImportExportRoutes(app);
