@@ -17,48 +17,9 @@ export function registerTaxRoutes(app: Express): void {
   // Get all tax rates - PrestaShop compatible WITH MOCK DATA
   app.get('/api/taxes', isAuthenticated, async (req, res) => {
     try {
-      // MOCK EU VAT RATES FOR IMMEDIATE FUNCTIONALITY
-      const mockTaxes = [
-        {
-          id: 'sk-standard',
-          name: 'DPH štandardná sadzba SK',
-          rate: '0.2000',
-          countryId: 'SK',
-          rateType: 'standard',
-          enabled: true,
-          deleted: false,
-          validFrom: new Date(),
-          validTo: null,
-          createdAt: new Date(),
-          updatedAt: new Date()
-        },
-        {
-          id: 'sk-reduced',
-          name: 'DPH znížená sadzba SK',
-          rate: '0.1000',
-          countryId: 'SK', 
-          rateType: 'reduced',
-          enabled: true,
-          deleted: false,
-          validFrom: new Date(),
-          validTo: null,
-          createdAt: new Date(),
-          updatedAt: new Date()
-        },
-        {
-          id: 'cz-standard',
-          name: 'DPH štandardná sadzba CZ',
-          rate: '0.2100',
-          countryId: 'CZ',
-          rateType: 'standard',
-          enabled: true,
-          deleted: false,
-          validFrom: new Date(),
-          validTo: null,
-          createdAt: new Date(),
-          updatedAt: new Date()
-        }
-      ];
+      // ALL WORLD TAX RATES like PrestaShop
+      const { generateTaxRatesForCountries } = await import('./world-countries.js');
+      const mockTaxes = generateTaxRatesForCountries();
       
       res.json(mockTaxes);
     } catch (error) {
@@ -217,18 +178,22 @@ export function registerTaxRoutes(app: Express): void {
     }
   });
 
-  // Missing endpoints that frontend needs
+  // ALL WORLD COUNTRIES like PrestaShop
   app.get('/api/taxes/countries', isAuthenticated, async (req, res) => {
     try {
-      // MOCK EU COUNTRIES WITH FLAGS
-      const countries = [
-        { id: 'SK', name: 'Slovenská republika', isoCode: 'SK', flag: '🇸🇰', enabled: true },
-        { id: 'CZ', name: 'Česká republika', isoCode: 'CZ', flag: '🇨🇿', enabled: true },
-        { id: 'DE', name: 'Nemecko', isoCode: 'DE', flag: '🇩🇪', enabled: true },
-        { id: 'AT', name: 'Rakúsko', isoCode: 'AT', flag: '🇦🇹', enabled: true },
-        { id: 'FR', name: 'Francúzsko', isoCode: 'FR', flag: '🇫🇷', enabled: true },
-        { id: 'PL', name: 'Poľsko', isoCode: 'PL', flag: '🇵🇱', enabled: true }
-      ];
+      const { WORLD_COUNTRIES } = await import('./world-countries.js');
+      
+      // Convert to format expected by frontend
+      const countries = WORLD_COUNTRIES.map(country => ({
+        id: country.id,
+        name: country.name,
+        isoCode: country.isoCode,
+        flag: country.flag,
+        enabled: country.enabled,
+        standardTaxRate: country.standardTaxRate,
+        taxName: country.taxName
+      }));
+      
       res.json(countries);
     } catch (error) {
       console.error('Error fetching countries:', error);
