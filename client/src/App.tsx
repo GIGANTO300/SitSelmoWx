@@ -28,6 +28,11 @@ import Attributes from "@/pages/attributes";
 import DiscoveryPage from "@/pages/discovery";
 import DataManagement from "@/pages/data-management";
 import TaxManagement from "@/pages/tax-management";
+import AiChatPage from "@/pages/ai-chat";
+import AiInventoryPage from "@/pages/ai-inventory";
+import AiLoyaltyPage from "@/pages/ai-loyalty";
+import AiNotificationsPage from "@/pages/ai-notifications";
+import AiAnalyticsPage from "@/pages/ai-analytics";
 
 function Router() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -54,6 +59,11 @@ function Router() {
           <Route path="/test-upload" component={TestUpload} />
           <Route path="/settings" component={Settings} />
           <Route path="/tax" component={TaxManagement} />
+          <Route path="/ai-chat" component={AiChatPage} />
+          <Route path="/ai-inventory" component={AiInventoryPage} />
+          <Route path="/ai-loyalty" component={AiLoyaltyPage} />
+          <Route path="/ai-notifications" component={AiNotificationsPage} />
+          <Route path="/ai-analytics" component={AiAnalyticsPage} />
           <Route path="/admin/facebook" component={FacebookApiSettings} />
           <Route path="/admin/tenants/:tenantId" component={AdminTenantDetail} />
           <Route path="/admin/tenants" component={AdminTenants} />
