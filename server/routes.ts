@@ -224,27 +224,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/products/:id", async (req, res) => {
-    console.log('🚀 PUT /api/products/:id HIT! (no middleware yet)');
-    console.log('🆔 Product ID:', req.params.id);
-    console.log('📋 Request body keys:', Object.keys(req.body));
-    
-    // Now apply middleware manually to see where it fails
-    try {
-      await new Promise((resolve, reject) => {
-        isAuthenticated(req, res, (err) => err ? reject(err) : resolve(null));
-      });
-      console.log('✅ Authentication passed');
-      
-      await new Promise((resolve, reject) => {
-        tenantContext(req, res, (err) => err ? reject(err) : resolve(null));
-      });
-      console.log('✅ Tenant context passed');
-      
-    } catch (middlewareError: any) {
-      console.error('❌ Middleware failed:', middlewareError);
-      return res.status(500).json({ message: "Middleware error", error: middlewareError?.message || 'Unknown middleware error' });
-    }
+  app.put("/api/products/:id", isAuthenticated, tenantContext, async (req: any, res) => {
     console.log('🚀 PUT /api/products/:id endpoint reached!');
     console.log('🆔 Product ID from params:', req.params.id);
     console.log('📋 Request body:', req.body);
