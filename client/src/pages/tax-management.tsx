@@ -705,10 +705,11 @@ export default function TaxManagement() {
                   </thead>
                   <tbody>
                     {paginatedCountries.map((country: Country) => {
-                      const countryRates = taxRates.filter((rate: TaxRate) => rate.countryId === country.id);
-                      const standardRate = countryRates.find((r: TaxRate) => r.rateType === 'standard');
-                      const reducedRate = countryRates.find((r: TaxRate) => r.rateType === 'reduced');
-                      const superReducedRate = countryRates.find((r: TaxRate) => r.rateType === 'super_reduced');
+                      // FIXED: Use country tax rates that came from backend API
+                      // Backend already merged countries with their tax rates
+                      const standardRateValue = country.standardRate;
+                      const reducedRateValue = country.reducedRate;
+                      const superReducedRateValue = country.superReducedRate;
                       
                       return (
                         <tr key={country.id} className="border-b hover:bg-gray-50">
@@ -726,27 +727,27 @@ export default function TaxManagement() {
                             </code>
                           </td>
                           <td className="p-3">
-                            {standardRate ? (
+                            {standardRateValue !== undefined && standardRateValue !== null ? (
                               <Badge variant="default" className="bg-blue-100 text-blue-800">
-                                {(parseFloat(standardRate.rate) * 100).toFixed(1)}%
+                                {standardRateValue}%
                               </Badge>
                             ) : (
                               <span className="text-gray-400">-</span>
                             )}
                           </td>
                           <td className="p-3">
-                            {reducedRate ? (
+                            {reducedRateValue !== undefined && reducedRateValue !== null ? (
                               <Badge variant="secondary" className="bg-green-100 text-green-800">
-                                {(parseFloat(reducedRate.rate) * 100).toFixed(1)}%
+                                {reducedRateValue}%
                               </Badge>
                             ) : (
                               <span className="text-gray-400">-</span>
                             )}
                           </td>
                           <td className="p-3">
-                            {superReducedRate ? (
+                            {superReducedRateValue !== undefined && superReducedRateValue !== null ? (
                               <Badge variant="outline" className="bg-purple-100 text-purple-800">
-                                {(superReducedRate.rate * 100).toFixed(1)}%
+                                {superReducedRateValue}%
                               </Badge>
                             ) : (
                               <span className="text-gray-400">-</span>
