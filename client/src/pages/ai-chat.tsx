@@ -7,6 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
+import { HelpIcon, LabelWithHelp } from "@/components/help/HelpTooltip";
 import { 
   Bot, 
   MessageCircle, 
@@ -155,10 +156,12 @@ export default function AiChatPage() {
     <div className="p-6 space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold flex items-center gap-2">
-            <Bot className="h-8 w-8 text-blue-600" />
-            AI Chat Support
-          </h1>
+          <LabelWithHelp helpId="ai-chat-support">
+            <h1 className="text-3xl font-bold flex items-center gap-2">
+              <Bot className="h-8 w-8 text-blue-600" />
+              AI Chat Support
+            </h1>
+          </LabelWithHelp>
           <p className="text-muted-foreground">
             Inteligentné automatické odpovede pre zákazníkov
           </p>

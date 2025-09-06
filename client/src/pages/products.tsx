@@ -24,6 +24,7 @@ import { Plus, Search, Edit, Trash2, Package, Euro, Image, Video, Globe, Ruler, 
 import { useToast } from "@/hooks/use-toast";
 import { ObjectUploader } from "@/components/ObjectUploader";
 import { EmojiReactionPicker } from "@/components/EmojiReactionPicker";
+import { HelpIcon, LabelWithHelp } from "@/components/help/HelpTooltip";
 import type { UploadResult } from "@uppy/core";
 import { z } from "zod";
 
