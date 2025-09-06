@@ -128,7 +128,7 @@ export default function TaxManagement() {
     }
   });
 
-  // ADVANCED FILTERING AND SORTING - OPRAVENÉ!
+  // SMART FILTERING - priorita ISO kód, potom názov krajiny
   const filteredAndSortedCountries = countries
     .filter((country: Country) => {
       if (!searchQuery || searchQuery.trim() === '') return true;
@@ -137,13 +137,21 @@ export default function TaxManagement() {
       const countryName = (country.name || '').toLowerCase();
       const countryIso = (country.isoCode || '').toLowerCase();
       
-      // Debug log pre overenie
-      console.log(`🔍 Filtering: query="${query}", country="${country.name}" (${country.isoCode}), match=${countryName.includes(query) || countryIso.includes(query)}`);
-      
-      return (
-        countryName.includes(query) ||
-        countryIso.includes(query)
-      );
+      // SMART LOGIC: Ak query je 2-3 znaky, priorita ISO kód
+      if (query.length <= 3) {
+        // Pre krátke query (SK, US, DE...) hľadaj presne v ISO alebo na začiatku názvu
+        const exactIsoMatch = countryIso === query;
+        const nameStartsWithQuery = countryName.startsWith(query);
+        const match = exactIsoMatch || nameStartsWithQuery;
+        
+        console.log(`🎯 Smart search: query="${query}", country="${country.name}" (${country.isoCode}), exactISO=${exactIsoMatch}, nameStarts=${nameStartsWithQuery}, match=${match}`);
+        return match;
+      } else {
+        // Pre dlhšie query hľadaj všade v názve
+        const match = countryName.includes(query) || countryIso.includes(query);
+        console.log(`🔍 Normal search: query="${query}", country="${country.name}" (${country.isoCode}), match=${match}`);
+        return match;
+      }
     })
     .sort((a: Country, b: Country) => {
       let aValue: string | number = '';
