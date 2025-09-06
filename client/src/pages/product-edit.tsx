@@ -305,6 +305,10 @@ export default function ProductEdit() {
           ? parseInt(data.minimalQuantity)
           : 1,
 
+        // Tax Rule Group fields - KRITICKÉ!
+        taxRuleGroupId: data.taxRuleGroupId || null,
+        priceWithDPH: data.priceWithDPH ? parseFloat(data.priceWithDPH) : null,
+        
         // Voliteľné polia - môžu byť null
         description: data.description || null,
         shortDescription: data.shortDescription || null,
@@ -366,9 +370,25 @@ export default function ProductEdit() {
           : "Produkt úspešne aktualizovaný",
       });
 
-      // Redirect len ak nie sú varianty (inak to riešime v onSubmit)
-      if (variants.length === 0) {
-        setLocation("/products");
+      // OPRAVENÉ: NEZOBRAZUJ NAS PREČ! Zostaneme v editore
+      // Refresh form s novými dátami
+      if (data && !isNewProduct) {
+        // Reinicializuj formulár s novými dátami z API response
+        Object.keys(data).forEach((key) => {
+          const value = data[key];
+          if (value !== null && value !== undefined && key in form.getValues()) {
+            form.setValue(key as keyof ProductFormData, String(value));
+          }
+        });
+        
+        // Update tax rate ak sa zmenil tax rule group
+        if (data.taxRuleGroupId && taxRuleGroups.length > 0) {
+          const selectedGroup = taxRuleGroups.find(g => g.id === data.taxRuleGroupId);
+          if (selectedGroup?.taxRules?.[0]?.taxRate) {
+            setTaxRate(selectedGroup.taxRules[0].taxRate.rate / 100);
+            setSelectedTaxRuleGroup(selectedGroup);
+          }
+        }
       }
     },
     onError: (error: any) => {
@@ -657,8 +677,12 @@ export default function ProductEdit() {
             description: `Produkt ${savedProduct.name} úspešne vytvorený s ${variants.length} variantami`,
           });
           
-          // Redirect to products
-          setLocation("/products");
+          // OPRAVENÉ: Pre nové produkty redirect na edit daného produktu
+          if (savedProduct?.id) {
+            setLocation(`/products/${savedProduct.id}/edit`);
+          } else {
+            setLocation("/products");
+          }
         }
       } else {
         // Normálne uloženie produktu
