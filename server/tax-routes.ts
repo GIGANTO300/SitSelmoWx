@@ -7,6 +7,9 @@ import type { Express } from "express";
 import { TaxService, TaxCalculator, TaxCalculationMethod } from "./tax-service";
 import { isAuthenticated } from "./replitAuth";
 import { tenantContext, getTenantId } from "./tenant-middleware";
+import { db } from "./db";
+import { countries, taxRates } from "../shared/schema";
+import { eq, and } from 'drizzle-orm';
 
 export function registerTaxRoutes(app: Express): void {
   
