@@ -1039,6 +1039,183 @@ export const facebookLiveEvents = pgTable("facebook_live_events", {
 export type UpsertUser = typeof users.$inferInsert;
 export type User = typeof users.$inferSelect;
 
+// =============================================================================
+// TAX/DPH SYSTEM - KOMPLEXNÝ SYSTÉM PODĽA PRESTASHOP
+// =============================================================================
+
+// Tax Zones (EU, non-EU, domestic, etc.)
+export const taxZones = pgTable("tax_zones", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(), // "Európska únia", "Slovenská republika", "Tretie krajiny"
+  code: text("code").notNull().unique(), // "EU", "SK", "ROW"
+  enabled: boolean("enabled").default(true),
+  
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Countries with tax info
+export const countries = pgTable("countries", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(), // "Slovenská republika"
+  isoCode: text("iso_code").unique().notNull(), // "SK"
+  isoCode3: text("iso_code_3").unique().notNull(), // "SVK"
+  numericCode: integer("numeric_code"), // 703
+  
+  // Tax zone assignment  
+  taxZoneId: varchar("tax_zone_id").references(() => taxZones.id),
+  
+  // Default tax behavior
+  defaultTaxRuleGroupId: varchar("default_tax_rule_group_id"),
+  
+  // Display
+  flag: text("flag_emoji"), // 🇸🇰
+  phonePrefix: text("phone_prefix"), // +421
+  currency: text("currency_code").default("EUR"), // EUR, USD, CZK...
+  
+  enabled: boolean("enabled").default(true),
+  displayInFrontend: boolean("display_in_frontend").default(true),
+  
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Tax Rates (20%, 10%, 5%, 0%)
+export const taxRates = pgTable("tax_rates", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(), // "DPH štandardná sadzba SK", "VAT standard rate DE"
+  rate: decimal("rate", { precision: 5, scale: 4 }).notNull(), // 0.2000 = 20%
+  
+  // Country assignment
+  countryId: varchar("country_id").references(() => countries.id).notNull(),
+  
+  // Type of tax rate
+  rateType: text("rate_type").notNull(), // "standard", "reduced", "super_reduced", "zero", "exempt"
+  
+  // Validity period
+  validFrom: timestamp("valid_from").defaultNow(),
+  validTo: timestamp("valid_to"), // null = indefinite
+  
+  enabled: boolean("enabled").default(true),
+  
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Tax Rule Groups (collections of tax rules)
+export const taxRuleGroups = pgTable("tax_rule_groups", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  tenantId: varchar("tenant_id").references(() => tenants.id), // Multi-tenant support
+  
+  name: text("name").notNull(), // "EU VAT Rules", "SK DPH Rules", "Food Products Tax"
+  description: text("description"),
+  
+  // Default behavior
+  enabled: boolean("enabled").default(true),
+  isDefault: boolean("is_default").default(false),
+  
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Tax Rules (specific rules for country/state/zip)
+export const taxRules = pgTable("tax_rules", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  taxRuleGroupId: varchar("tax_rule_group_id").references(() => taxRuleGroups.id).notNull(),
+  
+  // Geographic scope
+  countryId: varchar("country_id").references(() => countries.id).notNull(),
+  stateCode: text("state_code"), // For US states, German Länder, etc.
+  zipCodeRange: text("zip_code_range"), // "10000-19999", "90210", etc.
+  
+  // Tax rate to apply
+  taxRateId: varchar("tax_rate_id").references(() => taxRates.id).notNull(),
+  
+  // Priority (higher number = higher priority)
+  priority: integer("priority").default(0),
+  
+  // Product category exceptions
+  productCategoryExceptions: text("product_category_exceptions").array().default([]),
+  
+  enabled: boolean("enabled").default(true),
+  
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Tax Categories for products
+export const taxCategories = pgTable("tax_categories", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  tenantId: varchar("tenant_id").references(() => tenants.id),
+  
+  name: text("name").notNull(), // "Books", "Food", "Electronics", "Services"
+  description: text("description"),
+  
+  // Default tax rule group for this category
+  defaultTaxRuleGroupId: varchar("default_tax_rule_group_id").references(() => taxRuleGroups.id),
+  
+  enabled: boolean("enabled").default(true),
+  
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Store tax configuration per tenant
+export const tenantTaxSettings = pgTable("tenant_tax_settings", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  tenantId: varchar("tenant_id").references(() => tenants.id).unique().notNull(),
+  
+  // Default country for tax calculation
+  defaultCountryId: varchar("default_country_id").references(() => countries.id).notNull(),
+  
+  // Tax display preferences  
+  priceDisplayMethod: text("price_display_method").default("with_tax"), // "with_tax", "without_tax", "both"
+  taxDisplayMethod: text("tax_display_method").default("excluding"), // "including", "excluding", "both"
+  
+  // Rounding
+  roundType: text("round_type").default("line"), // "line", "total"
+  roundMode: text("round_mode").default("round_half_up"), // "round_half_up", "round_half_down", "round_up", "round_down"
+  
+  // B2B/B2C
+  enableB2BMode: boolean("enable_b2b_mode").default(false),
+  
+  // EU specifics
+  enableEuVatNumber: boolean("enable_eu_vat_number").default(false),
+  euVatNumber: text("eu_vat_number"), // Company VAT number
+  
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Product tax assignment
+export const productTaxes = pgTable("product_taxes", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  productId: varchar("product_id").references(() => products.id).notNull(),
+  taxCategoryId: varchar("tax_category_id").references(() => taxCategories.id),
+  taxRuleGroupId: varchar("tax_rule_group_id").references(() => taxRuleGroups.id),
+  
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Type exports for tax system
+export type TaxZone = typeof taxZones.$inferSelect;
+export type Country = typeof countries.$inferSelect;
+export type TaxRate = typeof taxRates.$inferSelect;
+export type TaxRuleGroup = typeof taxRuleGroups.$inferSelect;
+export type TaxRule = typeof taxRules.$inferSelect;
+export type TaxCategory = typeof taxCategories.$inferSelect;
+export type TenantTaxSettings = typeof tenantTaxSettings.$inferSelect;
+export type ProductTax = typeof productTaxes.$inferSelect;
+
+export type InsertTaxZone = typeof taxZones.$inferInsert;
+export type InsertCountry = typeof countries.$inferInsert;
+export type InsertTaxRate = typeof taxRates.$inferInsert;
+export type InsertTaxRuleGroup = typeof taxRuleGroups.$inferInsert;
+export type InsertTaxRule = typeof taxRules.$inferInsert;
+export type InsertTaxCategory = typeof taxCategories.$inferInsert;
+export type InsertTenantTaxSettings = typeof tenantTaxSettings.$inferInsert;
+export type InsertProductTax = typeof productTaxes.$inferInsert;
+
 // Insert schemas
 export const insertTenantSchema = createInsertSchema(tenants).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertSubscriptionSchema = createInsertSchema(subscriptions).omit({ id: true, createdAt: true, updatedAt: true });

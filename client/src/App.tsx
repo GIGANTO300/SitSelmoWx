@@ -1,4 +1,5 @@
 import { Switch, Route } from "wouter";
+import { lazy } from "react";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
@@ -23,6 +24,7 @@ import Categories from "@/pages/categories";
 import Attributes from "@/pages/attributes";
 import DiscoveryPage from "@/pages/discovery";
 import DataManagement from "@/pages/data-management";
+import TaxManagement from "@/pages/tax-management";
 
 function Router() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -48,6 +50,7 @@ function Router() {
           <Route path="/facebook-config" component={FacebookConfiguration} />
           <Route path="/test-upload" component={TestUpload} />
           <Route path="/settings" component={Settings} />
+          <Route path="/tax" component={TaxManagement} />
           <Route path="/admin/facebook" component={FacebookApiSettings} />
           <Route path="/admin/tenants/:tenantId" component={AdminTenantDetail} />
           <Route path="/admin/tenants" component={AdminTenants} />

@@ -920,11 +920,11 @@ export default function ProductEdit() {
                                 placeholder="99.99"
                                 {...field}
                                 onChange={(e) => {
-                                  field.onChange(parseFloat(e.target.value) || 0);
+                                  field.onChange(e.target.value);
                                   // Auto-calculate DPH
                                   const priceWithoutDPH = parseFloat(e.target.value) || 0;
                                   const priceWithDPH = priceWithoutDPH * 1.2;
-                                  form.setValue("priceWithDPH", priceWithDPH);
+                                  form.setValue("priceWithDPH", priceWithDPH.toFixed(2));
                                 }}
                                 className="pr-12"
                               />
@@ -949,11 +949,11 @@ export default function ProductEdit() {
                                 placeholder="119.99"
                                 {...field}
                                 onChange={(e) => {
-                                  field.onChange(parseFloat(e.target.value) || 0);
+                                  field.onChange(e.target.value);
                                   // Auto-calculate without DPH
                                   const priceWithDPH = parseFloat(e.target.value) || 0;
                                   const priceWithoutDPH = priceWithDPH / 1.2;
-                                  form.setValue("price", priceWithoutDPH);
+                                  form.setValue("price", priceWithoutDPH.toFixed(2));
                                 }}
                                 className="pr-12"
                               />

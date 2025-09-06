@@ -11,12 +11,17 @@ import {
   // 🎭 EMOJI REACTIONS TYPES
   type Reaction, type InsertReaction, type MessageWithReactions, type ProductWithReactions,
   type QuickResponseTemplate, type InsertQuickResponseTemplate,
+  // TAX/DPH SYSTEM TYPES
+  type Country, type TaxRate, type TaxRuleGroup, type TenantTaxSettings,
+  type InsertCountry, type InsertTaxRate, type InsertTaxRuleGroup, type InsertTenantTaxSettings,
   users, tenants, subscriptions, products, customers, orders, liveStreams, socialComments, messages,
   facebookPosts, facebookPageSettings, facebookApiSettings,
   // PrestaShop-inspired e-commerce tables
   productCategories,
   // 🎭 EMOJI REACTIONS TABLES  
-  reactions, quickResponseTemplates
+  reactions, quickResponseTemplates,
+  // TAX/DPH TABLES
+  countries, taxRates, taxRuleGroups, tenantTaxSettings
 } from "@shared/schema";
 import {
   facebookWebhookEvents,
@@ -233,6 +238,20 @@ export interface IStorage {
   getProductWithReactions(id: string, tenantId: string): Promise<ProductWithReactions | undefined>;
   getMessagesWithReactions(tenantId: string, customerId?: string): Promise<MessageWithReactions[]>;
   getProductsWithReactions(tenantId: string): Promise<ProductWithReactions[]>;
+  
+  // 💰 TAX/DPH MANAGEMENT
+  getCountries(): Promise<Country[]>;
+  getTaxRates(): Promise<TaxRate[]>;
+  getTaxRatesByCountry(countryId: string): Promise<TaxRate[]>;
+  calculateTax(countryId: string, priceWithoutTax: number): Promise<{
+    priceWithoutTax: number;
+    taxAmount: number;
+    priceWithTax: number;
+    appliedRate: number;
+    countryName: string;
+  }>;
+  getTenantTaxSettings(tenantId: string): Promise<TenantTaxSettings | null>;
+  updateTenantTaxSettings(tenantId: string, settings: Partial<TenantTaxSettings>): Promise<TenantTaxSettings>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -2137,6 +2156,127 @@ export class DatabaseStorage implements IStorage {
     );
 
     return productsWithReactions;
+  }
+
+  // =============================================================================
+  // 💰 TAX/DPH MANAGEMENT IMPLEMENTATION
+  // =============================================================================
+  
+  // Get all countries with tax info
+  async getCountries(): Promise<Country[]> {
+    try {
+      return await db.select().from(countries).where(eq(countries.enabled, true));
+    } catch (error) {
+      console.error("Error getting countries:", error);
+      return [];
+    }
+  }
+
+  // Get all tax rates
+  async getTaxRates(): Promise<TaxRate[]> {
+    try {
+      return await db.select().from(taxRates).where(eq(taxRates.enabled, true));
+    } catch (error) {
+      console.error("Error getting tax rates:", error);
+      return [];
+    }
+  }
+
+  // Get tax rates for specific country
+  async getTaxRatesByCountry(countryId: string): Promise<TaxRate[]> {
+    try {
+      return await db
+        .select()
+        .from(taxRates)
+        .where(and(eq(taxRates.countryId, countryId), eq(taxRates.enabled, true)));
+    } catch (error) {
+      console.error("Error getting tax rates by country:", error);
+      return [];
+    }
+  }
+
+  // Calculate tax for specific country and price
+  async calculateTax(countryId: string, priceWithoutTax: number): Promise<{
+    priceWithoutTax: number;
+    taxAmount: number;
+    priceWithTax: number;
+    appliedRate: number;
+    countryName: string;
+  }> {
+    try {
+      // Get country info
+      const [country] = await db.select().from(countries).where(eq(countries.id, countryId));
+      if (!country) {
+        throw new Error("Country not found");
+      }
+
+      // Get standard tax rate for the country
+      const [taxRate] = await db
+        .select()
+        .from(taxRates)
+        .where(and(
+          eq(taxRates.countryId, countryId),
+          eq(taxRates.rateType, 'standard'),
+          eq(taxRates.enabled, true)
+        ));
+
+      if (!taxRate) {
+        throw new Error("Tax rate not found for country");
+      }
+
+      const rate = parseFloat(taxRate.rate.toString());
+      const taxAmount = priceWithoutTax * rate;
+      const priceWithTax = priceWithoutTax + taxAmount;
+
+      return {
+        priceWithoutTax,
+        taxAmount,
+        priceWithTax,
+        appliedRate: rate,
+        countryName: country.name,
+      };
+    } catch (error) {
+      console.error("Error calculating tax:", error);
+      throw error;
+    }
+  }
+
+  // Get tenant tax settings
+  async getTenantTaxSettings(tenantId: string): Promise<TenantTaxSettings | null> {
+    try {
+      const [settings] = await db
+        .select()
+        .from(tenantTaxSettings)
+        .where(eq(tenantTaxSettings.tenantId, tenantId));
+      return settings || null;
+    } catch (error) {
+      console.error("Error getting tenant tax settings:", error);
+      return null;
+    }
+  }
+
+  // Update tenant tax settings
+  async updateTenantTaxSettings(tenantId: string, settingsData: Partial<TenantTaxSettings>): Promise<TenantTaxSettings> {
+    try {
+      const [settings] = await db
+        .insert(tenantTaxSettings)
+        .values({
+          ...settingsData,
+          tenantId,
+        })
+        .onConflictDoUpdate({
+          target: tenantTaxSettings.tenantId,
+          set: {
+            ...settingsData,
+            updatedAt: new Date(),
+          },
+        })
+        .returning();
+      return settings;
+    } catch (error) {
+      console.error("Error updating tenant tax settings:", error);
+      throw error;
+    }
   }
 }
 

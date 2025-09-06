@@ -14,7 +14,10 @@ import {
   Facebook,
   FolderOpen,
   Tag,
-  Cog
+  Cog,
+  Calculator,
+  Globe,
+  Receipt,
 } from "lucide-react";
 
 const navigation = [
@@ -26,6 +29,12 @@ const navigation = [
   { name: "Attributes", href: "/attributes", icon: Tag },
   { name: "Customers", href: "/customers", icon: Users },
   { name: "Messages", href: "/messages", icon: MessageCircle, badge: 7 },
+  
+  // TAX/DPH MANAGEMENT - PRESTASHOP ŠTÝL
+  { name: "Tax Management", href: "/tax", icon: Calculator, badge: "DPH" },
+  { name: "Localization", href: "/localization", icon: Globe },
+  { name: "Invoices", href: "/invoices", icon: Receipt },
+  
   { name: "Facebook Config", href: "/facebook-config", icon: Cog },
   { name: "Settings", href: "/settings", icon: Settings },
 ];
