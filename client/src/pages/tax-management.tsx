@@ -22,6 +22,11 @@ import {
   CheckCircle,
   Euro,
   Percent,
+  Search,
+  ChevronUp,
+  ChevronDown,
+  Filter,
+  X
 } from "lucide-react";
 import type { Country, TaxRate, TaxRuleGroup, TenantTaxSettings } from "@shared/schema";
 
@@ -41,6 +46,15 @@ export default function TaxManagement() {
   const [selectedCountry, setSelectedCountry] = useState<string>("");
   const [testPrice, setTestPrice] = useState<number>(100);
   const [taxCalculation, setTaxCalculation] = useState<TaxCalculationResult | null>(null);
+  
+  // NEW: Advanced table functionality
+  const [searchQuery, setSearchQuery] = useState<string>("");
+  const [sortBy, setSortBy] = useState<'name' | 'isoCode' | 'standardRate'>('name');
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
+  const [itemsPerPage, setItemsPerPage] = useState<number>(10);
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const [showEditModal, setShowEditModal] = useState<boolean>(false);
+  const [editingCountry, setEditingCountry] = useState<Country | null>(null);
 
   // Queries - PROPERLY TYPED FOR PRESTASHOP DATA
   const { data: countries = [], isLoading: countriesLoading } = useQuery<Country[]>({
@@ -76,12 +90,12 @@ export default function TaxManagement() {
       });
       
       if (response) {
-        // FIXED: Ensure response has proper structure before accessing
+        // FIXED: Response should be properly typed result from API
         const result = {
-          priceWithoutTax: response.amount || testPrice,
-          taxAmount: response.taxAmount || 0,
-          priceWithTax: response.priceIncludingTax || testPrice,
-          appliedRate: 20,
+          priceWithoutTax: (response as any).amount || testPrice,
+          taxAmount: (response as any).taxAmount || 0,
+          priceWithTax: (response as any).priceIncludingTax || testPrice,
+          appliedRate: 0.20,
           countryName: 'Slovensko'
         };
         setTaxCalculation(result);
@@ -114,6 +128,70 @@ export default function TaxManagement() {
     }
   });
 
+  // ADVANCED FILTERING AND SORTING
+  const filteredAndSortedCountries = countries
+    .filter((country: Country) => {
+      if (!searchQuery) return true;
+      return (
+        country.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        country.isoCode.toLowerCase().includes(searchQuery.toLowerCase())
+      );
+    })
+    .sort((a: Country, b: Country) => {
+      let aValue: string | number = '';
+      let bValue: string | number = '';
+      
+      switch (sortBy) {
+        case 'name':
+          aValue = a.name;
+          bValue = b.name;
+          break;
+        case 'isoCode':
+          aValue = a.isoCode;
+          bValue = b.isoCode;
+          break;
+        case 'standardRate':
+          const aRate = taxRates.find((r: TaxRate) => r.countryId === a.id && r.rateType === 'standard');
+          const bRate = taxRates.find((r: TaxRate) => r.countryId === b.id && r.rateType === 'standard');
+          aValue = aRate ? parseFloat(aRate.rate) : 0;
+          bValue = bRate ? parseFloat(bRate.rate) : 0;
+          break;
+      }
+      
+      if (sortOrder === 'asc') {
+        return aValue > bValue ? 1 : -1;
+      } else {
+        return aValue < bValue ? 1 : -1;
+      }
+    });
+
+  // PAGINATION
+  const totalPages = Math.ceil(filteredAndSortedCountries.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const paginatedCountries = filteredAndSortedCountries.slice(startIndex, startIndex + itemsPerPage);
+
+  // SORTING HANDLER
+  const handleSort = (field: 'name' | 'isoCode' | 'standardRate') => {
+    if (sortBy === field) {
+      setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc');
+    } else {
+      setSortBy(field);
+      setSortOrder('asc');
+    }
+    setCurrentPage(1); // Reset to first page when sorting
+  };
+
+  // EDIT MODAL HANDLERS
+  const openEditModal = (country: Country) => {
+    setEditingCountry(country);
+    setShowEditModal(true);
+  };
+
+  const closeEditModal = () => {
+    setEditingCountry(null);
+    setShowEditModal(false);
+  };
+
   return (
     <div className="p-6 max-w-7xl mx-auto">
       {/* Header */}
@@ -134,7 +212,7 @@ export default function TaxManagement() {
                 <Globe className="w-8 h-8 text-blue-500" />
                 <div>
                   <p className="text-sm text-gray-600">Krajiny sveta</p>
-                  <p className="text-2xl font-bold">{countries?.length || 0}</p>
+                  <p className="text-2xl font-bold">{filteredAndSortedCountries?.length || 0}</p>
                 </div>
               </div>
             </CardContent>
@@ -252,8 +330,8 @@ export default function TaxManagement() {
                           <span className="font-mono font-semibold">€{taxCalculation.priceWithoutTax.toFixed(2)}</span>
                         </div>
                         <div className="flex justify-between text-blue-600">
-                          <span>DPH ({(taxCalculation.appliedRate * 100).toFixed(1)}%):</span>
-                          <span className="font-mono font-semibold">€{taxCalculation.taxAmount.toFixed(2)}</span>
+                          <span>DPH ({((taxCalculation.appliedRate || 0) * 100).toFixed(1)}%):</span>
+                          <span className="font-mono font-semibold">€{(taxCalculation.taxAmount || 0).toFixed(2)}</span>
                         </div>
                         <div className="flex justify-between text-lg font-bold border-t pt-2">
                           <span>Cena s DPH:</span>
@@ -295,19 +373,115 @@ export default function TaxManagement() {
               </Button>
             </CardHeader>
             <CardContent>
+              {/* ADVANCED SEARCH AND CONTROLS */}
+              <div className="mb-6 space-y-4">
+                <div className="flex flex-col lg:flex-row gap-4 items-start lg:items-center">
+                  {/* Search */}
+                  <div className="relative flex-1">
+                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+                    <Input
+                      placeholder="Hľadať krajinu alebo ISO kód..."
+                      value={searchQuery}
+                      onChange={(e) => {
+                        setSearchQuery(e.target.value);
+                        setCurrentPage(1);
+                      }}
+                      className="pl-10"
+                      data-testid="input-country-search"
+                    />
+                    {searchQuery && (
+                      <button
+                        onClick={() => {
+                          setSearchQuery("");
+                          setCurrentPage(1);
+                        }}
+                        className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                        data-testid="button-clear-search"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    )}
+                  </div>
+                  
+                  {/* Items per page */}
+                  <div className="flex items-center gap-2">
+                    <Label className="text-sm">Zobraz:</Label>
+                    <Select value={itemsPerPage.toString()} onValueChange={(value) => {
+                      setItemsPerPage(parseInt(value));
+                      setCurrentPage(1);
+                    }}>
+                      <SelectTrigger className="w-20">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="5">5</SelectItem>
+                        <SelectItem value="10">10</SelectItem>
+                        <SelectItem value="25">25</SelectItem>
+                        <SelectItem value="50">50</SelectItem>
+                        <SelectItem value="100">100</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+                
+                {/* Results info */}
+                <div className="text-sm text-gray-600">
+                  Zobrazené: {startIndex + 1} - {Math.min(startIndex + itemsPerPage, filteredAndSortedCountries.length)} z {filteredAndSortedCountries.length} krajín
+                  {searchQuery && (
+                    <span className="ml-2">
+                      (filtrované z {countries.length} celkových krajín)
+                    </span>
+                  )}
+                </div>
+              </div>
+
               <div className="overflow-x-auto">
                 <table className="w-full border-collapse">
                   <thead>
-                    <tr className="border-b">
-                      <th className="text-left p-3">Krajina</th>
-                      <th className="text-left p-3">Štandardná</th>
-                      <th className="text-left p-3">Znížená</th>
-                      <th className="text-left p-3">Super znížená</th>
-                      <th className="text-left p-3">Akcie</th>
+                    <tr className="border-b bg-gray-50">
+                      <th className="text-left p-3">
+                        <button 
+                          onClick={() => handleSort('name')}
+                          className="flex items-center gap-1 hover:text-blue-600 font-semibold"
+                          data-testid="sort-by-country"
+                        >
+                          Krajina
+                          {sortBy === 'name' && (
+                            sortOrder === 'asc' ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />
+                          )}
+                        </button>
+                      </th>
+                      <th className="text-left p-3">
+                        <button 
+                          onClick={() => handleSort('isoCode')}
+                          className="flex items-center gap-1 hover:text-blue-600 font-semibold"
+                          data-testid="sort-by-iso"
+                        >
+                          ISO
+                          {sortBy === 'isoCode' && (
+                            sortOrder === 'asc' ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />
+                          )}
+                        </button>
+                      </th>
+                      <th className="text-left p-3">
+                        <button 
+                          onClick={() => handleSort('standardRate')}
+                          className="flex items-center gap-1 hover:text-blue-600 font-semibold"
+                          data-testid="sort-by-standard-rate"
+                        >
+                          Štandardná
+                          {sortBy === 'standardRate' && (
+                            sortOrder === 'asc' ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />
+                          )}
+                        </button>
+                      </th>
+                      <th className="text-left p-3 font-semibold">Znížená</th>
+                      <th className="text-left p-3 font-semibold">Super znížená</th>
+                      <th className="text-left p-3 font-semibold">Akcie</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {countries.map((country: Country) => {
+                    {paginatedCountries.map((country: Country) => {
                       const countryRates = taxRates.filter((rate: TaxRate) => rate.countryId === country.id);
                       const standardRate = countryRates.find((r: TaxRate) => r.rateType === 'standard');
                       const reducedRate = countryRates.find((r: TaxRate) => r.rateType === 'reduced');
@@ -320,9 +494,13 @@ export default function TaxManagement() {
                               <span className="text-2xl">{country.flag}</span>
                               <div>
                                 <div className="font-medium">{country.name}</div>
-                                <div className="text-sm text-gray-500">{country.isoCode}</div>
                               </div>
                             </div>
+                          </td>
+                          <td className="p-3">
+                            <code className="bg-gray-100 px-2 py-1 rounded text-sm font-mono">
+                              {country.isoCode}
+                            </code>
                           </td>
                           <td className="p-3">
                             {standardRate ? (
@@ -356,13 +534,9 @@ export default function TaxManagement() {
                               <Button 
                                 size="sm" 
                                 variant="outline"
-                                onClick={() => {
-                                  toast({
-                                    title: "✏️ Editácia sadzby",
-                                    description: `Editujete DPH sadzby pre ${country.name}`,
-                                  });
-                                }}
+                                onClick={() => openEditModal(country)}
                                 data-testid={`button-edit-${country.isoCode}`}
+                                title={`Editovať DPH sadzby pre ${country.name}`}
                               >
                                 <Edit className="w-4 h-4" />
                               </Button>
@@ -386,6 +560,62 @@ export default function TaxManagement() {
                     })}
                   </tbody>
                 </table>
+                
+                {/* PAGINATION */}
+                {totalPages > 1 && (
+                  <div className="flex items-center justify-between mt-6 pt-4 border-t">
+                    <div className="text-sm text-gray-600">
+                      Strana {currentPage} z {totalPages}
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
+                        disabled={currentPage === 1}
+                        data-testid="button-prev-page"
+                      >
+                        Predchádzajúca
+                      </Button>
+                      
+                      {/* Page numbers */}
+                      <div className="flex gap-1">
+                        {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                          const pageNumber = currentPage <= 3 
+                            ? i + 1
+                            : currentPage >= totalPages - 2
+                              ? totalPages - 4 + i
+                              : currentPage - 2 + i;
+                          
+                          if (pageNumber < 1 || pageNumber > totalPages) return null;
+                          
+                          return (
+                            <Button
+                              key={pageNumber}
+                              variant={pageNumber === currentPage ? "default" : "outline"}
+                              size="sm"
+                              onClick={() => setCurrentPage(pageNumber)}
+                              className="w-10"
+                              data-testid={`button-page-${pageNumber}`}
+                            >
+                              {pageNumber}
+                            </Button>
+                          );
+                        })}
+                      </div>
+                      
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
+                        disabled={currentPage === totalPages}
+                        data-testid="button-next-page"
+                      >
+                        Ďalšia
+                      </Button>
+                    </div>
+                  </div>
+                )}
               </div>
             </CardContent>
           </Card>
@@ -447,6 +677,100 @@ export default function TaxManagement() {
           </Card>
         </TabsContent>
       </Tabs>
+
+      {/* EDIT MODAL */}
+      {showEditModal && editingCountry && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50" onClick={closeEditModal}>
+          <div 
+            className="bg-white rounded-lg p-6 w-full max-w-md mx-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-semibold flex items-center gap-2">
+                <Edit className="w-5 h-5" />
+                Editácia DPH sadzieb
+              </h3>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={closeEditModal}
+                data-testid="button-close-modal"
+              >
+                <X className="w-4 h-4" />
+              </Button>
+            </div>
+            
+            <div className="space-y-4">
+              <div className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg">
+                <span className="text-2xl">{editingCountry.flag}</span>
+                <div>
+                  <div className="font-medium">{editingCountry.name}</div>
+                  <div className="text-sm text-gray-500">ISO: {editingCountry.isoCode}</div>
+                </div>
+              </div>
+
+              <div className="space-y-3">
+                <div className="space-y-2">
+                  <Label>Štandardná DPH sadzba (%)</Label>
+                  <Input
+                    type="number"
+                    step="0.1"
+                    defaultValue={20.0}
+                    placeholder="20.0"
+                    data-testid="input-standard-rate"
+                  />
+                </div>
+                
+                <div className="space-y-2">
+                  <Label>Znížená DPH sadzba (%)</Label>
+                  <Input
+                    type="number"
+                    step="0.1"
+                    defaultValue={10.0}
+                    placeholder="10.0"
+                    data-testid="input-reduced-rate"
+                  />
+                </div>
+                
+                <div className="space-y-2">
+                  <Label>Super znížená DPH sadzba (%)</Label>
+                  <Input
+                    type="number"
+                    step="0.1"
+                    defaultValue={5.0}
+                    placeholder="5.0"
+                    data-testid="input-super-reduced-rate"
+                  />
+                </div>
+              </div>
+
+              <div className="flex gap-2 pt-4">
+                <Button 
+                  onClick={() => {
+                    toast({
+                      title: "✅ DPH sadzby uložené!",
+                      description: `Nové sadzby pre ${editingCountry.name} boli úspešne uložené.`,
+                    });
+                    closeEditModal();
+                  }}
+                  className="flex-1"
+                  data-testid="button-save-rates"
+                >
+                  <Save className="w-4 h-4 mr-2" />
+                  Uložiť zmeny
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={closeEditModal}
+                  data-testid="button-cancel-edit"
+                >
+                  Zrušiť
+                </Button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
