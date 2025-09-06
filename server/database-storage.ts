@@ -17,7 +17,10 @@ import {
   users, tenants, subscriptions, products, customers, orders, liveStreams, socialComments, messages,
   facebookPosts, facebookPageSettings, facebookApiSettings,
   // PrestaShop-inspired e-commerce tables
-  productCategories,
+  productCategories, attributeGroups, attributes, productImages, productCombinations,
+  // Facebook tables
+  type FacebookPost, type InsertFacebookPost, type FacebookPageSettings, type InsertFacebookPageSettings,
+  type FacebookApiSettings, type InsertFacebookApiSettings,
   // 🎭 EMOJI REACTIONS TABLES  
   reactions, quickResponseTemplates,
   // TAX/DPH TABLES
@@ -534,7 +537,7 @@ export class DatabaseStorage implements IStorage {
           stock: product.stockQuantity || 0,
           mainImageIndex: product.mainImageIndex || 0,
           createdAt: product.dateAdd || new Date(),
-          price: typeof product.price === 'string' ? parseFloat(product.price) : product.price
+          price: product.price
         })) as Product[];
       }
     } catch (error) {
