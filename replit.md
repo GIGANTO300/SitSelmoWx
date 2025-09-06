@@ -105,6 +105,7 @@ Preferred communication style: Simple, everyday language (Slovak).
 - Established Facebook API centralized control with page access token management
 - Integrated React Query for efficient data fetching and caching across dashboard components
 - **CRITICAL FIX: Duplicate message sending (Sept 2, 2025)** - Resolved critical bug where messages were sent twice to real Facebook Messenger due to dual endpoints calling Facebook API separately
+- **Contextual Help and Tooltip System (Sept 6, 2025)** - Implemented comprehensive help system with HelpProvider context, HelpTooltip components, searchable HelpPanel with categories, and FloatingHelpButton with page-specific suggestions
 
 # Known Issues & Solutions
 
