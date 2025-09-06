@@ -84,28 +84,16 @@ const superAdminNavigation = [
 ];
 
 export default function Home() {
-  const { user, isSuperAdmin } = useAuth();
+  const { user } = useAuth();
   const [location] = useLocation();
-  const [currentContext, setCurrentContext] = useState<'platform' | 'business'>('platform');
   
-  // Check if super admin is in tenant context
-  const superAdminContext = localStorage.getItem('superAdminContext');
-  const tenantContext = superAdminContext ? JSON.parse(superAdminContext) : null;
-  const isInTenantMode = isSuperAdmin && tenantContext && tenantContext.switchedToTenant;
-  
-  // Find current component
-  const allNavigation = [...navigation, ...aiNavigation, ...utilityNavigation];
+  // Find current component - simplified single navigation
+  const allNavigation = [...navigation, ...aiNavigation, ...utilityNavigation, ...superAdminNavigation];
   const currentNav = allNavigation.find(nav => nav.path === location);
-  const currentSuperAdminNav = superAdminNavigation.find(nav => nav.path === location);
-  const CurrentComponent = currentNav?.component || currentSuperAdminNav?.component || Dashboard;
+  const CurrentComponent = currentNav?.component || Dashboard;
 
   const handleLogout = () => {
     window.location.href = "/api/logout";
-  };
-
-  const handleBackToPlatform = () => {
-    localStorage.removeItem('superAdminContext');
-    window.location.href = '/admin/tenants';
   };
 
   return (
@@ -120,146 +108,101 @@ export default function Home() {
                 </div>
                 <div>
                   <h2 className="font-semibold text-lg">NEXUS</h2>
-                  {isInTenantMode ? (
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-1 text-xs text-blue-600">
-                        <Building className="w-3 h-3" />
-                        <span>{tenantContext.tenantName}</span>
-                      </div>
-                      <Button 
-                        size="sm" 
-                        variant="ghost" 
-                        onClick={handleBackToPlatform}
-                        className="h-5 px-1 text-xs"
-                      >
-                        <ArrowLeft className="w-3 h-3 mr-1" />
-                        Späť na Platform
-                      </Button>
-                    </div>
-                  ) : isSuperAdmin && !isInTenantMode ? (
-                    <Select value={currentContext} onValueChange={(value: 'platform' | 'business') => setCurrentContext(value)}>
-                      <SelectTrigger className="w-full h-6 text-xs mt-1">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="platform">
-                          <div className="flex items-center gap-1">
-                            <Crown className="w-3 h-3" />
-                            <span>Platform Administration</span>
-                          </div>
-                        </SelectItem>
-                        <SelectItem value="business">
-                          <div className="flex items-center gap-1">
-                            <Building className="w-3 h-3" />
-                            <span>Misko Vlastný Biznis</span>
-                          </div>
-                        </SelectItem>
-                      </SelectContent>
-                    </Select>
-                  ) : (
-                    <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                      <Building className="w-3 h-3" />
-                      <span>Tenant Admin</span>
-                    </div>
-                  )}
+                  <p className="text-xs text-muted-foreground">Live Commerce</p>
                 </div>
               </div>
             </div>
 
-            {isSuperAdmin && currentContext === 'platform' && !isInTenantMode && (
-              <SidebarGroup>
-                <SidebarGroupLabel>Platform Administration</SidebarGroupLabel>
-                <SidebarGroupContent>
-                  <SidebarMenu>
-                    {superAdminNavigation.map((item) => (
-                      <SidebarMenuItem key={item.name}>
-                        <SidebarMenuButton 
-                          asChild
-                          isActive={location === item.path}
-                        >
-                          <a href={item.path} data-testid={`nav-admin-${item.name.toLowerCase()}`}>
-                            <item.icon className="w-4 h-4" />
-                            <span>{item.name}</span>
-                          </a>
-                        </SidebarMenuButton>
-                      </SidebarMenuItem>
-                    ))}
-                  </SidebarMenu>
-                </SidebarGroupContent>
-              </SidebarGroup>
-            )}
+            {/* Main Navigation */}
+            <SidebarGroup>
+              <SidebarGroupLabel>Main</SidebarGroupLabel>
+              <SidebarGroupContent>
+                <SidebarMenu>
+                  {navigation.map((item) => (
+                    <SidebarMenuItem key={item.name}>
+                      <SidebarMenuButton 
+                        asChild
+                        isActive={location === item.path}
+                      >
+                        <a href={item.path} data-testid={`nav-${item.name.toLowerCase().replace(' ', '-')}`}>
+                          <item.icon className="w-4 h-4" />
+                          <span>{item.name}</span>
+                        </a>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  ))}
+                </SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
 
-            {(!isSuperAdmin || currentContext === 'business' || isInTenantMode) && (
-              <>
-                <SidebarGroup>
-                  <SidebarGroupLabel>
-                    {isInTenantMode ? tenantContext.tenantName : isSuperAdmin ? 'Moje Predaje' : 'Main'}
-                  </SidebarGroupLabel>
-                  <SidebarGroupContent>
-                    <SidebarMenu>
-                      {navigation.map((item) => (
-                        <SidebarMenuItem key={item.name}>
-                          <SidebarMenuButton 
-                            asChild
-                            isActive={location === item.path}
-                          >
-                            <a href={item.path} data-testid={`nav-${item.name.toLowerCase().replace(' ', '-')}`}>
-                              <item.icon className="w-4 h-4" />
-                              <span>{item.name}</span>
-                            </a>
-                          </SidebarMenuButton>
-                        </SidebarMenuItem>
-                      ))}
-                    </SidebarMenu>
-                  </SidebarGroupContent>
-                </SidebarGroup>
+            {/* AI Functions */}
+            <SidebarGroup>
+              <SidebarGroupLabel className="flex items-center gap-2">
+                <Sparkles className="w-3 h-3 text-blue-600" />
+                AI Funkcie
+              </SidebarGroupLabel>
+              <SidebarGroupContent>
+                <SidebarMenu>
+                  {aiNavigation.map((item) => (
+                    <SidebarMenuItem key={item.name}>
+                      <SidebarMenuButton 
+                        asChild
+                        isActive={location === item.path}
+                      >
+                        <a href={item.path} data-testid={`nav-ai-${item.name.toLowerCase().replace(' ', '-')}`}>
+                          <item.icon className="w-4 h-4" />
+                          <span>{item.name}</span>
+                        </a>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  ))}
+                </SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
 
-                <SidebarGroup>
-                  <SidebarGroupLabel className="flex items-center gap-2">
-                    <Sparkles className="w-3 h-3 text-blue-600" />
-                    AI Funkcie
-                  </SidebarGroupLabel>
-                  <SidebarGroupContent>
-                    <SidebarMenu>
-                      {aiNavigation.map((item) => (
-                        <SidebarMenuItem key={item.name}>
-                          <SidebarMenuButton 
-                            asChild
-                            isActive={location === item.path}
-                          >
-                            <a href={item.path} data-testid={`nav-ai-${item.name.toLowerCase().replace(' ', '-')}`}>
-                              <item.icon className="w-4 h-4" />
-                              <span>{item.name}</span>
-                            </a>
-                          </SidebarMenuButton>
-                        </SidebarMenuItem>
-                      ))}
-                    </SidebarMenu>
-                  </SidebarGroupContent>
-                </SidebarGroup>
+            {/* Tools & Settings */}
+            <SidebarGroup>
+              <SidebarGroupLabel>Tools & Settings</SidebarGroupLabel>
+              <SidebarGroupContent>
+                <SidebarMenu>
+                  {utilityNavigation.map((item) => (
+                    <SidebarMenuItem key={item.name}>
+                      <SidebarMenuButton 
+                        asChild
+                        isActive={location === item.path}
+                      >
+                        <a href={item.path} data-testid={`nav-util-${item.name.toLowerCase().replace(' ', '-')}`}>
+                          <item.icon className="w-4 h-4" />
+                          <span>{item.name}</span>
+                        </a>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  ))}
+                </SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
 
-                <SidebarGroup>
-                  <SidebarGroupLabel>Tools & Settings</SidebarGroupLabel>
-                  <SidebarGroupContent>
-                    <SidebarMenu>
-                      {utilityNavigation.map((item) => (
-                        <SidebarMenuItem key={item.name}>
-                          <SidebarMenuButton 
-                            asChild
-                            isActive={location === item.path}
-                          >
-                            <a href={item.path} data-testid={`nav-util-${item.name.toLowerCase().replace(' ', '-')}`}>
-                              <item.icon className="w-4 h-4" />
-                              <span>{item.name}</span>
-                            </a>
-                          </SidebarMenuButton>
-                        </SidebarMenuItem>
-                      ))}
-                    </SidebarMenu>
-                  </SidebarGroupContent>
-                </SidebarGroup>
-              </>
-            )}
+            {/* Admin Functions */}
+            <SidebarGroup>
+              <SidebarGroupLabel>Administration</SidebarGroupLabel>
+              <SidebarGroupContent>
+                <SidebarMenu>
+                  {superAdminNavigation.map((item) => (
+                    <SidebarMenuItem key={item.name}>
+                      <SidebarMenuButton 
+                        asChild
+                        isActive={location === item.path}
+                      >
+                        <a href={item.path} data-testid={`nav-admin-${item.name.toLowerCase().replace(' ', '-')}`}>
+                          <item.icon className="w-4 h-4" />
+                          <span>{item.name}</span>
+                        </a>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  ))}
+                </SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
 
             <div className="mt-auto p-4 border-t">
               <div className="space-y-2">
@@ -294,8 +237,8 @@ export default function Home() {
                     Welcome back, {user.firstName}
                   </span>
                 )}
-                <Badge variant={isSuperAdmin ? "default" : "secondary"}>
-                  {isSuperAdmin ? "Super Admin" : "Tenant Admin"}
+                <Badge variant="default">
+                  Administrator
                 </Badge>
               </div>
             </div>
