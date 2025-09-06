@@ -540,19 +540,25 @@ export class DatabaseStorage implements IStorage {
   async updateProduct(id: string, productUpdate: Partial<Product>, tenantId: string): Promise<Product | undefined> {
     console.log("🔧 updateProduct called with:", {id, tenantId, updateKeys: Object.keys(productUpdate)});
     
-    // For demo mode, simulate update in memory
-    const allProducts = await this.getProducts(tenantId);
-    const existingProduct = allProducts.find(p => p.id === id);
-    
-    if (!existingProduct) {
-      console.log("❌ Product not found in demo data:", id);
-      return undefined;
+    try {
+      // Skutočné uloženie do databázy
+      const [updatedProduct] = await db
+        .update(products)
+        .set({ ...productUpdate, dateUpd: new Date() })
+        .where(and(eq(products.id, id), eq(products.tenantId, tenantId)))
+        .returning();
+      
+      if (updatedProduct) {
+        console.log("✅ Product updated successfully in database:", updatedProduct.name);
+        return updatedProduct;
+      } else {
+        console.log("❌ Product not found in database:", id);
+        return undefined;
+      }
+    } catch (error) {
+      console.error("❌ Database update error:", error);
+      throw error;
     }
-    
-    // Simulate update by returning modified product
-    const updatedProduct = { ...existingProduct, ...productUpdate };
-    console.log("✅ Product updated successfully:", updatedProduct.name);
-    return updatedProduct as Product;
   }
 
   async deleteProduct(id: string, tenantId: string): Promise<boolean> {
