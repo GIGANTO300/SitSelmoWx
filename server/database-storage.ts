@@ -519,6 +519,29 @@ export class DatabaseStorage implements IStorage {
       }
     ];
     
+    // ✅ KRITICKÁ OPRAVA: Čítaj skutočné dáta z databázy!
+    try {
+      const dbProducts = await db.select().from(products)
+        .where(eq(products.tenantId, tenantId))
+        .orderBy(desc(products.dateAdd));
+      
+      console.log(`🎯 Found ${dbProducts.length} products in database`);
+      
+      if (dbProducts.length > 0) {
+        return dbProducts.map(product => ({
+          ...product,
+          code: product.reference || `PROD-${product.id}`,
+          stock: product.stockQuantity || 0,
+          mainImageIndex: product.mainImageIndex || 0,
+          createdAt: product.dateAdd || new Date(),
+          price: typeof product.price === 'string' ? parseFloat(product.price) : product.price
+        })) as Product[];
+      }
+    } catch (error) {
+      console.error("❌ Database error:", error);
+    }
+    
+    // Fallback na demo dáta
     return demoProducts as Product[];
   }
 
