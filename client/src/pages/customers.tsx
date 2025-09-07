@@ -1117,7 +1117,7 @@ export default function Customers() {
               </Form>
             </DialogContent>
           </Dialog>
+        </div>
       </div>
-    </div>
   );
 }
