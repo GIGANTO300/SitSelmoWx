@@ -77,11 +77,11 @@ const adminNavigation = [
 ];
 
 export default function Home() {
-  const { user } = useAuth();
+  const { user, isSuperAdmin, isTenantAdmin } = useAuth();
   const [location] = useLocation();
   
   // Find current component
-  const allNavigation = [...navigation, ...aiNavigation, ...utilityNavigation, ...adminNavigation];
+  const allNavigation = [...navigation, ...aiNavigation, ...utilityNavigation, ...(isSuperAdmin ? adminNavigation : [])];
   const currentNav = allNavigation.find(nav => nav.path === location);
   const CurrentComponent = currentNav?.component || Dashboard;
 
@@ -174,27 +174,29 @@ export default function Home() {
               </SidebarGroupContent>
             </SidebarGroup>
 
-            {/* Admin Functions */}
-            <SidebarGroup>
-              <SidebarGroupLabel>Administration</SidebarGroupLabel>
-              <SidebarGroupContent>
-                <SidebarMenu>
-                  {adminNavigation.map((item) => (
-                    <SidebarMenuItem key={item.name}>
-                      <SidebarMenuButton 
-                        asChild
-                        isActive={location === item.path}
-                      >
-                        <a href={item.path} data-testid={`nav-admin-${item.name.toLowerCase().replace(' ', '-')}`}>
-                          <item.icon className="w-4 h-4" />
-                          <span>{item.name}</span>
-                        </a>
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
-                  ))}
-                </SidebarMenu>
-              </SidebarGroupContent>
-            </SidebarGroup>
+            {/* Admin Functions - Only for Super Admin */}
+            {isSuperAdmin && (
+              <SidebarGroup>
+                <SidebarGroupLabel>Administration</SidebarGroupLabel>
+                <SidebarGroupContent>
+                  <SidebarMenu>
+                    {adminNavigation.map((item) => (
+                      <SidebarMenuItem key={item.name}>
+                        <SidebarMenuButton 
+                          asChild
+                          isActive={location === item.path}
+                        >
+                          <a href={item.path} data-testid={`nav-admin-${item.name.toLowerCase().replace(' ', '-')}`}>
+                            <item.icon className="w-4 h-4" />
+                            <span>{item.name}</span>
+                          </a>
+                        </SidebarMenuButton>
+                      </SidebarMenuItem>
+                    ))}
+                  </SidebarMenu>
+                </SidebarGroupContent>
+              </SidebarGroup>
+            )}
 
             {/* User info and logout */}
             <div className="mt-auto p-4 border-t">
@@ -231,7 +233,7 @@ export default function Home() {
                   </span>
                 )}
                 <Badge variant="default">
-                  Administrator
+                  {isSuperAdmin ? 'Super Admin' : 'Tenant Admin'}
                 </Badge>
               </div>
             </div>
