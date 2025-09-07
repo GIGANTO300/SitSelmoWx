@@ -102,7 +102,7 @@ export default function Customers() {
       notes: "",
       tags: "",
       allowsMessaging: true,
-      preferredContactMethod: "messenger",
+      preferredChannel: "messenger",
     },
   });
 
@@ -312,7 +312,7 @@ export default function Customers() {
       notes: customer.notes || "",
       tags: customer.tags?.join(", ") || "",
       allowsMessaging: customer.allowsMessaging ?? true,
-      preferredContactMethod: customer.preferredContactMethod || "messenger",
+      preferredChannel: customer.preferredChannel || "messenger",
     });
     setIsEditDialogOpen(true);
   };
@@ -321,7 +321,7 @@ export default function Customers() {
     setSelectedCustomer(customer);
     messageForm.reset({
       message: "",
-      platform: customer.preferredContactMethod || "messenger",
+      platform: customer.preferredChannel || "messenger",
     });
     setIsMessageDialogOpen(true);
   };
@@ -866,7 +866,7 @@ export default function Customers() {
                         <div className="flex items-center space-x-4 text-sm text-muted-foreground mt-1">
                           <div className="flex items-center space-x-1">
                             <ShoppingBag className="h-3 w-3" />
-                            <span>{customer.totalOrders || 0} objednávok</span>
+                            <span>{customer.orderCount || 0} objednávok</span>
                           </div>
                           <div className="flex items-center space-x-1">
                             <Euro className="h-3 w-3" />

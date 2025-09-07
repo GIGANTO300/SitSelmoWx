@@ -59,7 +59,7 @@ export default function Orders() {
 
   const filteredOrders = orders.filter(order => {
     const matchesSearch = 
-      order.orderNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      order.orderNumber?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       order.customer?.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       order.product?.name.toLowerCase().includes(searchTerm.toLowerCase());
     
@@ -141,16 +141,16 @@ export default function Orders() {
                         <TableCell data-testid={`text-product-${order.id}`}>
                           <div>
                             <div className="font-medium">{order.product?.name || "Unknown Product"}</div>
-                            <div className="text-sm text-muted-foreground">Qty: {order.quantity}</div>
+                            <div className="text-sm text-muted-foreground">Qty: 1</div>
                           </div>
                         </TableCell>
                         <TableCell data-testid={`text-platform-${order.id}`}>
                           <Badge variant="outline">
-                            {order.platform || "Direct"}
+                            Direct
                           </Badge>
                         </TableCell>
                         <TableCell className="font-medium" data-testid={`text-amount-${order.id}`}>
-                          ${order.totalAmount}
+                          ${order.total}
                         </TableCell>
                         <TableCell data-testid={`status-order-${order.id}`}>
                           <Select

@@ -76,7 +76,7 @@ export default function LiveStreams() {
       title: "",
       isActive: false,
       viewerCount: 0,
-      orderCount: 0,
+      totalOrders: 0,
     },
   });
 
@@ -213,13 +213,13 @@ export default function LiveStreams() {
                           </div>
                           <div className="flex items-center space-x-1">
                             <Users className="h-4 w-4" />
-                            <span data-testid={`text-orders-${stream.id}`}>{stream.orderCount} orders</span>
+                            <span data-testid={`text-orders-${stream.id}`}>{stream.totalOrders} orders</span>
                           </div>
                         </div>
                         <Button
                           className="w-full mt-3"
                           variant="outline"
-                          onClick={() => toggleStream(stream.id, stream.isActive)}
+                          onClick={() => toggleStream(stream.id, stream.isActive || false)}
                           disabled={updateStreamMutation.isPending}
                           data-testid={`button-stop-${stream.id}`}
                         >
@@ -266,12 +266,12 @@ export default function LiveStreams() {
                           </div>
                           <div className="flex items-center space-x-1">
                             <Users className="h-4 w-4" />
-                            <span data-testid={`text-inactive-orders-${stream.id}`}>{stream.orderCount} orders</span>
+                            <span data-testid={`text-inactive-orders-${stream.id}`}>{stream.totalOrders} orders</span>
                           </div>
                         </div>
                         <Button
                           className="w-full mt-3"
-                          onClick={() => toggleStream(stream.id, stream.isActive)}
+                          onClick={() => toggleStream(stream.id, stream.isActive || false)}
                           disabled={updateStreamMutation.isPending}
                           data-testid={`button-restart-${stream.id}`}
                         >
