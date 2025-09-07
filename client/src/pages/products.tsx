@@ -2,8 +2,6 @@ import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { Link } from "wouter";
-import Sidebar from "@/components/layout/sidebar";
-import Header from "@/components/layout/header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -339,12 +337,8 @@ export default function Products() {
   });
 
   return (
-    <div className="flex h-screen bg-gradient-to-br from-purple-50 to-blue-50 dark:from-gray-900 dark:to-gray-800">
-      <Sidebar />
-      <div className="flex-1 flex flex-col overflow-hidden">
-        <Header />
-        <main className="flex-1 overflow-y-auto p-6">
-          <div className="max-w-7xl mx-auto space-y-6">
+    <div className="space-y-6">
+      <div className="max-w-7xl mx-auto space-y-6">
             {/* 🔥 BRUTÁLNY Header */}
             <div className="bg-gradient-to-r from-purple-600 to-blue-600 rounded-xl p-6 text-white">
               <div className="flex items-center justify-between">
@@ -850,8 +844,6 @@ export default function Products() {
               </AlertDialog>
             )}
           </div>
-        </main>
-      </div>
     </div>
   );
 

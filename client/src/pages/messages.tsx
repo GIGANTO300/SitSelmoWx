@@ -1,8 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
-import Sidebar from "@/components/layout/sidebar";
-import Header from "@/components/layout/header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -441,12 +439,8 @@ export default function MessagesPage() {
   });
 
   return (
-    <div className="min-h-screen flex">
-      <Sidebar />
-      <main className="flex-1 overflow-hidden">
-        <Header />
-        <div className="h-[calc(100vh-4rem)] flex bg-gray-50 dark:bg-gray-900">
-          {/* Full-screen Messenger Interface */}
+    <div className="h-screen flex bg-gray-50 dark:bg-gray-900">
+      {/* Full-screen Messenger Interface */}
           <div className="flex w-full bg-white dark:bg-gray-800 shadow-xl">
             
             {/* Conversations List */}
@@ -1027,7 +1021,6 @@ export default function MessagesPage() {
             </div>
           </div>
         </div>
-      </main>
     </div>
   );
 }

@@ -1,8 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
-import Sidebar from "@/components/layout/sidebar";
-import Header from "@/components/layout/header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -75,12 +73,8 @@ export default function Orders() {
   };
 
   return (
-    <div className="min-h-screen flex">
-      <Sidebar />
-      <main className="flex-1 overflow-auto">
-        <Header />
-        <div className="p-6">
-          <Card>
+    <div className="space-y-6">
+      <Card>
             <CardHeader>
               <div className="flex items-center justify-between">
                 <CardTitle className="text-2xl font-bold">Order Management</CardTitle>
@@ -206,8 +200,6 @@ export default function Orders() {
               )}
             </CardContent>
           </Card>
-        </div>
-      </main>
     </div>
   );
 }

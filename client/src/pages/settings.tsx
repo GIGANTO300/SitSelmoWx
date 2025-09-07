@@ -1,8 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
-import Sidebar from "@/components/layout/sidebar";
-import Header from "@/components/layout/header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -111,12 +109,8 @@ export default function Settings() {
   };
 
   return (
-    <div className="min-h-screen flex">
-      <Sidebar />
-      <main className="flex-1 overflow-auto">
-        <Header />
-        <div className="p-6 space-y-6">
-          {/* Facebook Integration Settings */}
+    <div className="space-y-6">
+      {/* Facebook Integration Settings */}
           <Card>
             <CardHeader>
               <div className="flex items-center justify-between">
@@ -340,7 +334,6 @@ export default function Settings() {
             </CardContent>
           </Card>
         </div>
-      </main>
     </div>
   );
 }

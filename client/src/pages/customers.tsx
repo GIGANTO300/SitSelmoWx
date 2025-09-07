@@ -1,8 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
-import Sidebar from "@/components/layout/sidebar";
-import Header from "@/components/layout/header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -355,13 +353,9 @@ export default function Customers() {
   };
 
   return (
-    <div className="min-h-screen flex">
-      <Sidebar />
-      <main className="flex-1 overflow-auto">
-        <Header />
-        <div className="p-6 space-y-6">
-          {/* Header & Actions */}
-          <div className="flex items-center justify-between">
+    <div className="space-y-6">
+      {/* Header & Actions */}
+      <div className="flex items-center justify-between">
             <div>
               <h1 className="text-3xl font-bold">Zákazníci</h1>
               <p className="text-muted-foreground mt-1">
@@ -1123,8 +1117,7 @@ export default function Customers() {
               </Form>
             </DialogContent>
           </Dialog>
-        </div>
-      </main>
+      </div>
     </div>
   );
 }
