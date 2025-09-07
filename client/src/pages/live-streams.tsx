@@ -284,7 +284,6 @@ export default function LiveStreams() {
               )}
             </CardContent>
           </Card>
-      </div>
     </div>
   );
 }
